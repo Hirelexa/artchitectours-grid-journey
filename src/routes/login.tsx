@@ -9,7 +9,9 @@ export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
   }),
-  head: () => ({ meta: [{ title: "Log in — Artchitectours" }] }),
+  // Transactional account page — no search intent targets it, so it's excluded from indexing
+  // rather than given a canonical (see the SEO audit's "utility pages not noindexed" finding).
+  head: () => ({ meta: [{ title: "Log in — Artchitectours" }, { name: "robots", content: "noindex, follow" }] }),
   component: LoginPage,
 });
 

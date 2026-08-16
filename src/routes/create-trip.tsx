@@ -11,10 +11,13 @@ export const Route = createFileRoute("/create-trip")({
     const firstTrip = trips[0] ? await fetchTrip(trips[0].slug) : null;
     return { trips, initialTrip: firstTrip ?? null };
   },
+  // Interactive tool, not a landing page for any search query — noindexed like /login, /register,
+  // /book/$slug (see the identical rationale on routes/login.tsx).
   head: () => ({
     meta: [
       { title: "Customize & Create Trip — Artchitectours" },
       { name: "description", content: "Customize dates, hotel, and transport options for your architectural journey." },
+      { name: "robots", content: "noindex, follow" },
     ],
   }),
   component: CreateTripPage,

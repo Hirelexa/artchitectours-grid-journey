@@ -6,6 +6,7 @@ import barcelona from "@/assets/trip-barcelona.jpg";
 import chicago from "@/assets/trip-chicago.jpg";
 import tokyo from "@/assets/trip-tokyo.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
+import { canonicalLink } from "@/lib/seo";
 
 export const Route = createFileRoute("/destinations")({
   // Trip/destination content is edited live from the CRM, so cached loader
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/destinations")({
     const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
     return { trips, destinations };
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { title: "Destinations — Artchitectours" },
       {
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/destinations")({
       { property: "og:title", content: "Destinations — Artchitectours" },
       { property: "og:description", content: "Explore architectural trips by region." },
     ],
+    links: [canonicalLink(match.pathname)],
   }),
   component: DestinationsPage,
 });

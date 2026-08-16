@@ -25,10 +25,14 @@ export const Route = createFileRoute("/book/$slug")({
     if (!loaderData) {
       return { meta: [{ title: "Trip not found — Artchitectours" }, { name: "robots", content: "noindex" }] };
     }
+    // Checkout flow for a trip that already has its own indexable page (/trips/$slug) — noindexed
+    // to avoid thin/duplicate content competing with that page (see routes/login.tsx for the
+    // identical rationale on other transactional pages).
     return {
       meta: [
         { title: `Book ${loaderData.destination} — Artchitectours` },
         { name: "description", content: `Reserve your spot on the ${loaderData.destination} architectural trip.` },
+        { name: "robots", content: "noindex, follow" },
       ],
     };
   },

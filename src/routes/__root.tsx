@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { subscribeRealtime } from "../lib/realtime";
+import { DEFAULT_OG_IMAGE } from "../lib/seo";
 
 const TRIP_RELATED_EVENTS = new Set([
   "trip.created", "trip.updated", "trip.deleted",
@@ -94,36 +95,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Travel agency expert in architectural trips. Curated by architects, with a focus on architecture, urbanism and design.",
       },
       { name: "author", content: "Artchitectours" },
+      { property: "og:site_name", content: "Artchitectours" },
       { property: "og:title", content: "Artchitectours — Travel : Live the Architecture" },
       {
         property: "og:description",
-        content: "Curated architectural trips. Live the architecture.",
+        content:
+          "Travel agency expert in architectural trips. Curated by architects, with a focus on architecture, urbanism and design.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: DEFAULT_OG_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Artchitectours — Travel : Live the Architecture" },
       {
-        name: "description",
-        content: "Travel agency expert in architectural trips. Curated by architects.",
-      },
-      {
-        property: "og:description",
-        content: "Travel agency expert in architectural trips. Curated by architects.",
-      },
-      {
         name: "twitter:description",
-        content: "Travel agency expert in architectural trips. Curated by architects.",
-      },
-      {
-        property: "og:image",
         content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6d4823fe-69d5-4579-8499-48d13e4219de/id-preview-cb318c79--252dc9de-1cf8-478a-8a5f-d71fba941271.lovable.app-1783427817900.png",
+          "Travel agency expert in architectural trips. Curated by architects, with a focus on architecture, urbanism and design.",
       },
-      {
-        name: "twitter:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6d4823fe-69d5-4579-8499-48d13e4219de/id-preview-cb318c79--252dc9de-1cf8-478a-8a5f-d71fba941271.lovable.app-1783427817900.png",
-      },
+      { name: "twitter:image", content: DEFAULT_OG_IMAGE },
     ],
     links: [
       {

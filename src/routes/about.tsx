@@ -23,19 +23,21 @@ import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { ReviewsSection } from "@/components/site/ReviewsSection";
 import { fetchSiteStats, fetchCmsPage, getCmsSection } from "@/lib/api";
+import { canonicalLink } from "@/lib/seo";
 
 export const Route = createFileRoute("/about")({
   loader: async () => {
     const [siteStats, cmsPage] = await Promise.all([fetchSiteStats(), fetchCmsPage("about")]);
     return { siteStats, cmsPage };
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { title: "About Us — Artchitectours" },
       { name: "description", content: "A travel agency curated by architects. Our mission, reviews, and CSR." },
       { property: "og:title", content: "About Us — Artchitectours" },
       { property: "og:description", content: "A travel agency curated by architects." },
     ],
+    links: [canonicalLink(match.pathname)],
   }),
   component: AboutPage,
 });

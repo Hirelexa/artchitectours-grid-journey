@@ -4,6 +4,7 @@ import { TripCard } from "@/components/site/TripCard";
 import { fetchTrips, fetchDestinations } from "@/lib/api";
 import { groupTripsByRegion } from "@/lib/regions";
 import { usePageZoom } from "@/lib/usePageZoom";
+import { canonicalLink, humanizeSlug } from "@/lib/seo";
 
 type TripsSearch = { region?: string };
 
@@ -18,14 +19,26 @@ export const Route = createFileRoute("/trips/")({
   validateSearch: (search: Record<string, unknown>): TripsSearch => ({
     region: typeof search.region === "string" ? search.region : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Trips — Artchitectours" },
-      { name: "description", content: "Architectural trips curated by architects across the world." },
-      { property: "og:title", content: "Trips — Artchitectours" },
-      { property: "og:description", content: "Architectural trips curated by architects." },
-    ],
-  }),
+  head: ({ match }) => {
+    const region = match.search.region;
+    const regionName = region ? humanizeSlug(region) : undefined;
+    const title = regionName ? `${regionName} Architecture Trips — Artchitectours` : "Trips — Artchitectours";
+    const description = regionName
+      ? `Architectural trips curated by architects in ${regionName}.`
+      : "Architectural trips curated by architects across the world.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+      ],
+      // Canonicalizes every ?region= filter view back to the base listing — the region views
+      // aren't yet separately indexable pages (see the migration audit's site-architecture
+      // recommendation to give each region a real path, e.g. /trips/region/europe).
+      links: [canonicalLink(match.pathname)],
+    };
+  },
   component: TripsIndex,
 });
 
@@ -43,9 +56,9 @@ function TripsIndex() {
     <PageFrame>
       <section id="destinations">
         <div className="px-6 md:px-10 py-8 border-b border-[var(--ink)] flex items-end justify-between flex-wrap gap-4">
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+          <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
             {activeRegion ? activeRegion.name : "All Destinations"}
-          </h2>
+          </h1>
           <span className="text-[11px] tracking-[0.22em] uppercase">
             {headingCount} {headingCount === 1 ? "trip" : "trips"}{activeRegion ? "" : " / 2026"}
           </span>
@@ -60,9 +73,9 @@ function TripsIndex() {
                   <span aria-hidden className="text-3xl md:text-5xl font-bold text-[var(--coral)] leading-none shrink-0">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="flex-1 min-w-0 text-2xl md:text-4xl font-bold uppercase leading-[0.95] tracking-tight">
+                  <h2 className="flex-1 min-w-0 text-2xl md:text-4xl font-bold uppercase leading-[0.95] tracking-tight">
                     {region.name}
-                  </h3>
+                  </h2>
                   <span className="shrink-0 text-[11px] tracking-[0.22em] uppercase border border-[var(--ink)] bg-[var(--paper)] px-3 py-1.5">
                     {trips.length} {trips.length === 1 ? "trip" : "trips"}
                   </span>

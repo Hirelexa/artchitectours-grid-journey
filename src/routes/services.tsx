@@ -4,25 +4,51 @@ import tailorMadeImg from "@/assets/tailor_made_trips.jpg";
 import architectureTripImg from "@/assets/architecture_trip.jpg";
 import img from "@/assets/trip-porto.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
-import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { fetchCmsPage, getCmsSection } from "@/lib/api";
+import { canonicalLink } from "@/lib/seo";
 
 type ServicesSearch = { service?: string };
+
+const SERVICE_META: Record<string, { title: string; description: string }> = {
+  "group-trips": {
+    title: "Student Trips for Groups — Artchitectours",
+    description:
+      "Educational trips designed for students in collaboration with the most prestigious universities of architecture.",
+  },
+  "custom-itineraries": {
+    title: "Custom Architecture Itineraries — Artchitectours",
+    description:
+      "Tailor-made architecture trips, tours, seminars and events for professionals, construction-sector and design organizations.",
+  },
+  corporate: {
+    title: "Corporate Architecture Journeys — Artchitectours",
+    description:
+      "Tailor-made architecture trips and activities for corporate groups and individuals, organized by Artchitectours.",
+  },
+};
+const DEFAULT_SERVICE_META = {
+  title: "Travel Services — Artchitectours",
+  description: "Architecture travel services for students, professionals and corporate groups, organized by Artchitectours.",
+};
 
 export const Route = createFileRoute("/services")({
   validateSearch: (search: Record<string, unknown>): ServicesSearch => ({
     service: typeof search.service === "string" ? search.service : undefined,
   }),
   loader: () => fetchCmsPage("services"),
-  head: () => ({
-    meta: [
-      { title: "Student Trips for Groups — Artchitectours" },
-      { name: "description", content: "Educational trips designed for students in collaboration with the most prestigious universities of architecture." },
-      { property: "og:title", content: "Student Trips for Groups — Artchitectours" },
-      { property: "og:description", content: "Educational trips designed for students in collaboration with the most prestigious universities of architecture." },
-    ],
-  }),
+  head: ({ match }) => {
+    const { title, description } = SERVICE_META[match.search.service ?? ""] ?? DEFAULT_SERVICE_META;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+      ],
+      links: [canonicalLink(match.pathname)],
+    };
+  },
   component: ServicesPage,
 });
 
@@ -168,7 +194,7 @@ function ServicesPage() {
                 {active.tag}
               </span>
             </div>
-            <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">{activeTitle}</h2>
+            <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">{activeTitle}</h1>
 
             {/* Student Trips specific rich client content */}
             {isStudentTrips ? (
@@ -558,8 +584,17 @@ function ServicesPage() {
           </section>
         </>
       ) : (
-        /* All Services 3-Column Grid Overview */
-        <section className="grid grid-cols-1 md:grid-cols-3 border-b border-[var(--ink)]">
+        <>
+          <section className="px-6 md:px-10 py-10 border-b border-[var(--ink)]">
+            <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-2xl">
+              Travel Services
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm md:text-base text-[var(--ink)]/80">
+              Architecture travel services for students, professionals and corporate groups — planned and led by architects.
+            </p>
+          </section>
+          {/* All Services 3-Column Grid Overview */}
+          <section className="grid grid-cols-1 md:grid-cols-3 border-b border-[var(--ink)]">
           {SERVICES.map((s) => {
             const cms = getCmsSection(cmsPage, s.id);
             return (
@@ -601,7 +636,8 @@ function ServicesPage() {
               </Link>
             );
           })}
-        </section>
+          </section>
+        </>
       )}
 
       {/* What We Handle Section */}

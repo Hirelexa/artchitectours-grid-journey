@@ -337,6 +337,9 @@ export function TripGridDetail({
 
   return (
     <div className="w-full font-mono bg-[var(--paper)] text-[var(--ink)]">
+      <h1 className="px-1 pb-3 text-2xl md:text-4xl font-bold uppercase tracking-tight">
+        {trip.destination} Architectural Trip
+      </h1>
       <div className="flex flex-col lg:flex-row border-2 border-[var(--ink)] lg:h-[680px]">
         {/* LEFT: hero image — swaps to the hovered day's own photo (when the
             trip has real per-day images) and reverts on mouse-leave; falls

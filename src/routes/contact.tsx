@@ -9,6 +9,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { createInquiry, subscribeNewsletter, fetchCmsPage, getCmsSection, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
+import { canonicalLink } from "@/lib/seo";
 
 const fieldLabelClass = "text-xs tracking-[0.22em] uppercase";
 const fieldClass =
@@ -73,13 +74,14 @@ export const Route = createFileRoute("/contact")({
     ]);
     return { cmsPage, contactForm, newsletterForm, passportForm };
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { title: "Contact — Artchitectours" },
       { name: "description", content: "Get in touch with Artchitectours. Newsletter, passport, social media." },
       { property: "og:title", content: "Contact — Artchitectours" },
       { property: "og:description", content: "Get in touch with Artchitectours." },
     ],
+    links: [canonicalLink(match.pathname)],
   }),
   component: ContactPage,
 });

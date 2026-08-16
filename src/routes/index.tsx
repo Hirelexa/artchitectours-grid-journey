@@ -6,6 +6,7 @@ import { CalendarGrid } from "@/components/site/CalendarGrid";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
 import { fetchTrips, fetchCmsPage, getCmsSection } from "@/lib/api";
 import { usePageZoom } from "@/lib/usePageZoom";
+import { canonicalLink } from "@/lib/seo";
 
 const HERO_FALLBACK_TITLE =
   "EXPLORE THE CLASSICS AND THE NEWEST IN ARCHITECTURE FROM ALL OVER THE WORLD.";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/")({
     const [trips, cmsPage] = await Promise.all([fetchTrips(), fetchCmsPage("home")]);
     return { trips, cmsPage };
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { title: "Artchitectours — Travel : Live the Architecture" },
       {
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/")({
         content: "Travel : Live the Architecture",
       },
     ],
+    links: [canonicalLink(match.pathname)],
   }),
   component: Index,
 });
@@ -54,9 +56,9 @@ function Index() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/50" />
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center text-white uppercase leading-[1.1] tracking-[-0.02em] font-extrabold px-6 max-w-4xl drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]">
-            <div className="text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight">
+            <h1 className="m-0 text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight">
               {heroTitle}
-            </div>
+            </h1>
           </div>
         </div>
       </section>

@@ -9,7 +9,10 @@ export const Route = createFileRoute("/register")({
   validateSearch: (search: Record<string, unknown>): RegisterSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
   }),
-  head: () => ({ meta: [{ title: "Create an account — Artchitectours" }] }),
+  // Transactional account page — see the identical noindex rationale on routes/login.tsx.
+  head: () => ({
+    meta: [{ title: "Create an account — Artchitectours" }, { name: "robots", content: "noindex, follow" }],
+  }),
   component: RegisterPage,
 });
 

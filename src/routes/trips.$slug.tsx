@@ -4,6 +4,7 @@ import { fetchTrip, fetchTrips } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
 
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
+import { canonicalLink } from "@/lib/seo";
 
 export const Route = createFileRoute("/trips/$slug")({
   // Trip content is edited live from the CRM, so cached loader data must not be
@@ -15,13 +16,16 @@ export const Route = createFileRoute("/trips/$slug")({
     const otherTrips = await fetchTrips({ exclude: params.slug, limit: 4 });
     return { trip, otherTrips };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     if (!loaderData) {
       return { meta: [{ title: "Trip not found — Artchitectours" }, { name: "robots", content: "noindex" }] };
     }
     const { trip } = loaderData;
     const cleanDestination = cleanRawMarkup(trip.destination);
     const cleanDates = cleanRawMarkup(trip.dates);
+    // Always fall back to the templated sentence below when trip.intro is missing, so every
+    // trip page gets a real, unique meta description instead of silently inheriting the root's
+    // generic one (confirmed missing on at least one live trip page during the SEO audit).
     const metaDesc = cleanRawMarkup(
       trip.intro
         ? `${cleanDestination} Architectural Journey: ${trip.intro.slice(0, 150)}...`
@@ -35,6 +39,7 @@ export const Route = createFileRoute("/trips/$slug")({
         { property: "og:title", content: `${cleanDestination} Architectural Trip — Artchitectours` },
         { property: "og:description", content: metaDesc },
       ],
+      links: [canonicalLink(match.pathname)],
     };
   },
   component: TripDetail,

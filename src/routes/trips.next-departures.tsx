@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrips } from "@/lib/api";
+import { canonicalLink } from "@/lib/seo";
 
 export const Route = createFileRoute("/trips/next-departures")({
   loader: async () => {
@@ -9,13 +10,14 @@ export const Route = createFileRoute("/trips/next-departures")({
       (t) => t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request")
     );
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { title: "Next Departures — Artchitectours" },
       { name: "description", content: "Upcoming architectural trip departures. Book your next journey." },
       { property: "og:title", content: "Next Departures — Artchitectours" },
       { property: "og:description", content: "Upcoming architectural trip departures." },
     ],
+    links: [canonicalLink(match.pathname)],
   }),
   component: NextDepartures,
 });
