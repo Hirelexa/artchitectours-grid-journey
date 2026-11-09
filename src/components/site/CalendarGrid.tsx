@@ -894,7 +894,12 @@ export function CalendarGrid({
         className={p === catalogueTile ? "h-full w-full" : sizeClass}
       />
     );
-    if (p !== catalogueTile) return <div key={idx} className="contents">{card}</div>;
+    if (p !== catalogueTile)
+      return (
+        <div key={idx} className="contents">
+          {card}
+        </div>
+      );
     // Catalogue tile: the card stays one link; the PDF download is a sibling
     // button layered on top (a button cannot live inside a link).
     return (

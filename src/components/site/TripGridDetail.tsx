@@ -113,7 +113,9 @@ function ProgramPanel({
             onMouseEnter={() => hasImages && onDayHover(dayItem.images)}
             onMouseLeave={() => hasImages && onDayHover(undefined)}
             className={`flex flex-col items-start space-y-2.5 -mx-2 px-2.5 py-2.5 rounded-lg transition-colors border-l-4 ${
-              activeDay === index ? "border-[var(--coral)] bg-[var(--paleblue)]/30" : "border-transparent"
+              activeDay === index
+                ? "border-[var(--coral)] bg-[var(--paleblue)]/30"
+                : "border-transparent"
             } ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""}`}
           >
             <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
@@ -655,7 +657,9 @@ export function TripGridDetail({
           />
         );
       case "hotels":
-        return <HotelsPanel hotels={hotels} destination={safeTrip.destination || safeTrip.country} />;
+        return (
+          <HotelsPanel hotels={hotels} destination={safeTrip.destination || safeTrip.country} />
+        );
       case "price":
         return (
           <PriceTermsPanel

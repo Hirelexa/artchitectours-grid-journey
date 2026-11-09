@@ -644,7 +644,10 @@ function ContactPage() {
                 <div className={sectionLabelClass}>Office</div>
                 <dl className="grid gap-1.5">
                   {contactGroups.other.map((o) => (
-                    <div key={o.label + o.value} className="flex flex-wrap gap-x-2 text-sm md:text-[15px]">
+                    <div
+                      key={o.label + o.value}
+                      className="flex flex-wrap gap-x-2 text-sm md:text-[15px]"
+                    >
                       <dt className="font-bold uppercase tracking-[0.1em]">{o.label}</dt>
                       <dd className="text-[var(--ink)]/85">{o.value}</dd>
                     </div>

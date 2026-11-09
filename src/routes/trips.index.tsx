@@ -285,51 +285,50 @@ function TripsIndex() {
         }}
         className="pl-16 pr-6 md:pl-16 md:pr-10 py-5 md:py-6 border-b border-[var(--ink)] bg-[var(--paleblue)]/40"
       >
-          <label
-            htmlFor="trip-search"
-            className="block text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)] mb-2"
-          >
-            Where do you want to go?
-          </label>
-          <div className="relative max-w-3xl">
-            <Search
-              aria-hidden
-              className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink)]/60 pointer-events-none"
-            />
-            <input
-              id="trip-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search a city or a country — e.g. Kyoto, Lisbon, Chicago"
-              autoComplete="off"
-              className="w-full bg-white border-2 border-[var(--ink)] pl-11 pr-11 py-3.5 text-sm md:text-base font-medium focus:outline-none focus:ring-2 focus:ring-[var(--coral)]"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--ink)]/60 hover:text-[var(--ink)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-          {searchQuery.trim() !== "" && (
-            <p className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
-              {search.matches.length > 0
-                ? `${search.matches.length} ${search.matches.length === 1 ? "trip goes" : "trips go"} to ${titleCase(search.place?.matchedName ?? searchQuery.trim())}`
-                : search.place
-                  ? `No trip to ${titleCase(search.place.matchedName)} yet — we suggest similar trips`
-                  : "No matching trip — we suggest similar trips"}{" "}
-              <a href="#destinations" className="underline underline-offset-4 whitespace-nowrap">
-                See results ↓
-              </a>
-            </p>
+        <label
+          htmlFor="trip-search"
+          className="block text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)] mb-2"
+        >
+          Where do you want to go?
+        </label>
+        <div className="relative max-w-3xl">
+          <Search
+            aria-hidden
+            className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink)]/60 pointer-events-none"
+          />
+          <input
+            id="trip-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search a city or a country — e.g. Kyoto, Lisbon, Chicago"
+            autoComplete="off"
+            className="w-full bg-white border-2 border-[var(--ink)] pl-11 pr-11 py-3.5 text-sm md:text-base font-medium focus:outline-none focus:ring-2 focus:ring-[var(--coral)]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--ink)]/60 hover:text-[var(--ink)]"
+            >
+              <X className="w-4 h-4" />
+            </button>
           )}
+        </div>
+        {searchQuery.trim() !== "" && (
+          <p className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
+            {search.matches.length > 0
+              ? `${search.matches.length} ${search.matches.length === 1 ? "trip goes" : "trips go"} to ${titleCase(search.place?.matchedName ?? searchQuery.trim())}`
+              : search.place
+                ? `No trip to ${titleCase(search.place.matchedName)} yet — we suggest similar trips`
+                : "No matching trip — we suggest similar trips"}{" "}
+            <a href="#destinations" className="underline underline-offset-4 whitespace-nowrap">
+              See results ↓
+            </a>
+          </p>
+        )}
       </form>
-
 
       <MapHighlightProvider>
         <MapSection
@@ -498,11 +497,7 @@ function TripsIndex() {
                     : "You may like these trips:"}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Link
-                  to="/contact"
-                  hash="form"
-                  className="btn-coral btn-coral-hover"
-                >
+                <Link to="/contact" hash="form" className="btn-coral btn-coral-hover">
                   Ask for a tailor-made trip
                   {search.place ? ` to ${titleCase(search.place.matchedName)}` : ""}{" "}
                   <span aria-hidden>→</span>
@@ -511,7 +506,10 @@ function TripsIndex() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[var(--ink)]">
               {search.suggestions.map((t) => (
-                <div key={t.slug} className="border-b border-r border-[var(--ink)] flex flex-col h-full">
+                <div
+                  key={t.slug}
+                  className="border-b border-r border-[var(--ink)] flex flex-col h-full"
+                >
                   <TripCard trip={t} />
                 </div>
               ))}

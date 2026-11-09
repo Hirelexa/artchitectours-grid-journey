@@ -806,8 +806,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   // Catalogue = the curated catalogue list, or any live trip with no dates at all.
   const hasDates = departures.length > 0 || Boolean(item.departureDate);
   const isCatalog =
-    CATALOG_TRIP_SLUGS.has(item.slug) ||
-    (!hasDates && status !== "Past" && !isNiemeyerOrBrazil);
+    CATALOG_TRIP_SLUGS.has(item.slug) || (!hasDates && status !== "Past" && !isNiemeyerOrBrazil);
   const finalDepartures = isNiemeyerOrBrazil || isCatalog ? [] : departures;
 
   const extractedOriginalPrice =
@@ -936,7 +935,11 @@ function toTripDetail(item: PublicTourDetail): Trip {
     // Catalogue trips never show dates (see toTrip).
     month: isCatalog
       ? ""
-      : deriveMonth(item.month, item.departureDate ?? base.departureDate, staticMatch?.month ?? base.month),
+      : deriveMonth(
+          item.month,
+          item.departureDate ?? base.departureDate,
+          staticMatch?.month ?? base.month,
+        ),
     dates: isCatalog
       ? ""
       : formatTripDates(
@@ -951,14 +954,15 @@ function toTripDetail(item: PublicTourDetail): Trip {
         : staticMatch?.price && staticMatch.price !== "On request"
           ? staticMatch.price
           : base.price,
-    status: isCatalog || base.status === "Past"
-      ? base.status
-      : (staticMatch?.status ??
-        normalizeTripStatus(
-          item.status ?? base.status,
-          item.returnDate ?? item.departureDate,
-          item.departures ?? base.departures,
-        )),
+    status:
+      isCatalog || base.status === "Past"
+        ? base.status
+        : (staticMatch?.status ??
+          normalizeTripStatus(
+            item.status ?? base.status,
+            item.returnDate ?? item.departureDate,
+            item.departures ?? base.departures,
+          )),
     duration: tripDuration(item, item.duration, staticMatch?.duration, base.duration),
     intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
     program: item.program?.length

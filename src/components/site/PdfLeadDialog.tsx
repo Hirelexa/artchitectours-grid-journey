@@ -24,8 +24,7 @@ const COPY = {
   programme: {
     button: "Download programme (PDF)",
     title: "Download the programme",
-    intro: (trip: string) =>
-      `Leave your email and we'll send you the full programme of ${trip}.`,
+    intro: (trip: string) => `Leave your email and we'll send you the full programme of ${trip}.`,
   },
   firstName: "First name",
   email: "Email",
@@ -106,13 +105,17 @@ export function PdfLeadButton({
         }
       >
         <Download className="w-4 h-4 shrink-0" aria-hidden />
-        <span>{label ?? (kind === "catalogue" ? COPY.catalogue.button : COPY.programme.button)}</span>
+        <span>
+          {label ?? (kind === "catalogue" ? COPY.catalogue.button : COPY.programme.button)}
+        </span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="bg-[var(--paper)] border-2 border-[var(--ink)] rounded-none max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold uppercase tracking-tight">{title}</DialogTitle>
+            <DialogTitle className="text-xl font-bold uppercase tracking-tight">
+              {title}
+            </DialogTitle>
             <DialogDescription className="text-sm text-[var(--ink)]/80">{intro}</DialogDescription>
           </DialogHeader>
 
@@ -134,7 +137,12 @@ export function PdfLeadButton({
             <form className="grid gap-4" onSubmit={handleSubmit}>
               <label className="grid gap-1.5">
                 <span className={labelClass}>{COPY.firstName}</span>
-                <input name="firstName" type="text" autoComplete="given-name" className={inputClass} />
+                <input
+                  name="firstName"
+                  type="text"
+                  autoComplete="given-name"
+                  className={inputClass}
+                />
               </label>
               <label className="grid gap-1.5">
                 <span className={labelClass}>{COPY.email} *</span>

@@ -82,11 +82,7 @@ function ProgrammePage() {
         >
           ← Back to the trip
         </Link>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="btn-coral btn-coral-hover"
-        >
+        <button type="button" onClick={() => window.print()} className="btn-coral btn-coral-hover">
           Save as PDF / Print <span aria-hidden>→</span>
         </button>
       </div>

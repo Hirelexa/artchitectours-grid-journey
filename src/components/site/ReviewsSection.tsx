@@ -153,7 +153,10 @@ export function ReviewsSection() {
               className="snap-start shrink-0 basis-[88%] sm:basis-1/2 lg:basis-1/3 p-6 md:p-10 border-r border-[var(--ink)] flex flex-col justify-between gap-6 min-h-[260px]"
             >
               <p className="text-base md:text-lg uppercase leading-snug tracking-[0.02em]">
-                <span aria-hidden className="block text-4xl leading-none text-[var(--coral-ink)] mb-2">
+                <span
+                  aria-hidden
+                  className="block text-4xl leading-none text-[var(--coral-ink)] mb-2"
+                >
                   “
                 </span>
                 {r.q}
@@ -174,14 +177,19 @@ export function ReviewsSection() {
       </div>
       {reviews.length > 1 && (
         <div className="flex items-center justify-between gap-4 px-6 md:px-10 py-4 border-t border-[var(--ink)]">
-          <span className="text-xs md:text-sm font-mono font-bold tracking-[0.14em] uppercase" aria-live="polite">
+          <span
+            className="text-xs md:text-sm font-mono font-bold tracking-[0.14em] uppercase"
+            aria-live="polite"
+          >
             {String(Math.min(current + 1, reviews.length)).padStart(2, "0")} /{" "}
             {String(reviews.length).padStart(2, "0")}
           </span>
           <div className="flex-1 h-1 bg-[var(--ink)]/15 max-w-md" aria-hidden>
             <div
               className="h-full bg-[var(--coral)] transition-all duration-500"
-              style={{ width: `${((Math.min(current, reviews.length - 1) + 1) / reviews.length) * 100}%` }}
+              style={{
+                width: `${((Math.min(current, reviews.length - 1) + 1) / reviews.length) * 100}%`,
+              }}
             />
           </div>
           <div className="flex gap-2">
