@@ -25,7 +25,7 @@
 
 | ID | Requirement | Before | After | Live on production after deploy? |
 |---|---|---|---|---|
-| 1.1 | Most recent reviews first | PARTIALLY IMPLEMENTED | IMPLEMENTED (code) | Sorting: yes. Newer reviews: **only once newer reviews exist** (Google credentials or Admin import). The database holds none newer than 2020. |
+| 1.1 | Most recent reviews first | PARTIALLY IMPLEMENTED | IMPLEMENTED | **Yes, after deploy:** the 34 recent Tours testimonials (entered Jul–Nov 2026) now lead the trips Reviews section; the 2020 Japan reviews come last (update 03/12). |
 | 1.2 | Google reviews: 4 vs 38 | PARTIALLY IMPLEMENTED | IMPLEMENTED (code) | **Needs Google credentials from the client.** Google is not configured on the server today. |
 | 1.3 | Passport as a Club benefit | PARTIALLY IMPLEMENTED | IMPLEMENTED | Yes. The old WordPress passport page stays live until that domain moves. |
 | 1.4 | Next Departures only future dates | PARTIALLY IMPLEMENTED | IMPLEMENTED | Yes. Deploy the backend first. |
@@ -70,6 +70,18 @@
   - Removed the hidden 100-review limit.
   - **Removed 4 fallback "reviews" (d10–d13) that were reworded copies of the real Japan reviews.** This enforces the "do not modify reviews" rule.
 - Admin → Content → Reviews shows whether Google is connected, through which API, how many reviews it returned, and the last error.
+
+**Update 03/12: the Tours testimonials on the trips site** (decided after seeing the live page still showing 2020)
+- **Why:** the trips reviews table holds only the 4 Japan reviews, so the trips site had nothing newer to show. The 38 Tours testimonials in `tours.reviews` are real customer feedback, 34 of them not already on the trips site.
+- **What `GET /site-reviews` now does:**
+  - Adds the Tours testimonials as `source: "tours"`: author, plus the tour as the title (e.g. "Architectural Tour Tokyo").
+  - **They have no review date**, only the date they were entered. That date orders them and is never displayed (`month`/`year` empty).
+  - The 4 Tours copies of the Japan reviews are shown once (the trips copy), and their **author names are copied over**: J. Grimaux, R. Hortiz, M.N. Gillet, J. Patingre.
+  - Duplicates are matched on letters and digits only.
+- **Switch:** Admin → Company & email settings → Reviews → "Also show the Tours reviews" (`reviews.includeTourReviews`, default on).
+- **Result on live data:** 38 cards. The first are Duncan (Tokyo), Sherry (Paris) and Zach (Madrid), all entered 18/11/2026; the 2020 Japan reviews come last.
+- **Checks:** 7 new tests pass; the trips About page was rendered against the live rows at 1440 and 390 px with no page errors. Screenshots: `C:\Users\Hirelexa\AppData\Local\Temp\claude\24a45802dd098590\caebe365-df45-423a-a844-1813e4cedb52\scratchpad\tourrev\about-reviews-desktop.png` and `about-reviews-mobile.png` in the same folder.
+- **Files:** backend `routers/v1/site_reviews.py`, `site_settings.py`, tests `test_tour_reviews_031226.py` (new), `test_round_2710.py` (setting shape); admin `src/pages/SiteSettingsPage.jsx`.
 
 **Files modified**
 - backend: `we_travel_service/app/routers/v1/site_reviews.py`
@@ -322,7 +334,7 @@ Argentina, Argentina+Uruguay (departure now past), Milan (PAST) and all catalogu
 
 | Suite | Result |
 |---|---|
-| Backend `backend/tests_feedback` (pytest) | **213 passed, 0 failed** (origin/main: 129 passed). New: reviews 22, next departures 28, unique DB 21, club email 6, QA fixes 7; the template-count test was updated for the new club template |
+| Backend `backend/tests_feedback` (pytest) | **220 passed, 0 failed** (origin/main: 129 passed). New: reviews 22, next departures 28, unique DB 21, club email 6, QA fixes 7, tours reviews on trips 7; the template-count test was updated for the new club template |
 | DB e2e on embedded Postgres via root `main.app` (Database agent) | fresh DB **49/49**; DB pre-seeded with duplicates **16/16** (11 rules skipped, 0 rows changed, created after merge) |
 | Trips `tsc --noEmit` | 29 errors, **same as origin/main**; none in changed code |
 | Tours `tsc --noEmit` | 0 errors |
@@ -407,7 +419,7 @@ Spanish build: Passport block, footer and review months in Spanish.
 | 7 | Club error messages showed `info@…` in plain text; `ObfuscatedEmail` comment overstated | **Fixed**: messages use `info [at] artchitectours [dot] com`; comment corrected |
 | 8 | Next Departures intro promised "dates and prices" although price is no longer a filter | **Fixed** wording ("confirmed departure dates"), page meta and `llms.txt` |
 | pre-existing | Home chatbot "next departures" answer listed past trips | **Fixed**: uses the shared `upcomingDepartures()` rule, shows DD/MM/YYYY, links to the page |
-| pre-existing | Live tours Contact CMS Brazil link missing a digit; 4 production reviews contain corrupted characters (U+FFFD) and no author; ES/FR club form labels and footer country names in English; tours /reviews has no review dates | Not code in this round → listed under pending actions |
+| pre-existing | Live tours Contact CMS Brazil link missing a digit; ES/FR club form labels and footer country names in English; tours /reviews has no review dates | Not code in this round → listed under pending actions. (QA also reported "corrupted characters" in the 4 production reviews: re-checked on 03/12, the API bytes contain no U+FFFD — it was the Windows console's display. Their missing authors are now filled from the Tours copies.) |
 
 ## 10. Final summary
 
@@ -419,7 +431,8 @@ Spanish build: Passport block, footer and review months in Spanish.
 | **1.4** Next Departures | Backend filter (strictly future, Madrid timezone, cancelled/past/catalogue/invalid excluded), ascending, no hard-coding. Chatbot uses the same rule. |
 | **1.5** Footer | Both sites: no address, no commercial text, all call-centre numbers, anti-robot email. JSON-LD email removed. |
 | **1.6** Database | 9 planned unique rules + 75 model-declared uniques, all data-checked and skipped safely on duplicates. 409 duplicate-club rule, race-safe. Idempotent newsletter. Case-insensitive lookups. Frontend lengths aligned. |
-| **1.1 / 1.2** Reviews (code) | One merged newest-first list. No cap. Places newest + relevant (up to 10). Full paginated Google Business Profile integration (all 38). Fabricated fallback reviews removed. |
+| **1.1** Reviews | One merged newest-first list, no cap. The recent Tours testimonials lead the trips section (2020 reviews last, now with author names). Fabricated fallback reviews removed. |
+| **1.2** Google (code) | Places newest + relevant (up to 10). Full paginated Google Business Profile integration (all 38), live once the client provides credentials. |
 
 **Already implemented and retained**
 - The newest-first ordering option for admin reviews.
@@ -429,7 +442,7 @@ Spanish build: Passport block, footer and review months in Spanish.
 
 **Could not be resolved because of external API or access limits**
 - **38 Google reviews:** no Google credentials exist on the server. All reviews are only available through the Google Business Profile API, which needs Google's approval and an OAuth grant from the listing owner. The Places API returns at most 5 (10 with Legacy newest + relevant).
-- **Newer reviews:** the trips reviews database holds none newer than March 2020. Nothing can be shown that does not exist, and none were fabricated.
+- **Newer trip reviews:** the trips reviews database holds none newer than March 2020, so the trips section now shows the recent Tours testimonials instead (real rows, no invented dates). Nothing was fabricated.
 - **Old WordPress passport page:** `artchitectourstravel.com/passport-artchitectours/` and its form stay live until that domain points to the new site or WordPress redirects it.
 - **Production-only data** (inquiries, contacts, users, payments) could not be checked for duplicates. The migration skips any rule the data violates.
 
@@ -438,9 +451,8 @@ Spanish build: Passport block, footer and review months in Spanish.
    - **All reviews:** Business Profile API access (application form + Cloud project), OAuth refresh token from an owner/manager, then `GOOGLE_BUSINESS_ACCOUNT_ID` / `GOOGLE_BUSINESS_LOCATION_ID` / `GOOGLE_BUSINESS_REFRESH_TOKEN`. The client id/secret can be the CRM Gmail client. Run `python -m backend.we_travel_service.app.utils.google_reviews` to list the IDs.
    - **Or 5–10 reviews:** `GOOGLE_PLACES_API_KEY` + `GOOGLE_PLACE_ID`.
 2. **Reviews content:**
-   - Re-enter the 4 Japan reviews with author names (the tours copies have them) and without the corrupted characters.
-   - Import recent real reviews through Admin → Content → Reviews.
-   - Decide whether the 38 tours testimonials may appear on the trips site.
+   - The Tours testimonials now appear on the trips site; the client can turn this off in Admin → Company & email settings → Reviews.
+   - Recent trip reviews (Google, WeTravel, TripAdvisor) can still be added in Admin → Content → Reviews.
    - Optionally set `REVIEWS_MAX_AGE_YEARS`.
 3. **Server:** `report_duplicates_021226.py` before deploy; `fix_passport_links_021226.py --apply` with `TRIPS_SITE_URL` set; mark Helsinki's 22/08/2026 departure completed; set `VITE_TRIPS_SITE_URL` for the tours redirect target.
 4. **Client decisions:**
