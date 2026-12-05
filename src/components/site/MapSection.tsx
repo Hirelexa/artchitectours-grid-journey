@@ -1,4 +1,5 @@
 import { useMemo, useState, useRef, useCallback } from "react";
+import { frameStyle } from "@/lib/frame";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "motion/react";
 import { Compass, ArrowRight, ZoomIn, ZoomOut, RotateCcw, Move } from "lucide-react";
@@ -960,6 +961,7 @@ export function MapSection({
                           className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                             isCompleted ? "grayscale filter contrast-125" : ""
                           }`}
+                          style={frameStyle(active.heroImageFrame)}
                         />
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
@@ -1026,6 +1028,7 @@ export function MapSection({
                           className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                             isCompleted ? "grayscale filter contrast-125" : ""
                           }`}
+                          style={frameStyle(active.heroImageFrame)}
                         />
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">

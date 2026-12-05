@@ -1,18 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { CLUB_JOIN_ID, isPassportLink } from "@/lib/clubPassport";
+import { findActiveSection, isNavActive, type NavItem, type NavSubItem } from "@/lib/siteMenu";
+
+export type { NavItem, NavSubItem } from "@/lib/siteMenu";
 
 const COLLAPSE_KEY = "nav-collapsed";
-
-export type NavSubItem = {
-  label: string;
-  to: string;
-  hash?: string;
-  search?: Record<string, string>;
-};
-export type NavItem = { label: string; to: string; sub?: NavSubItem[] };
+/** Submenu offset used until the tab labels have been measured (SSR, first paint). */
+const SUBMENU_FALLBACK_TOP = 290;
 
 export const DEFAULT_NAV: NavItem[] = [
   {
@@ -65,9 +62,52 @@ export const DEFAULT_NAV: NavItem[] = [
  * from Admin → Content → Global Header) that points at a passport page or the
  * old WordPress passport form always opens the Club membership form instead.
  */
-function toClubForm<T extends { to: string; hash?: string }>(entry: T): T {
+function toClubForm<T extends { to: string; hash?: string; external?: boolean }>(entry: T): T {
   const target = entry.hash ? `${entry.to}#${entry.hash}` : entry.to;
-  return isPassportLink(target) ? { ...entry, to: "/club", hash: CLUB_JOIN_ID } : entry;
+  return isPassportLink(target)
+    ? { ...entry, to: "/club", hash: CLUB_JOIN_ID, search: undefined, external: false }
+    : entry;
+}
+
+/**
+ * One menu link: the router's <Link> (path / search / hash split by
+ * lib/siteMenu), or a plain <a> for an absolute URL typed in the admin.
+ */
+function MenuLink({
+  entry,
+  className,
+  style,
+  children,
+  linkRef,
+  ariaCurrent,
+}: {
+  entry: Pick<NavSubItem, "to" | "hash" | "search" | "external">;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+  linkRef?: Ref<HTMLAnchorElement>;
+  ariaCurrent?: boolean;
+}) {
+  if (entry.external) {
+    return (
+      <a ref={linkRef} href={entry.to} className={className} style={style}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link
+      ref={linkRef}
+      to={entry.to}
+      hash={entry.hash}
+      search={entry.search}
+      className={className}
+      style={style}
+      aria-current={ariaCurrent ? "page" : undefined}
+    >
+      {children}
+    </Link>
+  );
 }
 
 export function guardPassportNav(items: NavItem[]): NavItem[] {
@@ -91,6 +131,31 @@ export function VerticalNav({
   // Always start expanded so server and first client render match; the
   // persisted preference is applied client-only, after hydration.
   const [collapsed, setCollapsed] = useState(false);
+
+  // Client feedback 05/12 #10: an open submenu must never cover another tab.
+  // The tabs are vertical labels of different lengths (and longer in some
+  // languages), so the lowest label edge is measured and every submenu opens
+  // just below it, still lined up under its own tab (same fix as the tours
+  // site). 290px until measured.
+  const labelRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [submenuTop, setSubmenuTop] = useState<number | null>(null);
+  const labelsKey = items.map((it) => it.label).join("|");
+  useEffect(() => {
+    const links = labelRefs.current
+      .slice(0, items.length)
+      .filter((el): el is HTMLAnchorElement => !!el);
+    if (links.length === 0) return;
+    const measure = () => {
+      const bottom = Math.max(...links.map((el) => el.offsetTop + el.offsetHeight));
+      if (bottom > 0) setSubmenuTop(bottom + 8);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    links.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [labelsKey]);
 
   useEffect(() => {
     if (!collapsible) return;
@@ -139,15 +204,20 @@ export function VerticalNav({
         }
         style={collapsible ? { maxWidth: collapsed ? 0 : items.length * 80 + 40 } : undefined}
       >
-        {items.map((it) => {
-          const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
+        {/* Keys by position: the admin may use the same URL or label twice. */}
+        {items.map((it, index) => {
+          const active = isNavActive(it, pathname);
           return (
             <div
-              key={it.to}
+              key={index}
               className="nav-item-col group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center justify-start border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-10 pb-6"
             >
-              <Link
-                to={it.to}
+              <MenuLink
+                entry={it}
+                linkRef={(el) => {
+                  labelRefs.current[index] = el;
+                }}
+                ariaCurrent={active}
                 className={
                   "relative flex items-center justify-center px-1 py-3 rounded-[14px] transition-colors outline-none group-hover:bg-[var(--paleblue)] group-focus-within:bg-[var(--paleblue)] " +
                   (active ? "bg-[var(--paleblue)]" : "")
@@ -157,20 +227,21 @@ export function VerticalNav({
                 <span className="nav-item-label text-[18px] md:text-[22px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
                   {it.label}
                 </span>
-              </Link>
+              </MenuLink>
 
               {it.sub && it.sub.length > 0 && (
-                <div className="pointer-events-none absolute right-0 top-[290px] z-40 pr-2 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
-                  {it.sub.map((s) => (
-                    <Link
-                      key={s.label}
-                      to={s.to}
-                      hash={s.hash}
-                      search={s.search}
+                <div
+                  className="pointer-events-none absolute right-0 z-40 pr-2 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto"
+                  style={{ top: submenuTop ?? SUBMENU_FALLBACK_TOP }}
+                >
+                  {it.sub.map((s, subIndex) => (
+                    <MenuLink
+                      key={subIndex}
+                      entry={s}
                       className="nav-sub-label w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-5 py-3 text-right text-[13px] md:text-sm font-extrabold uppercase leading-tight text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
                     >
                       {s.label}
-                    </Link>
+                    </MenuLink>
                   ))}
                 </div>
               )}
@@ -185,33 +256,66 @@ export function VerticalNav({
 export function MobileNav({ items: rawItems = DEFAULT_NAV }: { items?: NavItem[] }) {
   const items = guardPassportNav(rawItems);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Client feedback 05/12 #10: the sub-pages of the section the visitor is in
+  // (e.g. TRIPS -> Next departures / Destinations / Make your own trip) are a
+  // horizontally scrollable row under the grid; phones have no hover menu.
+  const sectionIndex = findActiveSection(items, pathname);
+  const section = sectionIndex >= 0 ? items[sectionIndex] : undefined;
+  const subItems = section?.sub ?? [];
   return (
-    // SEO-15: 2×2 grid so every primary section is visible at 320–390 px
+    // SEO-15: 2x2 grid so every primary section is visible at 320-390 px
     // (the previous horizontal scroller cut the fourth item off-screen).
     // Every cell draws its own bottom line (the last row's line is the menu's
     // bottom edge), so a 3rd row is separated too. The language switcher
     // (client 25/11 #2.17) is the last cell: beside the last item when the
     // count is odd, a full-width row otherwise.
     <nav aria-label="Primary mobile" className="md:hidden grid grid-cols-2 bg-[var(--paper)]">
-      {items.map((it) => {
-        const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
+      {items.map((it, index) => {
+        const active = index === sectionIndex;
         return (
-          <Link
-            key={it.to}
-            to={it.to}
+          <MenuLink
+            key={index}
+            entry={it}
+            ariaCurrent={isNavActive(it, pathname)}
             className={
               "flex items-center justify-center px-3 py-3 text-[11px] tracking-[0.16em] uppercase text-center border-[var(--ink)] border-b [&:nth-child(odd)]:border-r " +
               (active ? "bg-[var(--paleblue)] font-semibold" : "")
             }
           >
             {it.label}
-          </Link>
+          </MenuLink>
         );
       })}
       <LanguageSwitcher
         variant="mobile"
         className={"border-b border-[var(--ink)] " + (items.length % 2 === 0 ? "col-span-2" : "")}
       />
+      {subItems.length > 0 && (
+        <div
+          aria-label={section?.label}
+          className="col-span-2 flex gap-2 overflow-x-auto px-3 py-2 border-b border-[var(--ink)] bg-[var(--paleblue)]/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {subItems.map((s, subIndex) => {
+            const current =
+              !s.external && !s.hash && !s.search && s.to !== "/" && pathname === s.to;
+            return (
+              <MenuLink
+                key={subIndex}
+                entry={s}
+                ariaCurrent={current}
+                className={
+                  "shrink-0 whitespace-nowrap rounded-full border border-[var(--ink)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] " +
+                  (current
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "bg-[var(--coral)] text-[var(--ink)]")
+                }
+              >
+                {s.label}
+              </MenuLink>
+            );
+          })}
+        </div>
+      )}
     </nav>
   );
 }

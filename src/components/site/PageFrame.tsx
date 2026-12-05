@@ -1,11 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { HeaderMarquee } from "./HeaderMarquee";
-import { VerticalNav, MobileNav, DEFAULT_NAV, type NavItem, type NavSubItem } from "./VerticalNav";
+import { VerticalNav, MobileNav, DEFAULT_NAV, type NavItem } from "./VerticalNav";
 import { Footer } from "./Footer";
 import { BackButton } from "./BackButton";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { fetchCmsPage, getCmsSection } from "@/lib/api";
 import { cmsLang, t } from "@/lib/i18n";
 
 export function PageFrame({
@@ -35,50 +34,22 @@ export function PageFrame({
   // stale `trips_lang` cookie used to show a Spanish marquee on the English
   // site — client comments 27/10 #2.6).
   const lang = cmsLang();
-  const [dynamicNav, setDynamicNav] = useState<NavItem[] | null>(null);
+  // Admin → Content → Global Header → Main menu, loaded by the root route's
+  // loader on the server in this site's language (client 05/12 #9): the first
+  // HTML already has the admin's menu instead of flashing the built-in one.
+  const rootMenu = useRouterState({
+    select: (s) => (s.matches[0]?.loaderData as { menu?: NavItem[] | null } | undefined)?.menu,
+  });
+  const dynamicNav = rootMenu && rootMenu.length > 0 ? rootMenu : null;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHome = pathname === "/";
   const shouldShowBack = showBackButton !== undefined ? showBackButton : !isHome;
-
-  useEffect(() => {
-    fetchCmsPage("global-header", lang)
-      .then((page) => {
-        const menuSec = getCmsSection(page, "main_menu");
-        if (menuSec && menuSec.items && menuSec.items.length > 0) {
-          const items: NavItem[] = menuSec.items.map((it) => {
-            let sub: NavSubItem[] | undefined = undefined;
-            try {
-              if (it.body) {
-                const parsed = JSON.parse(it.body);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                  sub = parsed.map((s: any) => ({
-                    label: s.label || "",
-                    to: s.to || "",
-                    hash: s.hash || undefined,
-                    search: s.search || undefined,
-                  }));
-                }
-              }
-            } catch {}
-            return {
-              label: it.title || "",
-              to: it.linkUrl || "#",
-              sub,
-            };
-          });
-          if (items.length > 0) {
-            setDynamicNav(items);
-          }
-        }
-      })
-      .catch(() => {});
-  }, [lang]);
 
   const effectiveNav = nav && nav !== DEFAULT_NAV ? nav : dynamicNav || DEFAULT_NAV;
 
   return (
     <div className="min-h-screen bg-[oklch(0.96_0.004_90)] p-2 md:p-4 text-[var(--ink)]">
-      <div className="border border-[var(--ink)] bg-[var(--paper)] flex flex-col min-h-[calc(100vh-1rem)] md:min-h-[calc(100vh-2rem)] pb-[80px] md:pb-[92px] relative">
+      <div className="border border-[var(--ink)] bg-[var(--paper)] flex flex-col min-h-[calc(100vh-1rem)] md:min-h-[calc(100vh-2rem)] pb-[52px] md:pb-[60px] relative">
         <HeaderMarquee
           variant={marquee}
           message={marqueeMessage}

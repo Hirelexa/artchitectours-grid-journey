@@ -28,7 +28,7 @@ export function ConsentBanner() {
       role="dialog"
       aria-live="polite"
       aria-label="Analytics cookies"
-      className="fixed left-3 right-3 bottom-[92px] md:left-auto md:right-6 md:bottom-[108px] md:max-w-md z-[60] border-2 border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] p-4 md:p-5 font-mono text-xs md:text-sm"
+      className="fixed left-3 right-3 bottom-[68px] md:left-auto md:right-6 md:bottom-[84px] md:max-w-md z-[60] border-2 border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] p-4 md:p-5 font-mono text-xs md:text-sm"
     >
       <p className="font-bold uppercase tracking-wider">Analytics cookies</p>
       <p className="mt-2 leading-relaxed">

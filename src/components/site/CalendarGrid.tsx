@@ -7,6 +7,7 @@ import { CTAButton } from "./CTAButton";
 import { tripKind, type Trip } from "./TripCard";
 import { t } from "@/lib/i18n";
 import type { CmsSectionItem } from "@/lib/api";
+import { frameStyle } from "@/lib/frame";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { isPastTrip, pastTrips } from "@/lib/tripTypes";
 import { SITE_URL } from "@/lib/site";
@@ -155,6 +156,9 @@ function SpotlightCard({
           }
         }}
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+        // Admin framing of the trip's cover (client 05/12 #24); a CMS
+        // override image is not the trip photo, so it keeps the default.
+        style={overrideImage ? undefined : frameStyle(trip.heroImageFrame)}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent transition-colors duration-500" />
       <div className="absolute inset-x-0 bottom-0 p-4 md:p-6 text-[var(--paper)]">
@@ -338,6 +342,7 @@ function MonthCard({
                     (isPast ? "grayscale filter contrast-125 " : "") +
                     (isHighlighted && isCurrent ? "scale-110" : "group-hover:scale-105")
                   }
+                  style={frameStyle(entry.trip.heroImageFrame)}
                 />
                 {isPast ? (
                   <span className="absolute top-2.5 left-2.5 z-30 bg-[var(--tag-past)] text-white border border-white/80 text-[10px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
@@ -1000,6 +1005,7 @@ export function CalendarGrid({
                     alt={trip.destination}
                     loading="lazy"
                     className="w-full h-full object-cover grayscale contrast-125 transition-transform duration-500 group-hover:scale-105"
+                    style={frameStyle(trip.heroImageFrame)}
                   />
                   <span className="absolute top-2.5 left-2.5 z-10 bg-[var(--tag-past)] text-white border border-white/80 text-[9px] font-mono font-bold tracking-[0.18em] uppercase px-2 py-0.5 shadow-md">
                     {t("tag.past")}

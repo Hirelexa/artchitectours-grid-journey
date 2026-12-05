@@ -18,6 +18,7 @@ import {
   SITE_URL,
 } from "./site";
 import { getSiteLang } from "./i18n";
+import { getSeoOverride } from "./seoOverrides";
 
 export { SITE_URL } from "./site";
 
@@ -36,6 +37,12 @@ export interface SeoInput {
   /** Force noindex (login, booking, 404, thin utility pages). */
   noindex?: boolean;
   jsonLd?: JsonLd | JsonLd[];
+  /**
+   * Path whose Admin → SEO override applies (client 05/12 #16). Defaults to
+   * `path`; `false` = never apply one. Pages with a forced `noindex` (login,
+   * booking, 404, previews) never take overrides.
+   */
+  overridePath?: string | false;
 }
 
 type Tag = Record<string, string>;
@@ -64,14 +71,27 @@ export function serializeJsonLd(data: JsonLd | JsonLd[]): string {
 
 export function buildHead(input: SeoInput) {
   const canonical = canonicalUrl(input.path);
-  const title = input.rawTitle ? input.title : `${input.title} | ${SITE_NAME}`;
-  const description = clampText(input.description);
-  const image = absoluteAssetUrl(input.image ?? undefined) ?? absoluteUrl(DEFAULT_OG_IMAGE_PATH);
-  const noindex = Boolean(input.noindex) || !IS_INDEXABLE;
+  // Admin → SEO (CMS page `seo`, one section per path): a non-empty field
+  // replaces the built-in value; the title is used exactly as typed.
+  const override =
+    input.noindex || input.overridePath === false
+      ? undefined
+      : getSeoOverride(input.overridePath ?? input.path);
+  const title =
+    override?.title ?? (input.rawTitle ? input.title : `${input.title} | ${SITE_NAME}`);
+  const description = override?.description
+    ? clampText(override.description, 320)
+    : clampText(input.description);
+  const image =
+    absoluteAssetUrl(override?.image ?? input.image ?? undefined) ??
+    absoluteUrl(DEFAULT_OG_IMAGE_PATH);
+  const forcedNoindex = Boolean(input.noindex) || Boolean(override?.noindex);
+  const noindex = forcedNoindex || !IS_INDEXABLE;
 
   const meta: Tag[] = [
     { title },
     ...(description ? [{ name: "description", content: description }] : []),
+    ...(override?.keywords ? [{ name: "keywords", content: override.keywords }] : []),
     {
       name: "robots",
       content: noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large",
@@ -92,7 +112,7 @@ export function buildHead(input: SeoInput) {
 
   // A noindexed page must not advertise a canonical (mixed signals); indexable
   // pages always get a self-referencing absolute canonical.
-  const links: Tag[] = input.noindex ? [] : [{ rel: "canonical", href: canonical }];
+  const links: Tag[] = forcedNoindex ? [] : [{ rel: "canonical", href: canonical }];
 
   const scripts: Array<{ type: string; children: string }> = [];
   if (input.jsonLd) {

@@ -77,7 +77,7 @@ const SOCIAL_LINKS = [
 const LICENSE_NUMBER = "GC-002148";
 
 const SECTION_TITLE =
-  "text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-2 mb-3";
+  "text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-1.5 mb-2";
 
 /**
  * Site footer: a fixed bar (logo · "More info" · legal note) that opens a
@@ -85,6 +85,10 @@ const SECTION_TITLE =
  * every call-center number, the email in anti-spam form, contact form, social
  * profiles and the legal line (copyright, licence, legal note). No company
  * address and no commercial copy (taglines, badges, featured trips, CTAs).
+ *
+ * Client feedback 05/12 #17: the bar is as slim as the tours site's (56px on
+ * phones, 64px from md) and the panel is tighter. PageFrame's bottom padding,
+ * the cookie banner and the chat button are placed for this height.
  */
 export function Footer({ lang }: { lang?: string }) {
   const [copyright, setCopyright] = useState<string | null>(null);
@@ -105,9 +109,9 @@ export function Footer({ lang }: { lang?: string }) {
       {isExpanded && (
         <div
           id="site-footer-details"
-          className="border-b border-neutral-800 px-4 sm:px-6 md:px-8 pt-6 md:pt-8 pb-5 md:pb-6"
+          className="border-b border-neutral-800 px-4 sm:px-6 md:px-8 pt-4 md:pt-5 pb-3 md:pb-4"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-7 md:gap-10 lg:gap-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-5 md:gap-8 lg:gap-12">
             {/* Call center: every number, each a working tel: / WhatsApp link */}
             <section aria-labelledby="footer-call-center">
               <h2 id="footer-call-center" className={`${SECTION_TITLE} flex items-center gap-2`}>
@@ -118,7 +122,7 @@ export function Footer({ lang }: { lang?: string }) {
                 {CALL_CENTER_NUMBERS.map((item) => (
                   <li
                     key={item.href}
-                    className="break-inside-avoid flex items-center justify-between gap-3 py-1 md:py-1.5 border-b border-neutral-800/60"
+                    className="break-inside-avoid flex items-center justify-between gap-3 py-1 border-b border-neutral-800/60"
                   >
                     <span className="min-w-0 text-neutral-400 font-mono text-[11px] uppercase tracking-wider">
                       {item.country}
@@ -134,7 +138,7 @@ export function Footer({ lang }: { lang?: string }) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 flex items-center gap-2 text-xs text-neutral-400">
+              <p className="mt-2 flex items-center gap-2 text-xs text-neutral-400">
                 <Clock className="w-3.5 h-3.5 text-[var(--coral)] shrink-0" aria-hidden="true" />
                 <span>{t("footer.hours")}</span>
               </p>
@@ -145,7 +149,7 @@ export function Footer({ lang }: { lang?: string }) {
               <h2 id="footer-contact" className={SECTION_TITLE}>
                 {t("footer.contact")}
               </h2>
-              <ul className="space-y-2.5 text-sm md:text-base text-neutral-100">
+              <ul className="space-y-2 text-sm md:text-base text-neutral-100">
                 <li>
                   <ObfuscatedEmail
                     label={t("footer.emailUs", "Email us")}
@@ -165,7 +169,7 @@ export function Footer({ lang }: { lang?: string }) {
                   </Link>
                 </li>
               </ul>
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <div className="mt-3 flex flex-wrap items-center gap-2.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 mr-1">
                   {t("footer.follow")}
                 </span>
@@ -190,7 +194,7 @@ export function Footer({ lang }: { lang?: string }) {
 
           {/* Legal line: copyright · licence (regulatory, kept) · legal note.
               Right padding keeps it clear of the home page's chat button. */}
-          <div className="mt-6 pt-4 border-t border-neutral-800 pr-20 md:pr-24 flex flex-wrap items-center gap-x-4 lg:gap-x-3 gap-y-1.5 text-xs text-neutral-400">
+          <div className="mt-4 pt-3 border-t border-neutral-800 pr-20 md:pr-24 flex flex-wrap items-center gap-x-4 lg:gap-x-3 gap-y-1.5 text-xs text-neutral-400">
             <span>{copyright || DEFAULT_COPYRIGHT}</span>
             <span aria-hidden="true" className="hidden lg:inline text-neutral-600">
               ·
@@ -218,14 +222,14 @@ export function Footer({ lang }: { lang?: string }) {
       {/* Three grid columns (logo | toggle | legal) instead of an absolutely
           centred toggle, so a long label ("Más información") can never be
           painted over the logo or the legal note (same pattern as the tours site). */}
-      <div className="bg-[var(--ink)] text-[var(--paper)] h-[84px] md:h-[96px] px-4 sm:px-6 md:px-12 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 border-t border-neutral-800">
+      <div className="bg-[var(--ink)] text-[var(--paper)] h-[56px] md:h-[64px] px-3 sm:px-4 md:px-8 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 border-t border-neutral-800">
         {/* Left: Sole Brand Logo */}
         <Link
           to="/"
           className="flex items-center justify-self-start"
           aria-label="Artchitectours Home"
         >
-          <Logo className="h-8 sm:h-11 md:h-14 w-auto text-white" />
+          <Logo className="h-6 sm:h-7 md:h-9 w-auto text-white" />
         </Link>
 
         {/* Center: Expand/Collapse Toggle Button */}
@@ -234,20 +238,20 @@ export function Footer({ lang }: { lang?: string }) {
           type="button"
           aria-expanded={isExpanded}
           aria-controls="site-footer-details"
-          className="justify-self-center flex items-center gap-2 sm:gap-2.5 px-4 sm:px-6 py-2.5 md:py-3 rounded-full border-2 border-[var(--coral)] bg-black text-[var(--coral)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 cursor-pointer shadow-lg group"
+          className="justify-self-center flex items-center gap-2 px-3.5 sm:px-5 py-1.5 md:py-2 rounded-full border-2 border-[var(--coral)] bg-black text-[var(--coral)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 cursor-pointer shadow-md group"
         >
-          <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-center leading-tight">
+          <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-center leading-tight">
             {isExpanded ? t("footer.lessInfo") : t("footer.moreInfo")}
           </span>
           {isExpanded ? (
-            <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-0.5" />
+            <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-y-0.5" />
           ) : (
-            <ChevronUp className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-y-0.5" />
+            <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:-translate-y-0.5" />
           )}
         </button>
 
         {/* Right: Legal Note & Copyright */}
-        <div className="justify-self-end hidden md:flex items-center gap-3 sm:gap-4 text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right whitespace-nowrap">
+        <div className="justify-self-end hidden md:flex items-center gap-3 text-xs lg:text-sm font-medium uppercase tracking-tight text-neutral-200 text-right whitespace-nowrap">
           <Link
             to="/legal-note"
             className="hover:text-[var(--coral)] transition-colors underline decoration-neutral-600 underline-offset-4"

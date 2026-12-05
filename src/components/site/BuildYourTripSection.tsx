@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CTAButton } from "./CTAButton";
 import type { MotTripListItem } from "@/lib/api";
-import { DEFAULT_MOT_TRIPS } from "@/lib/api";
 import { t } from "@/lib/i18n";
 
 export type BuildYourTripCopy = {
@@ -258,8 +257,10 @@ export function BuildYourTripSection({
   trips?: MotTripListItem[];
 }) {
   const steps = normalizeSteps(copy.steps);
-  const displayTrips =
-    trips && trips.length >= 3 ? trips.slice(0, 4) : DEFAULT_MOT_TRIPS.slice(0, 4);
+  // Exactly the published Make Your Own trips (client 05/12 #8): fetchMotTrips
+  // already falls back to the built-in ones when the API call fails, so a
+  // short list is no longer padded with them.
+  const displayTrips = (trips ?? []).slice(0, 4);
 
   return (
     <section

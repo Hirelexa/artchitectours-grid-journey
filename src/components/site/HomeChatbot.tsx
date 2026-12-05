@@ -802,14 +802,14 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
           type="button"
           aria-label="Open trip assistant"
           onClick={() => setOpen(true)}
-          className="atc-chat fixed bottom-[6.5rem] right-4 md:right-6 z-[60] flex h-16 w-16 items-center justify-center rounded-full bg-[var(--coral)] text-white shadow-[4px_4px_0_0_var(--ink)] ring-2 ring-[var(--paper)] transition hover:-translate-y-0.5 active:translate-y-0"
+          className="atc-chat fixed bottom-[4.5rem] md:bottom-[5rem] right-4 md:right-6 z-[60] flex h-16 w-16 items-center justify-center rounded-full bg-[var(--coral)] text-white shadow-[4px_4px_0_0_var(--ink)] ring-2 ring-[var(--paper)] transition hover:-translate-y-0.5 active:translate-y-0"
         >
           <MessageCircle className="h-7 w-7" />
         </button>
       )}
 
       {open && (
-        <div className="atc-chat fixed bottom-[5.5rem] right-3 md:right-5 z-[60] flex h-[min(39rem,calc(100vh-11rem))] w-[min(30rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]">
+        <div className="atc-chat fixed bottom-[4.25rem] md:bottom-[4.75rem] right-3 md:right-5 z-[60] flex h-[min(39rem,calc(100vh-9.5rem))] w-[min(30rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]">
           {/* Chat Header */}
           <header className="flex items-center gap-3 bg-[var(--ink)] px-5 py-3.5 text-[var(--paper)] border-b border-neutral-800">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--coral)] text-white shadow-sm">

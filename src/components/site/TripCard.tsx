@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { responsiveImg, SIZES } from "@/lib/images";
-import { t } from "@/lib/i18n";
+import { t, tf } from "@/lib/i18n";
 import { formatDateDMY } from "@/lib/dates";
 import { isPastTrip } from "@/lib/tripTypes";
+import { frameStyle, type ImageFrame } from "@/lib/frame";
 
 export type HotelItem = {
   image?: string | null;
@@ -39,6 +40,8 @@ export type TripPackage = {
   id: string;
   name: string;
   price: number;
+  /** Real (full) price when a reduced price is published (client 05/12 #2). */
+  originalPrice?: number | null;
   currency?: string;
   type?: string | null;
   min_pax?: number | null;
@@ -128,6 +131,12 @@ export type Trip = {
   // MapSection.isMotMapTrip), so the pin still links to the MYO page.
   mapCategoryOverride?: "open" | "completed" | "catalog" | "customize";
   originalPrice?: string | null;
+  /** Club members' price, shown as an extra line (client 05/12 #2/#4). */
+  clubPrice?: string | null;
+  /** Admin "Published price": real | reduced | club | all. */
+  priceDisplay?: string | null;
+  /** Framing of the cover photo (client 05/12 #24); null = default. */
+  heroImageFrame?: ImageFrame | null;
   discountCode?: string | null;
   discountInfo?: string | null;
   /** Lead time + cancellation table (the trip's own or Site settings defaults, #2.15). */
@@ -146,6 +155,8 @@ export type GalleryItem = {
   alt?: string | null;
   /** 0-based itinerary day the photo illustrates, or null. */
   day?: number | null;
+  /** Admin "Adjust framing" (client 05/12 #24). */
+  frame?: ImageFrame | null;
 };
 
 /**
@@ -214,6 +225,32 @@ export function getTripStatusLabel(
   trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride" | "tripType">>,
 ): string {
   return tripKindLabel(tripKind(trip));
+}
+
+function priceDigits(value?: string | null): string {
+  return (value || "").replace(/[^\d]/g, "");
+}
+
+/**
+ * Client 05/12 #2/#4 (contract C1): the real price struck through when a
+ * reduced price is published, and the Club members' price as an extra line.
+ * Both only when the backend sends them and they differ from the price shown.
+ */
+export function priceExtras(
+  trip: Pick<Trip, "price"> & Partial<Pick<Trip, "originalPrice" | "clubPrice">>,
+): { original?: string; club?: string } {
+  const current = priceDigits(trip.price);
+  const original = trip.originalPrice?.trim();
+  const club = trip.clubPrice?.trim();
+  return {
+    original: original && priceDigits(original) && priceDigits(original) !== current ? original : undefined,
+    club: club && priceDigits(club) ? club : undefined,
+  };
+}
+
+/** "Club: € 2,400" (or the localized label). */
+export function clubPriceLabel(price: string): string {
+  return tf("price.club", { price });
 }
 
 export function isFullTrip(trip: Pick<Trip, "status">): boolean {
@@ -296,6 +333,26 @@ function DatePickerButton({ trip }: { trip: Trip }) {
   );
 }
 
+function CardPriceBadge({ trip }: { trip: Trip }) {
+  const { original, club } = priceExtras(trip);
+  return (
+    <span className="absolute top-3 right-3 flex flex-col items-end text-right bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
+      {original && (
+        <s className="text-[10px] md:text-xs font-semibold tracking-normal opacity-75">
+          <span className="sr-only">{t("price.was")} </span>
+          {original}
+        </s>
+      )}
+      <span>{trip.price}</span>
+      {club && (
+        <span className="text-[10px] md:text-[11px] font-bold tracking-normal normal-case">
+          {clubPriceLabel(club)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function TripCard({ trip }: { trip: Trip }) {
   const [hovering, setHovering] = useState(false);
   const [frame, setFrame] = useState(0);
@@ -363,13 +420,11 @@ export function TripCard({ trip }: { trip: Trip }) {
               "absolute inset-0 w-full h-full object-cover transition-opacity duration-500 group-hover:scale-105 " +
               (i === frame ? "opacity-100" : "opacity-0")
             }
+            // Admin framing of the cover photo (client 05/12 #24).
+            style={i === 0 ? frameStyle(trip.heroImageFrame) : undefined}
           />
         ))}
-        {showsPrice(trip) && (
-          <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
-            {trip.price}
-          </span>
-        )}
+        {showsPrice(trip) && <CardPriceBadge trip={trip} />}
       </div>
       <div className="p-4 flex flex-col gap-1 flex-1">
         <h3 className="text-xl md:text-2xl uppercase font-bold tracking-[0.05em]">

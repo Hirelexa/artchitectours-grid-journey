@@ -28,6 +28,7 @@ import {
 
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 import { responsiveImg, SIZES } from "@/lib/images";
+import { frameStyle } from "@/lib/frame";
 
 // Fixed "More departures" set, shown identically on every trip page.
 const MORE_DEPARTURES_SLUGS = [
@@ -439,6 +440,7 @@ function TripDetail() {
                   width={500}
                   height={600}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  style={frameStyle(t.heroImageFrame)}
                 />
               </div>
               <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs md:text-sm tracking-[0.14em] uppercase font-mono font-bold">

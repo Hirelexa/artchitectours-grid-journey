@@ -2,6 +2,7 @@ import { createStart, createMiddleware, createCsrfMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { resolveLegacyRedirect } from "./lib/redirects";
+import { getCmsRedirects, matchCmsRedirect, skipsCmsRedirects } from "./lib/cmsRedirects";
 import { IS_INDEXABLE } from "./lib/site";
 
 /**
@@ -14,6 +15,23 @@ const legacyRedirectMiddleware = createMiddleware({ type: "request" }).server(
   async ({ next, request }) => {
     if (request.method === "GET" || request.method === "HEAD") {
       const url = new URL(request.url);
+      // Client 05/12 #11–#13: redirects created by the admin when a trip or
+      // custom page URL changes (CMS page `url-redirects`, cached 5 min; a
+      // failing API just means none). Exact path match, checked first so the
+      // admin's latest change wins over the static migration matrix.
+      if (!skipsCmsRedirects(url.pathname)) {
+        const target = matchCmsRedirect(await getCmsRedirects(), url.pathname, url.search);
+        if (target) {
+          return new Response(null, {
+            status: 301,
+            headers: {
+              Location: target,
+              "Cache-Control": "public, max-age=300",
+              "X-Redirect-Reason": "cms-url-change",
+            },
+          });
+        }
+      }
       const decision = resolveLegacyRedirect(url.pathname, url.search);
       if (decision?.status === 301) {
         return new Response(null, {

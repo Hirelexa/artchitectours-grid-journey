@@ -1,8 +1,10 @@
-import type { Trip, TripPackage, TripAddon } from "@/components/site/TripCard";
+import type { GalleryItem, Trip, TripPackage, TripAddon } from "@/components/site/TripCard";
 import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
-import { getSiteLang } from "@/lib/i18n";
+import { cmsLang, getSiteLang } from "@/lib/i18n";
+import { parseSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
+import { sanitizeFrame, type ImageFrame } from "@/lib/frame";
 import { formatDateRangeDMY } from "@/lib/dates";
 import { LEGACY_PAST_SLUGS, staticFallbackTrips } from "@/lib/tripTypes";
 import { upcomingDepartures } from "@/lib/nextDepartures";
@@ -15,15 +17,8 @@ if (typeof process !== "undefined" && process.env) {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 }
 
-// Trip listing/detail + bookings live in we_travel_service, mounted under /we-travel by main.py.
-const WE_TRAVEL_API_BASE_URL =
-  import.meta.env.VITE_API_URL ??
-  (import.meta.env.VITE_API_BASE_URL
-    ? `${import.meta.env.VITE_API_BASE_URL}/public`
-    : "http://localhost:8000/we-travel/api/v1/public");
-// site-stats isn't a "public" sub-route like tours/destinations — it's mounted at
-// we_travel_service's /api/v1/site-stats root, so strip the "/public" suffix.
-const WE_TRAVEL_API_ROOT_URL = WE_TRAVEL_API_BASE_URL.replace(/\/public$/, "");
+// Trip listing/detail + bookings live in we_travel_service (see lib/apiBase).
+import { WE_TRAVEL_API_BASE_URL, WE_TRAVEL_API_ROOT_URL } from "@/lib/apiBase";
 // Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
 // to trip-service, which already implements them.
 const TRIP_SERVICE_API_BASE_URL =
@@ -84,6 +79,15 @@ type PublicTourListItem = {
   departureDate?: string | null;
   returnDate?: string | null;
   originalPrice?: string | null;
+  /**
+   * Client 05/12 #2/#4 (contract C1): Admin "Published price". `price` is the
+   * price to show, `originalPrice` the struck-through real price when a
+   * reduced price is published, `clubPrice` the Club members' price line.
+   */
+  clubPrice?: string | null;
+  priceDisplay?: "real" | "reduced" | "club" | "all" | string | null;
+  /** Framing of the cover photo (client 05/12 #24, contract C2). */
+  heroImageFrame?: unknown;
   discountCode?: string | null;
   discountInfo?: string | null;
   duration?: string | null;
@@ -144,6 +148,8 @@ type PublicTourDetail = PublicTourListItem & {
     caption?: string | null;
     alt?: string | null;
     day?: number | null;
+    /** Admin "Adjust framing" (client 05/12 #24): {x, y, zoom, fit}. */
+    frame?: unknown;
   }[];
   allowOwnAccommodation?: boolean;
   /** Booking defaults / the trip's own policy (platform tests 25/11 #2.15). */
@@ -331,13 +337,17 @@ export function fixImageUrl(url?: string | null): string {
   return url;
 }
 
+const HOURS_ONLY_RE = /^\s*\d+(?:[.,]\d+)?\s*h(?:ours?|rs?)?\s*$/i;
+
 /**
- * Trip length shown on cards, headers and meta descriptions. The WordPress
- * import stored a placeholder "4h" Duration on most multi-day trips, so the
- * real day count (duration_days, or the departure/return dates) wins, then the
- * first text candidate, and an hours-only value is never shown for a trip.
+ * Trip length shown on cards, headers and meta descriptions (client 05/12
+ * #22, contract C6): duration_days -> departure/return span -> the first text
+ * candidate that is not an hours value. The WordPress import stored a
+ * placeholder "4h" Duration on most multi-day trips, so an hours-only text is
+ * skipped (never shown for a trip) and the next candidate is used. Callers
+ * pass the API's own values first and the static copy (exact slug only) last.
  */
-function tripDuration(
+export function tripDuration(
   span: {
     duration_days?: number | null;
     departureDate?: string | null;
@@ -356,115 +366,44 @@ function tripDuration(
       return `${days} ${days === 1 ? "day" : "days"}`;
     }
   }
-  const candidate = candidates.find((c) => c && c.trim());
-  if (!candidate || /^\s*\d+(?:[.,]\d+)?\s*h(?:ours?|rs?)?\s*$/i.test(candidate)) return undefined;
-  return candidate;
+  const candidate = candidates.find((c) => c && c.trim() && !HOURS_ONLY_RE.test(c));
+  return candidate ? candidate.trim() : undefined;
 }
 
+/** "N days" from the number of programme days, or undefined. */
+function programDuration(program?: unknown[] | null): string | undefined {
+  const days = Array.isArray(program) ? program.length : 0;
+  return days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : undefined;
+}
+
+/**
+ * Old short slugs that point at the same trip as a static entry (old links and
+ * the API-down fallback only; no live API slug uses them). Reviewed 05/12:
+ * the previous keyword rules matched unrelated trips (client #22/#23:
+ * "contemporary-architecture-london-olympics" became Japan, 12 days;
+ * "architecture-trip-to-oslo-norway" took the static Oslo "5 days").
+ */
+const STATIC_TRIP_ALIASES: Readonly<Record<string, string>> = {
+  inhotim: "architectural-trip-to-brazil",
+  brazil: "architectural-trip-to-brazil",
+  brasil: "architectural-trip-to-brazil",
+  niemeyer: "brazilian-architecture-niemeyer",
+};
+
+/**
+ * Static copy (src/data/trips.ts) of a trip: exact slug match (optionally
+ * "/trips/<slug>"), or an alias above. No keyword or prefix matching.
+ */
 export function findStaticTrip(slug: string): Trip | undefined {
   if (!slug) return undefined;
-  const target = slug.toLowerCase().trim();
-  const cleanSlug = target.replace(/^\/?(trips\/)?/, "");
-
-  // 1. Exact match on full slug or clean slug
-  const exact = TRIPS.find(
-    (t) => t.slug.toLowerCase() === target || t.slug.toLowerCase() === cleanSlug,
-  );
-  if (exact) return exact;
-
-  // 2. Disambiguated destination / slug lookups:
-  // Brazil: Distinct handling for Inhotim Edition vs Niemeyer
-  if (cleanSlug.includes("inhotim") || cleanSlug.includes("architectural-trip-to-brazil")) {
-    const brazilInhotim = TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
-    if (brazilInhotim) return brazilInhotim;
-  }
-  if (cleanSlug.includes("niemeyer") || cleanSlug.includes("brazilian-architecture")) {
-    const niemeyer = TRIPS.find((t) => t.slug === "brazilian-architecture-niemeyer");
-    if (niemeyer) return niemeyer;
-  }
-  if (cleanSlug === "brazil" || cleanSlug === "brasil") {
-    const brazil = TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
-    if (brazil) return brazil;
-  }
-
-  // Chicago:
-  if (cleanSlug.includes("chicago")) {
-    const chicago = TRIPS.find((t) => t.slug === "architecture-trip-to-chicago");
-    if (chicago) return chicago;
-  }
-
-  // Finland / Aalto:
-  if (cleanSlug.includes("helsinki")) {
-    const helsinki = TRIPS.find((t) => t.slug === "architecture-trip-to-helsinki-alvar-aalto");
-    if (helsinki) return helsinki;
-  }
-  if (cleanSlug.includes("aalto")) {
-    const aalto =
-      TRIPS.find((t) => t.slug === cleanSlug) ||
-      TRIPS.find((t) => t.slug === "architecture-trip-to-helsinki-alvar-aalto");
-    if (aalto) return aalto;
-  }
-
-  // France:
-  if (cleanSlug.includes("south-of-france")) {
-    const southFrance = TRIPS.find((t) => t.slug === "trip-architecture-south-of-france");
-    if (southFrance) return southFrance;
-  }
-  if (cleanSlug.includes("firminy") || cleanSlug.includes("nouvel")) {
-    const firminy = TRIPS.find(
-      (t) => t.slug === "french-architecture-firminy-le-corbusier-jean-nouvel",
-    );
-    if (firminy) return firminy;
-  }
-  if (cleanSlug.includes("architecture-of-france")) {
-    const archFrance = TRIPS.find((t) => t.slug === "architecture-of-france");
-    if (archFrance) return archFrance;
-  }
-
-  // Argentina & Uruguay:
-  if (cleanSlug.includes("argentina") || cleanSlug.includes("uruguay")) {
-    const arg = TRIPS.find((t) => t.slug === "architecture-trip-to-argentinauruguay");
-    if (arg) return arg;
-  }
-
-  // Morocco:
-  if (
-    cleanSlug.includes("moroc") ||
-    cleanSlug.includes("rabat") ||
-    cleanSlug.includes("casablanca")
-  ) {
-    const morocco = TRIPS.find(
-      (t) => t.slug === "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
-    );
-    if (morocco) return morocco;
-  }
-
-  // Japan:
-  if (cleanSlug.includes("japan-2")) {
-    const japan2 = TRIPS.find((t) => t.slug === "architecture-trip-to-japan-2");
-    if (japan2) return japan2;
-  }
-  if (cleanSlug.includes("tradition") || cleanSlug.includes("contemporary")) {
-    const japanCopy = TRIPS.find(
-      (t) => t.slug === "architecture-trip-to-japan-tradition-contemporary-copy",
-    );
-    if (japanCopy) return japanCopy;
-  }
-  if (cleanSlug === "japan") {
-    const japan = TRIPS.find((t) => t.slug === "japan");
-    if (japan) return japan;
-  }
-
-  // Oslo:
-  if (cleanSlug.includes("oslo")) {
-    const oslo = TRIPS.find(
-      (t) => t.slug === "oslo" || t.slug === "architecture-trip-to-oslo-norway",
-    );
-    if (oslo) return oslo;
-  }
-
-  // 3. Fallback prefix matching (exact slug start only)
-  return TRIPS.find((t) => cleanSlug.startsWith(t.slug) || t.slug.startsWith(cleanSlug));
+  const cleanSlug = slug
+    .toLowerCase()
+    .trim()
+    .replace(/^\/?(trips\/)?/, "")
+    .replace(/\/+$/, "");
+  if (!cleanSlug) return undefined;
+  const wanted = STATIC_TRIP_ALIASES[cleanSlug] ?? cleanSlug;
+  return TRIPS.find((t) => t.slug.toLowerCase() === wanted);
 }
 
 /**
@@ -760,7 +699,9 @@ function resolveTripCoords(
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
-function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip {
+export function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip {
+  // Exact slug only (client 05/12 #22/#23): the static copy fills gaps, the
+  // API's own values (country, duration, programme, image...) always win.
   const staticMatch = findStaticTrip(item.slug);
   // The backend's tripType (crud.trip_type_of — the same rule as the admin
   // tabs) is used as-is (platform tests 25/11 #1.1); the hard-coded slug lists
@@ -834,8 +775,17 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   const resolvedCoords = resolveTripCoords(item, staticMatch, textSource);
   const resolvedLat = resolvedCoords.lat;
   const resolvedLng = resolvedCoords.lng;
+  // Country: the reviewed static copy of THIS trip (exact slug / alias only —
+  // never a fuzzy match, which put "Japan" on the London trip, #22) holds the
+  // clean editorial name ("Japan", "Brazil", "USA") where the admin data has
+  // "Tokyo", "Brasil", "Chicago, Illinois, Ee. Uu."…; every other trip shows
+  // the API country.
   const resolvedCountry =
-    staticMatch?.country ?? (item.country || resolvedCoords.country || item.city || "Worldwide");
+    staticMatch?.country ||
+    item.country?.trim() ||
+    resolvedCoords.country ||
+    item.city ||
+    "Worldwide";
   const resolvedContinent = item.continent ?? resolvedCoords.continent ?? undefined;
 
   const lang = getSiteLang();
@@ -927,6 +877,9 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   const tripType = backendType ?? (isCatalog ? "catalogue" : status === "Past" ? "past" : "open");
   // Catalogue trips never show a price — no price line at all (#1.3).
   const isCatalogueType = tripType === "catalogue";
+  // Club members' price line (client 05/12 #2/#4), only when the backend sends it.
+  const clubPrice =
+    typeof item.clubPrice === "string" && item.clubPrice.trim() ? item.clubPrice.trim() : undefined;
 
   return {
     slug: item.slug,
@@ -938,12 +891,15 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     country: resolvedCountry,
     continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
+    heroImageFrame: sanitizeFrame(item.heroImageFrame),
     month: isCatalog ? "" : finalMonth,
     dates: isCatalog ? "" : finalDates,
     departureDate: isNiemeyerOrBrazil || isCatalog ? undefined : departureDate,
     returnDate: isNiemeyerOrBrazil || isCatalog ? undefined : returnDate,
     price: isCatalogueType ? "" : finalPrice,
     originalPrice: isNiemeyerOrBrazil || isCatalogueType ? undefined : extractedOriginalPrice,
+    clubPrice: isNiemeyerOrBrazil || isCatalogueType ? undefined : clubPrice,
+    priceDisplay: typeof item.priceDisplay === "string" ? item.priceDisplay : undefined,
     discountCode: isNiemeyerOrBrazil || isCatalogueType ? undefined : extractedDiscountCode,
     discountInfo: isNiemeyerOrBrazil || isCatalogueType ? undefined : extractedDiscountInfo,
     status:
@@ -964,8 +920,9 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         departureDate: isNiemeyerOrBrazil ? undefined : departureDate,
         returnDate: isNiemeyerOrBrazil ? undefined : returnDate,
       },
-      staticMatch?.duration,
+      item.duration,
       metaValue(item.meta, "Duration"),
+      staticMatch?.duration,
     ),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
@@ -1026,10 +983,22 @@ export function formatPriceWithSymbolAfter(priceStr?: string | null): string {
 
 import { cleanRawMarkup, cleanPriceZeros } from "@/lib/sanitizeProgramText";
 
-function toTripDetail(item: PublicTourDetail): Trip {
+export function toTripDetail(item: PublicTourDetail): Trip {
   const base = toTrip(item);
   const staticMatch = findStaticTrip(item.slug);
   const isCatalog = base.mapCategoryOverride === "catalog";
+  const galleryItems: GalleryItem[] = (item.galleryItems ?? [])
+    .filter((g) => g && g.url)
+    .map((g) => {
+      const frame = sanitizeFrame(g.frame);
+      return {
+        url: fixImageUrl(g.url),
+        caption: g.caption ?? null,
+        alt: g.alt ?? null,
+        day: typeof g.day === "number" && g.day >= 0 ? g.day : null,
+        ...(frame ? { frame } : {}),
+      };
+    });
   const detail: Trip = {
     ...base,
     destination: cleanTripTitle(item.title) || staticMatch?.destination || base.destination,
@@ -1069,7 +1038,15 @@ function toTripDetail(item: PublicTourDetail): Trip {
             item.returnDate ?? item.departureDate,
             item.departures ?? base.departures,
           )),
-    duration: tripDuration(item, item.duration, staticMatch?.duration, base.duration),
+    // API values first (client 05/12 #22): the number of programme days
+    // stands in for a missing duration_days until the backend sends it.
+    duration: tripDuration(
+      item,
+      item.duration,
+      metaValue(item.meta, "Duration"),
+      programDuration(item.program),
+      staticMatch?.duration,
+    ),
     intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
     program: item.program?.length
       ? item.program.map((p) => ({
@@ -1125,14 +1102,11 @@ function toTripDetail(item: PublicTourDetail): Trip {
       .filter((p) => p.title || p.content),
     hasProgramPdf: Boolean(item.hasProgramPdf),
     introHtml: item.descriptionHtml ?? undefined,
-    galleryItems: (item.galleryItems ?? [])
-      .filter((g) => g && g.url)
-      .map((g) => ({
-        url: fixImageUrl(g.url),
-        caption: g.caption ?? null,
-        alt: g.alt ?? null,
-        day: typeof g.day === "number" && g.day >= 0 ? g.day : null,
-      })),
+    galleryItems,
+    // The backend sends heroImageFrame; until then, the frame of the gallery
+    // photo that is the cover (contract C2).
+    heroImageFrame:
+      base.heroImageFrame ?? galleryItems.find((g) => g.url === base.image)?.frame ?? null,
     allowOwnAccommodation: Boolean(item.allowOwnAccommodation),
   };
   return detail.tripType === "catalogue" ? stripCataloguePrices(detail) : detail;
@@ -1152,6 +1126,7 @@ export function stripCataloguePrices(trip: Trip): Trip {
     ...trip,
     price: "",
     originalPrice: undefined,
+    clubPrice: undefined,
     discountCode: undefined,
     discountInfo: undefined,
     packages: [],
@@ -1340,6 +1315,12 @@ export function isCatalogTrip(trip: {
 // on-request "Finland: Alvar Aalto" listing, distinct from the dated Aalto tour
 // (architecture-trip-to-helsinki-alvar-aalto), which stays an Open trip.
 const CATALOG_DESTINATION_SLUGS: ReadonlySet<string> = new Set(["alvar-aalto-architecture"]);
+// Programme text of those on-request listings: the same Aalto itinerary as the
+// dated trip's static copy (explicit, reviewed 05/12; it used to be found by
+// the keyword rule "aalto" in findStaticTrip).
+const CATALOG_DESTINATION_STATIC: Readonly<Record<string, string>> = {
+  "alvar-aalto-architecture": "architecture-trip-to-helsinki-alvar-aalto",
+};
 
 function catalogDestinationToTrip(d: Destination): Trip {
   const lang = getSiteLang();
@@ -1957,22 +1938,16 @@ export async function fetchMapTripsInternal(): Promise<Trip[]> {
     standardTrips = staticFallbackTrips(TRIPS.filter((t) => allow.has(t.slug)));
   }
 
-  // Fetch Make Your Own Trips (Customize & Book) to include on the world map
-  let motTrips: MotTripListItem[] = [];
+  // Make Your Own Trips ("Customize & Book" pins): exactly the trips published
+  // in Admin -> Make Your Own Trip (client 05/12 #8). fetchMotTripsInternal
+  // already falls back to DEFAULT_MOT_TRIPS when the API call fails; an empty
+  // successful list means no pins (the defaults used to be appended: 6 pins
+  // for 4 published trips).
+  let motList: MotTripListItem[] = [];
   try {
-    motTrips = await fetchMotTripsInternal();
+    motList = [...(await fetchMotTripsInternal())];
   } catch {
-    motTrips = [];
-  }
-
-  // Ensure both canonical Make Your Own Trips (Southern France & Lyon/Basel) are present
-  const motList = [...(motTrips || [])];
-  const existingSlugs = new Set(motList.map((m) => m.slug.toLowerCase()));
-
-  for (const defMot of DEFAULT_MOT_TRIPS) {
-    if (!existingSlugs.has(defMot.slug.toLowerCase())) {
-      motList.push(defMot);
-    }
+    motList = [];
   }
 
   // Deduplicate: remove any MOT trip that duplicates a standard tour already on the map
@@ -2011,7 +1986,7 @@ export async function fetchTripInternal(slug: string): Promise<Trip | undefined>
   if (!slug) return undefined;
   if (CATALOG_DESTINATION_SLUGS.has(slug)) {
     const base = (await fetchCatalogDestinationTrips()).find((t) => t.slug === slug);
-    if (base) return { ...findStaticTrip(slug), ...base };
+    if (base) return { ...findStaticTrip(CATALOG_DESTINATION_STATIC[slug] ?? slug), ...base };
   }
   try {
     const lang = getSiteLang();
@@ -2500,7 +2475,8 @@ async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
         undefined,
         WE_TRAVEL_API_ROOT_URL,
       );
-      if (Array.isArray(list) && list.length > 0) {
+      // Exactly what is published (client 05/12 #8), an empty list included.
+      if (Array.isArray(list)) {
         return list.map((t) => ({
           ...t,
           hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
@@ -2510,6 +2486,7 @@ async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
     } catch (error) {
       console.warn("[fetchMotTripsInternal] falling back to defaults:", error);
     }
+    // Only when the API call failed (or answered something that is not a list).
     return DEFAULT_MOT_TRIPS;
   });
 }
@@ -2954,6 +2931,8 @@ export type CmsSectionItem = {
   body?: string | null;
   imageUrl?: string | null;
   linkUrl?: string | null;
+  /** Admin order (the main menu is sorted by it, client 05/12 #9). */
+  sortOrder?: number | null;
 };
 
 export type CmsSection = {
@@ -3038,6 +3017,7 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
           body?: string | null;
           image_url?: string | null;
           link_url?: string | null;
+          sort_order?: number | null;
         }[];
       }[];
     }>(`/cms/pages/${slug}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
@@ -3058,12 +3038,34 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
           body: item.body,
           imageUrl: fixImageUrl(item.image_url),
           linkUrl: item.link_url,
+          sortOrder: typeof item.sort_order === "number" ? item.sort_order : null,
         })),
       })),
     };
   } catch {
     // Page not seeded yet, or the CMS is unreachable — caller falls back to hardcoded copy.
     return undefined;
+  }
+}
+
+// ── Admin → SEO per page (client feedback 05/12 #16, contract C5) ──────────
+// CMS page `seo`, one section per path. Fetched server-side by the root route
+// loader and kept 5 minutes per language; a missing page (404 until the admin
+// saves the first override) or an unreachable API just means "no overrides".
+const SEO_OVERRIDES_TTL = 5 * 60_000;
+const seoOverridesCache = new Map<string, { data: SeoOverrideMap; expires: number }>();
+
+async function fetchSeoOverridesInternal(lang: string): Promise<SeoOverrideMap> {
+  const key = (lang || "ENG").toUpperCase();
+  const cached = seoOverridesCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.data;
+  try {
+    const page = await fetchCmsPageInternal("seo", key);
+    const data = parseSeoOverrides(page, (url) => fixImageUrl(url));
+    seoOverridesCache.set(key, { data, expires: Date.now() + SEO_OVERRIDES_TTL });
+    return data;
+  } catch {
+    return cached?.data ?? {};
   }
 }
 
@@ -3505,6 +3507,12 @@ const getCmsPageServer = createServerFn({ method: "GET" })
     return fetchCmsPageInternal(data.slug, lang);
   });
 
+const getSeoOverridesServer = createServerFn({ method: "GET" })
+  .validator((lang: string) => lang)
+  .handler(async ({ data }) => {
+    return fetchSeoOverridesInternal(data);
+  });
+
 const getCmsFormServer = createServerFn({ method: "GET" })
   .validator((params: { formKey: string; lang?: string }) => params)
   .handler(async ({ data, context }) => {
@@ -3595,6 +3603,11 @@ export function getLanguageFromCookie(): string {
 export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage | undefined> {
   const resolvedLang = lang || getSiteLang();
   return getCmsPageServer({ data: { slug, lang: resolvedLang } });
+}
+
+/** Admin → SEO overrides of this site's language (path → override). */
+export async function fetchSeoOverrides(lang: string = cmsLang()): Promise<SeoOverrideMap> {
+  return getSeoOverridesServer({ data: lang });
 }
 
 export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsForm | undefined> {

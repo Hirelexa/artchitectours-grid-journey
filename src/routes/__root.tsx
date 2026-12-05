@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { resolvePalette, usePalette } from "@/lib/palette";
-import { fetchCmsPage, getCmsSection } from "@/lib/api";
+import { fetchCmsPage, fetchSeoOverrides, getCmsSection } from "@/lib/api";
+import { parseMainMenu } from "@/lib/siteMenu";
+import { setSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
 import {
   Outlet,
   Link,
@@ -23,7 +25,7 @@ import {
 } from "../lib/seo";
 import { loadAnalytics, onConsentChange, trackPageView } from "../lib/analytics";
 import { ConsentBanner } from "../components/site/ConsentBanner";
-import { getSiteLang } from "../lib/i18n";
+import { cmsLang, getSiteLang } from "../lib/i18n";
 
 const DEFAULT_TITLE = "Architecture Trips Guided by Architects | Artchitectours";
 const DEFAULT_DESCRIPTION =
@@ -114,8 +116,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Header → Colour palette, or ?palette=… to preview. Read once per visit.
   loaderDeps: ({ search }) => ({ palette: (search as { palette?: string }).palette }),
   staleTime: Infinity,
+  // Also, server-side so the first HTML already has them (client 05/12):
+  //  - the main menu of Admin → Content → Global Header, in this site's
+  //    language (#9 — it used to be fetched in the browser, so the built-in
+  //    menu flashed first);
+  //  - the Admin → SEO overrides (#16), installed for buildHead() in head().
   loader: async ({ deps }) => {
-    const page = await fetchCmsPage("global-header", "ENG").catch(() => undefined);
+    const lang = cmsLang();
+    const [page, langPage, seo] = await Promise.all([
+      fetchCmsPage("global-header", "ENG").catch(() => undefined),
+      lang === "ENG"
+        ? Promise.resolve(undefined)
+        : fetchCmsPage("global-header", lang).catch(() => undefined),
+      fetchSeoOverrides(lang).catch((): SeoOverrideMap => ({})),
+    ]);
+    const menu = parseMainMenu(
+      getCmsSection(lang === "ENG" ? page : langPage, "main_menu")?.items,
+    );
     const theme = getCmsSection(page, "theme");
     let mirrored: unknown;
     try {
@@ -124,9 +141,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       mirrored = undefined;
     }
     const preview = (deps as { palette?: string }).palette;
-    return { palette: resolvePalette(preview, mirrored || theme?.title) };
+    return { palette: resolvePalette(preview, mirrored || theme?.title), menu, seo: seo ?? {} };
   },
-  head: ({ matches }) => {
+  head: ({ matches, loaderData }) => {
+    // Runs before every child route's head() (server render and hydration),
+    // so their buildHead() calls see the Admin → SEO overrides.
+    setSeoOverrides((loaderData as { seo?: SeoOverrideMap } | undefined)?.seo);
     // A 404 (unknown URL or a loader that threw notFound) must never be indexed.
     const isNotFound = matches.some(
       (m) => m.status === "notFound" || (m as { globalNotFound?: boolean }).globalNotFound,
@@ -140,6 +160,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       noindex: isNotFound,
       description: DEFAULT_DESCRIPTION,
       path: "/",
+      // Site-wide defaults only; each route's own head applies its override.
+      overridePath: false,
       jsonLd: graphJsonLd([organizationJsonLd(), websiteJsonLd()]),
     });
     // Same page on the English / Spanish / French deployments (client 25/11 #2.17).

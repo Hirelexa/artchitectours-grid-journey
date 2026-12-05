@@ -1025,6 +1025,13 @@ function BookingForm() {
                                     {pkg.name}
                                   </span>
                                   <span className="font-bold text-sm whitespace-nowrap">
+                                    {/* Reduced price published: the real
+                                        price struck through (client 05/12 #2). */}
+                                    {pkg.originalPrice && pkg.originalPrice > pkg.price ? (
+                                      <s className="mr-1.5 font-semibold text-[var(--ink)]/55">
+                                        {fmt(pkg.originalPrice)}
+                                      </s>
+                                    ) : null}
                                     {fmt(pkg.price)}
                                   </span>
                                 </div>

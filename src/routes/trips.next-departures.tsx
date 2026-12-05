@@ -5,7 +5,8 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { fetchTrips, formatPriceWithSymbolAfter } from "@/lib/api";
-import type { Trip } from "@/components/site/TripCard";
+import { clubPriceLabel, priceExtras, type Trip } from "@/components/site/TripCard";
+import { frameStyle } from "@/lib/frame";
 import { formatDateRangeDMY } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 
@@ -38,8 +39,6 @@ export const Route = createFileRoute("/trips/next-departures")({
 
 const M = "NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES";
 
-const BADGE_TOPS = ["48%", "18%", "45%", "22%", "52%", "20%"];
-
 function formatTripHeader(trip: { destination?: string; country?: string }) {
   const dest = trip.destination || "";
   const country = trip.country || "";
@@ -59,21 +58,27 @@ function PriceBadge({ trip }: { trip: Trip }) {
   }
 
   const currentFormatted = formatPriceWithSymbolAfter(trimmed);
-  const originalFormatted = trip.originalPrice
-    ? formatPriceWithSymbolAfter(trip.originalPrice)
-    : null;
-  const hasDiscount = Boolean(originalFormatted && originalFormatted !== currentFormatted);
+  // Real price struck through (reduced price published) and the Club line
+  // (client 05/12 #2/#4) — only when the backend sends them.
+  const { original, club } = priceExtras(trip);
+  const originalFormatted = original ? formatPriceWithSymbolAfter(original) : null;
 
   return (
-    <div className="flex flex-col items-center justify-center text-center">
-      <div className="flex items-center gap-1.5 justify-center flex-wrap">
-        {hasDiscount && (
-          <span className="line-through opacity-75 text-xs sm:text-sm font-semibold tracking-normal text-red-100">
+    <div className="flex flex-col items-end justify-center text-right">
+      <div className="flex items-baseline gap-1.5 justify-end flex-wrap">
+        {originalFormatted && (
+          <s className="opacity-70 text-xs sm:text-sm font-semibold tracking-normal">
+            <span className="sr-only">{t("price.was")} </span>
             {originalFormatted}
-          </span>
+          </s>
         )}
         <span className="font-extrabold text-sm sm:text-base">{currentFormatted}</span>
       </div>
+      {club && (
+        <span className="text-[11px] sm:text-xs font-bold tracking-normal leading-tight">
+          {clubPriceLabel(formatPriceWithSymbolAfter(club))}
+        </span>
+      )}
 
       {(trip.discountCode || trip.discountInfo) && (
         <div className="mt-1 bg-white text-[var(--coral)] text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-sm flex items-center justify-center gap-1">
@@ -134,9 +139,7 @@ function NextDepartures() {
         </section>
       ) : (
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12 lg:gap-14 px-8 sm:px-12 md:px-14 py-8 md:py-12">
-          {upcoming.map((trip, i) => {
-            const side = i % 2 === 0 ? "right" : "left";
-            const top = BADGE_TOPS[i % BADGE_TOPS.length];
+          {upcoming.map((trip) => {
             return (
               <Link
                 key={trip.slug}
@@ -158,19 +161,14 @@ function NextDepartures() {
                       width={500}
                       height={833}
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      style={frameStyle(trip.heroImageFrame)}
                     />
                   </div>
-                  <div
-                    className={
-                      "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-2xl bg-[var(--coral)] text-[var(--ink)] font-extrabold text-sm sm:text-base px-4 py-2 sm:px-5 sm:py-2.5 shadow-lg tracking-wide " +
-                      // On phones the badge stays inside the card (it used to stick out
-                      // past the screen edge); from sm it straddles the card edge.
-                      (side === "right"
-                        ? "right-2 sm:right-0 sm:translate-x-1/2"
-                        : "left-2 sm:left-0 sm:-translate-x-1/2")
-                    }
-                    style={{ top }}
-                  >
+                  {/* Client 05/12 #1: the price box sits in the same place on
+                      every card — the top-right corner of the photo, inside
+                      the card on every screen size (it used to alternate
+                      sides and heights and stick out of the card). */}
+                  <div className="absolute top-3 right-3 z-10 max-w-[calc(100%-1.5rem)] whitespace-nowrap rounded-2xl bg-[var(--coral)] text-[var(--ink)] font-extrabold text-sm sm:text-base px-4 py-2 sm:px-5 sm:py-2.5 shadow-lg tracking-wide">
                     <PriceBadge trip={trip} />
                   </div>
                 </div>

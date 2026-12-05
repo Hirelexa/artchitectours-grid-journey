@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { fetchDestinations, fetchMotTrips, fetchTrips } from "@/lib/api";
+import { fetchDestinations, fetchMotTrips, fetchSeoOverrides, fetchTrips } from "@/lib/api";
+import { normaliseSeoPath, type SeoOverrideMap } from "@/lib/seoOverrides";
 import { groupTripsByRegion } from "@/lib/regions";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -34,21 +35,34 @@ function xmlEscape(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-const entry = (path: string, priority: string) =>
-  `  <url><loc>${xmlEscape(canonicalUrl(path))}</loc><priority>${priority}</priority></url>`;
-
 async function buildSitemap(): Promise<string> {
-  const lines = STATIC_PATHS.map(([p, prio]) => entry(p, prio));
+  // Pages hidden from search engines in Admin → SEO (client 05/12 #16) are
+  // left out: a sitemap must not list noindex URLs.
+  const seo: SeoOverrideMap = await fetchSeoOverrides().catch(() => ({}));
+  const hidden = new Set(
+    Object.entries(seo)
+      .filter(([, override]) => override.noindex)
+      .map(([path]) => path),
+  );
+  const lines: string[] = [];
+  const entry = (path: string, priority: string) => {
+    if (hidden.has(normaliseSeoPath(path))) return "";
+    return `  <url><loc>${xmlEscape(canonicalUrl(path))}</loc><priority>${priority}</priority></url>`;
+  };
+  const push = (line: string) => {
+    if (line) lines.push(line);
+  };
+  STATIC_PATHS.forEach(([p, prio]) => push(entry(p, prio)));
   try {
     const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
     for (const region of groupTripsByRegion(trips, destinations)) {
-      if (region.trips.length) lines.push(entry(`/destinations/${region.slug}`, "0.7"));
+      if (region.trips.length) push(entry(`/destinations/${region.slug}`, "0.7"));
     }
     const seen = new Set<string>();
     for (const trip of trips) {
       if (!trip.slug || seen.has(trip.slug)) continue;
       seen.add(trip.slug);
-      lines.push(entry(`/trips/${trip.slug}`, trip.status === "Open" ? "0.8" : "0.4"));
+      push(entry(`/trips/${trip.slug}`, trip.status === "Open" ? "0.8" : "0.4"));
     }
   } catch (error) {
     console.error("[sitemap] trips API unavailable, static pages only", error);
@@ -58,7 +72,7 @@ async function buildSitemap(): Promise<string> {
     for (const mot of await fetchMotTrips()) {
       if (!mot.slug || seen.has(mot.slug)) continue;
       seen.add(mot.slug);
-      lines.push(entry(`/make-your-own-trip/${mot.slug}`, "0.6"));
+      push(entry(`/make-your-own-trip/${mot.slug}`, "0.6"));
     }
   } catch (error) {
     console.error("[sitemap] make-your-own-trip API unavailable", error);

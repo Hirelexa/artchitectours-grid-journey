@@ -15,7 +15,7 @@ import {
 import passportCover from "@/assets/contact-passport.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
-import { fetchCmsPage, getCmsSection, createInquiry } from "@/lib/api";
+import { fetchCmsPage, getCmsSection, createInquiry, fixImageUrl } from "@/lib/api";
 import { siteIcon, isIconImage } from "@/lib/siteIcons";
 import { t, getSiteLang, siteLanguageName } from "@/lib/i18n";
 import { LEGAL_NOTE_URL } from "@/lib/site";
@@ -91,6 +91,22 @@ const DEFAULT_PRIVILEGES_EN = [
     customImage: null,
   },
 ];
+
+/**
+ * Client 05/12 #3: Admin → Content → Club → Privileges → "Picture" is stored
+ * in the item's link_url. Only an uploaded image / image address counts — a
+ * plain page link there is ignored.
+ */
+function privilegePicture(value?: string | null): string | null {
+  const v = (value || "").trim();
+  if (!v) return null;
+  if (v.startsWith("data:image")) return v;
+  if (!isIconImage(v)) return null;
+  const path = v.split(/[?#]/)[0].toLowerCase();
+  const looksLikeImage =
+    /\.(jpe?g|png|webp|gif|avif|svg)$/.test(path) || path.includes("/uploads/");
+  return looksLikeImage ? fixImageUrl(v) : null;
+}
 
 function resolvePrivilegeIcon(iconName?: string | null, fallbackIdx = 0) {
   const fallbackList = [Building2, Users, Compass, CalendarDays];
@@ -194,8 +210,9 @@ function ClubPage() {
           desc: item.body?.trim() || "",
           icon: resolvePrivilegeIcon(item.imageUrl, idx),
           customImage: isIconImage(item.imageUrl) ? item.imageUrl : null,
+          picture: privilegePicture(item.linkUrl),
         }))
-      : DEFAULT_PRIVILEGES_EN;
+      : DEFAULT_PRIVILEGES_EN.map((p) => ({ ...p, picture: null as string | null }));
 
   // Client 02/12 §1.3: the Passport is a dedicated Club benefit, included with
   // membership — no separate passport registration. Its CTA goes to the
@@ -330,9 +347,21 @@ function ClubPage() {
               return (
                 <div
                   key={idx}
-                  className="bg-white border border-[var(--ink)] p-8 flex flex-col justify-between rounded-sm shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-white border border-[var(--ink)] p-8 flex flex-col justify-between rounded-sm shadow-sm hover:shadow-md transition-shadow overflow-hidden"
                 >
                   <div>
+                    {/* Card picture (client 05/12 #3), above the icon. */}
+                    {p.picture && (
+                      <div className="-mx-8 -mt-8 mb-6 aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-200">
+                        <img
+                          src={p.picture}
+                          alt={p.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                     <div className="w-12 h-12 rounded-sm bg-[var(--coral)]/10 border border-[var(--coral)]/30 flex items-center justify-center text-[var(--coral)] mb-6">
                       {p.customImage ? (
                         <img src={p.customImage} alt={p.title} className="w-6 h-6 object-contain" />

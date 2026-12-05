@@ -1,11 +1,18 @@
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { t, tf } from "@/lib/i18n";
-import { tripKind, isCatalogueTrip, showsPrice } from "@/components/site/TripCard";
+import {
+  clubPriceLabel,
+  isCatalogueTrip,
+  priceExtras,
+  showsPrice,
+  tripKind,
+} from "@/components/site/TripCard";
+import { frameStyle, type ImageFrame } from "@/lib/frame";
 import { formatDateDMY } from "@/lib/dates";
 import { useNavigate } from "@tanstack/react-router";
 import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
-import type { Trip, HotelItem } from "@/components/site/TripCard";
+import type { Trip, HotelItem, GalleryItem } from "@/components/site/TripCard";
 
 type TabKey = "program" | "highlights" | "hotels" | "price" | "addons";
 
@@ -162,13 +169,16 @@ function ProgramPanel({
             {/* Mobile / tablet: the photo panel is off-screen while reading,
                 so each day shows its own photo inline, above the day. */}
             {inlineImage && (
-              <img
-                {...responsiveImg(inlineImage.url, SIZES.card, 640)}
-                alt={inlineImage.alt || ""}
-                loading="lazy"
-                decoding="async"
-                className="lg:hidden w-full aspect-[16/10] object-cover border border-[var(--ink)]/30"
-              />
+              <div className="lg:hidden w-full aspect-[16/10] overflow-hidden border border-[var(--ink)]/30">
+                <img
+                  {...responsiveImg(inlineImage.url, SIZES.card, 640)}
+                  alt={inlineImage.alt || ""}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                  style={frameStyle(inlineImage.frame)}
+                />
+              </div>
             )}
             <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || tf("trip.day", { n: index + 1 })}
@@ -199,8 +209,13 @@ function ProgramPanel({
 
 export type DetailedItem = { text: string; image?: string | null };
 
-/** One photo of the trip slideshow. */
-export type Slide = { url: string; caption?: string | null; alt?: string | null };
+/** One photo of the trip slideshow (with the admin's framing, client 05/12 #24). */
+export type Slide = {
+  url: string;
+  caption?: string | null;
+  alt?: string | null;
+  frame?: ImageFrame | null;
+};
 
 /**
  * Slideshow photos, in the admin's order: cover first, then every gallery
@@ -216,20 +231,25 @@ export function buildSlides(trip: Trip): { slides: Slide[]; dayPhoto: (i: number
     if (existing !== undefined) {
       // Keep the richer caption/alt when a photo comes twice (cover = 1st gallery photo).
       const cur = slides[existing];
-      slides[existing] = { ...cur, caption: cur.caption || sl.caption, alt: cur.alt || sl.alt };
+      slides[existing] = {
+        ...cur,
+        caption: cur.caption || sl.caption,
+        alt: cur.alt || sl.alt,
+        frame: cur.frame ?? sl.frame,
+      };
       return existing;
     }
     indexOf.set(sl.url, slides.length);
     slides.push(sl);
     return slides.length - 1;
   };
-  add({ url: trip.image, alt: trip.destination });
-  const items = trip.galleryItems?.length
+  add({ url: trip.image, alt: trip.destination, frame: trip.heroImageFrame });
+  const items: GalleryItem[] = trip.galleryItems?.length
     ? trip.galleryItems
     : (trip.gallery ?? []).map((url) => ({ url, caption: null, alt: null, day: null }));
   const linked = new Map<number, number>();
   for (const g of items) {
-    const idx = add({ url: g.url, caption: g.caption, alt: g.alt });
+    const idx = add({ url: g.url, caption: g.caption, alt: g.alt, frame: g.frame });
     if (idx >= 0 && typeof g.day === "number" && !linked.has(g.day)) linked.set(g.day, idx);
   }
   const program = trip.program ?? [];
@@ -386,6 +406,32 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Price of the trip page panel: the real price struck through when a reduced
+ * price is published, and the Club members' price (client 05/12 #2/#4).
+ */
+function PanelPrice({ trip }: { trip: Trip }) {
+  const { original, club } = priceExtras(trip);
+  return (
+    <div>
+      {original && (
+        <s className="block text-base md:text-lg font-bold text-[var(--ink)]/60">
+          <span className="sr-only">{t("price.was")} </span>
+          {cleanRawMarkup(original)}
+        </s>
+      )}
+      <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">
+        {cleanRawMarkup(trip.price)}
+      </div>
+      {club && (
+        <div className="mt-1 text-sm md:text-base font-extrabold text-[var(--ink)]">
+          {clubPriceLabel(cleanRawMarkup(club))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PriceTermsPanel({
   trip,
   departures,
@@ -426,9 +472,11 @@ function PriceTermsPanel({
           <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">
             Price
           </div>
-          <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">
-            {showsPrice(trip) ? cleanRawMarkup(trip.price) : "On request"}
-          </div>
+          {showsPrice(trip) ? (
+            <PanelPrice trip={trip} />
+          ) : (
+            <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">On request</div>
+          )}
           {trip.bookingLeadDays ? (
             <p className="mt-1.5 text-xs md:text-sm text-[var(--ink)]/80 font-medium">
               Bookings close {trip.bookingLeadDays} days before departure.
@@ -980,6 +1028,7 @@ export function TripGridDetail({
                   className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ease-in-out ${
                     current ? "opacity-100" : "opacity-0"
                   }`}
+                  style={frameStyle(sl.frame)}
                 />
               );
             })

@@ -930,6 +930,22 @@ const UI_DICTIONARY_0212: Record<SiteLanguage, Record<string, string>> = {
   },
 };
 
+// Client feedback 05/12: real / reduced / club prices (#2/#4).
+const UI_DICTIONARY_0512: Record<SiteLanguage, Record<string, string>> = {
+  en: {
+    "price.club": "Club: {price}",
+    "price.was": "Regular price:",
+  },
+  es: {
+    "price.club": "Club: {price}",
+    "price.was": "Precio normal:",
+  },
+  fr: {
+    "price.club": "Club : {price}",
+    "price.was": "Prix normal :",
+  },
+};
+
 export function t(key: string, defaultText?: string): string {
   const lang = getSiteLang();
   return (
@@ -937,6 +953,7 @@ export function t(key: string, defaultText?: string): string {
     UI_DICTIONARY_0211[lang]?.[key] ??
     UI_DICTIONARY_2511[lang]?.[key] ??
     UI_DICTIONARY_0212[lang]?.[key] ??
+    UI_DICTIONARY_0512[lang]?.[key] ??
     defaultText ??
     key
   );
