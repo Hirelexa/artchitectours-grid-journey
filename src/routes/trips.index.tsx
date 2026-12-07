@@ -25,6 +25,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { usePageZoom } from "@/lib/usePageZoom";
 import { searchTrips, suggest, type SearchSuggestion } from "@/lib/tripSearch";
 import { t, tf } from "@/lib/i18n";
+import { unitWord } from "@/lib/localize";
 import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
 
 type TripsSearch = { region?: string; type?: string; q?: string };
@@ -52,14 +53,16 @@ export const Route = createFileRoute("/trips/")({
   }),
   head: ({ loaderData }) =>
     buildHead({
-      title: "Architecture Trips Worldwide Guided by Architects",
-      description:
+      title: t("pg.trips.metaTitle", "Architecture Trips Worldwide Guided by Architects"),
+      description: t(
+        "pg.trips.metaDescription",
         "All Artchitectours architecture trips: scheduled group departures and proposed itineraries in Europe, the Americas, Asia and the Middle East, curated and guided by architects.",
+      ),
       path: "/trips",
       jsonLd: graphJsonLd([
-        breadcrumbJsonLd([{ name: "Trips", path: "/trips" }]),
+        breadcrumbJsonLd([{ name: t("nav.trips", "Trips"), path: "/trips" }]),
         itemListJsonLd(
-          "Architecture trips",
+          t("pg.trips.heading", "Architecture trips"),
           (loaderData?.trips ?? []).map((t) => ({ name: t.destination, path: `/trips/${t.slug}` })),
         ),
       ]),
@@ -79,13 +82,22 @@ const TYPE_FILTER_KIND: Record<string, TripKind> = {
 /** Readable region for "Similar trips in …" (catalogue region keys are internal names). */
 function regionName(region: string): string {
   const names: Record<string, string> = {
-    "European Architecture": "Europe",
-    "Mediterranean-European Architecture": "Mediterranean Europe",
-    America: "the Americas",
-    "Asia and Oceania": "Asia & Oceania",
-    "Africa and Middle East": "Africa & the Middle East",
+    "European Architecture": t("pg.trips.inRegion.europe", "Europe"),
+    "Mediterranean-European Architecture": t(
+      "pg.trips.inRegion.mediterranean",
+      "Mediterranean Europe",
+    ),
+    America: t("pg.trips.inRegion.america", "the Americas"),
+    "Asia and Oceania": t("pg.trips.inRegion.asia", "Asia & Oceania"),
+    "Africa and Middle East": t("pg.trips.inRegion.africa", "Africa & the Middle East"),
   };
   return names[region] ?? region.replace(/ Architecture$/, "");
+}
+
+/** A region's name in the site language; the API's region name stays the key
+ *  (slug, filters, sorting). Same keys on /destinations. */
+function regionLabel(region: { slug: string; name: string }): string {
+  return t(`pg.region.${region.slug}`, region.name);
 }
 
 function titleCase(s: string): string {
@@ -327,15 +339,17 @@ function TripsIndex() {
         {/* Top Header Row */}
         <div className="px-6 md:px-10 py-6 md:py-8 border-b border-[var(--ink)] flex items-center justify-between flex-wrap gap-4 bg-[var(--paper)]">
           <div>
-            <Breadcrumbs items={[{ name: "Trips" }]} className="mb-3" />
+            <Breadcrumbs items={[{ name: t("nav.trips", "Trips") }]} className="mb-3" />
             <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
-              {activeRegion ? activeRegion.name : "Architecture trips"}
+              {activeRegion
+                ? regionLabel(activeRegion)
+                : t("pg.trips.heading", "Architecture trips")}
             </h1>
           </div>
 
           <div className="flex items-center gap-4">
             <span className="text-xs md:text-sm font-extrabold tracking-[0.2em] uppercase text-[var(--ink)]">
-              {headingCount} {headingCount === 1 ? "trip" : "trips"}
+              {headingCount} {unitWord(headingCount, "trip")}
             </span>
 
             <button
@@ -348,7 +362,7 @@ function TripsIndex() {
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>Filters</span>
+              <span>{t("pg.trips.filters", "Filters")}</span>
               {activeFilterCount > 0 && (
                 <span className="bg-[var(--coral)] text-[var(--ink)] text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-extrabold">
                   {activeFilterCount}
@@ -365,32 +379,36 @@ function TripsIndex() {
               {/* Filter 2: Order / Sort */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink)]">
-                  Order
+                  {t("pg.trips.order", "Order")}
                 </label>
                 <select
                   value={selectedOrder}
                   onChange={(e) => setSelectedOrder(e.target.value)}
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
-                  <option value="default">Default Order</option>
-                  <option value="name-asc">Name (A-Z)</option>
-                  <option value="name-desc">Name (Z-A)</option>
-                  <option value="price-asc">Price (Low to High)</option>
-                  <option value="price-desc">Price (High to Low)</option>
+                  <option value="default">{t("pg.trips.orderDefault", "Default Order")}</option>
+                  <option value="name-asc">{t("pg.trips.orderNameAsc", "Name (A-Z)")}</option>
+                  <option value="name-desc">{t("pg.trips.orderNameDesc", "Name (Z-A)")}</option>
+                  <option value="price-asc">
+                    {t("pg.trips.orderPriceAsc", "Price (Low to High)")}
+                  </option>
+                  <option value="price-desc">
+                    {t("pg.trips.orderPriceDesc", "Price (High to Low)")}
+                  </option>
                 </select>
               </div>
 
               {/* Filter 3: Trip Type */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink)]">
-                  Trip Type
+                  {t("pg.trips.tripType", "Trip Type")}
                 </label>
                 <select
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
-                  <option value="all">All Types</option>
+                  <option value="all">{t("pg.trips.allTypes", "All Types")}</option>
                   <option value="open">{tripKindLabel("open")}</option>
                   <option value="catalog">{tripKindLabel("catalogue")}</option>
                   <option value="completed">{tripKindLabel("past")}</option>
@@ -400,32 +418,34 @@ function TripsIndex() {
               {/* Filter 4: Continent */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink)]">
-                  Continent
+                  {t("pg.trips.continent", "Continent")}
                 </label>
                 <select
                   value={selectedContinent}
                   onChange={(e) => setSelectedContinent(e.target.value)}
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
-                  <option value="all">All Continents</option>
-                  <option value="europe">Europe</option>
-                  <option value="america">America</option>
-                  <option value="asia">Asia & Oceania</option>
-                  <option value="africa">Africa & Middle East</option>
+                  <option value="all">{t("pg.trips.allContinents", "All Continents")}</option>
+                  <option value="europe">{t("pg.trips.continentEurope", "Europe")}</option>
+                  <option value="america">{t("pg.trips.continentAmerica", "America")}</option>
+                  <option value="asia">{t("pg.trips.continentAsia", "Asia & Oceania")}</option>
+                  <option value="africa">
+                    {t("pg.trips.continentAfrica", "Africa & Middle East")}
+                  </option>
                 </select>
               </div>
 
               {/* Filter 5: Date */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink)]">
-                  Date
+                  {t("pg.trips.date", "Date")}
                 </label>
                 <select
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
-                  <option value="all">All Dates</option>
+                  <option value="all">{t("pg.trips.allDates", "All Dates")}</option>
                   {[0, 1].map((n) => {
                     const y = String(new Date().getFullYear() + n);
                     return (
@@ -434,10 +454,10 @@ function TripsIndex() {
                       </option>
                     );
                   })}
-                  <option value="spring">Spring</option>
-                  <option value="summer">Summer</option>
-                  <option value="autumn">Autumn</option>
-                  <option value="winter">Winter</option>
+                  <option value="spring">{t("pg.trips.spring", "Spring")}</option>
+                  <option value="summer">{t("pg.trips.summer", "Summer")}</option>
+                  <option value="autumn">{t("pg.trips.autumn", "Autumn")}</option>
+                  <option value="winter">{t("pg.trips.winter", "Winter")}</option>
                 </select>
               </div>
             </div>
@@ -445,7 +465,7 @@ function TripsIndex() {
             {activeFilterCount > 0 && (
               <div className="flex items-center justify-between pt-2 border-t border-[var(--ink)]/20">
                 <span className="text-xs text-neutral-600 font-medium">
-                  Showing {headingCount} matching trips
+                  {tf("pg.trips.showing", { n: headingCount })}
                 </span>
                 <button
                   type="button"
@@ -453,7 +473,7 @@ function TripsIndex() {
                   className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--coral-ink)] hover:underline"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Clear Filters</span>
+                  <span>{t("pg.trips.clearFilters", "Clear Filters")}</span>
                 </button>
               </div>
             )}
@@ -499,13 +519,13 @@ function TripsIndex() {
         ) : filteredTrips.length === 0 ? (
           <div className="px-6 py-16 text-center space-y-4">
             <p className="text-lg font-bold text-neutral-700 uppercase tracking-wide">
-              No trips found matching your selected filters
+              {t("pg.trips.noResults", "No trips found matching your selected filters")}
             </p>
             <button
               onClick={clearFilters}
               className="bg-[var(--ink)] text-white font-bold px-6 py-3 text-xs tracking-[0.2em] uppercase hover:bg-[var(--coral)] transition-colors"
             >
-              Clear Filters
+              {t("pg.trips.clearFilters", "Clear Filters")}
             </button>
           </div>
         ) : (
@@ -528,11 +548,11 @@ function TripsIndex() {
                         params={{ region: region.slug }}
                         className="hover:underline underline-offset-4"
                       >
-                        {region.name}
+                        {regionLabel(region)}
                       </Link>
                     </h2>
                     <span className="shrink-0 text-[11px] tracking-[0.22em] uppercase border border-[var(--ink)] bg-[var(--paper)] px-3 py-1.5 font-bold">
-                      {trips.length} {trips.length === 1 ? "trip" : "trips"}
+                      {trips.length} {unitWord(trips.length, "trip")}
                     </span>
                   </div>
                 )}
@@ -557,7 +577,7 @@ function TripsIndex() {
               to="/trips"
               className="bg-[var(--ink)] text-white font-bold px-6 py-3 text-[11px] tracking-[0.22em] uppercase hover:bg-[oklch(0.25_0_0)] transition-colors"
             >
-              View all destinations
+              {t("pg.trips.viewAllDestinations", "View all destinations")}
             </Link>
           </div>
         )}

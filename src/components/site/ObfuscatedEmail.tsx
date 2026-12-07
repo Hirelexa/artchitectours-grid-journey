@@ -1,4 +1,5 @@
 import { Mail } from "lucide-react";
+import { tf } from "@/lib/i18n";
 
 /**
  * Company email with anti-spam formatting (client feedback 02/12 §1.5):
@@ -30,7 +31,7 @@ export function ObfuscatedEmail({
     <button
       type="button"
       onClick={openMailClient}
-      aria-label={`${label}: ${user} at ${domain} dot ${tld}`}
+      aria-label={tf("pg.a11y.emailSpoken", { label, user, domain, tld })}
       className={`inline-flex items-center gap-2 text-left cursor-pointer ${className}`}
     >
       <Mail className="w-4 h-4 shrink-0 text-[var(--coral)]" aria-hidden="true" />

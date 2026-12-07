@@ -21,7 +21,11 @@ import {
   type BillingDetails,
 } from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
-import { getSiteLang } from "@/lib/i18n";
+import { getSiteLang, t as siteT, tf as siteTf, type SiteLanguage } from "@/lib/i18n";
+import { TRIP_LABELS } from "@/lib/labels/trip";
+import { monthShort, unitWord } from "@/lib/localize";
+import { localizeTermText } from "@/lib/bookingTerms";
+import { displayDates } from "@/components/site/TripCard";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 import { friendlyError } from "@/lib/friendlyError";
 import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
@@ -54,11 +58,17 @@ export const Route = createFileRoute("/book/$slug")({
     return { trip, paymentMethods };
   },
   head: ({ loaderData }) =>
-    privateHead(loaderData ? `Book ${loaderData.trip.destination}` : "Trip not found"),
+    privateHead(
+      loaderData
+        ? siteTf("tp.book.title", { trip: loaderData.trip.destination })
+        : siteT("tp.notFound", "Trip not found"),
+    ),
   component: BookingPage,
   notFoundComponent: () => (
     <PageFrame>
-      <div className="p-10 uppercase tracking-[0.22em] font-mono">Trip not found</div>
+      <div className="p-10 uppercase tracking-[0.22em] font-mono">
+        {siteT("tp.notFound", "Trip not found")}
+      </div>
     </PageFrame>
   ),
 });
@@ -263,23 +273,25 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     autoChargeNotice: "We will automatically charge your payment method on the dates above.",
     back: "Back",
   },
+  // ES / FR: the default form language on the Spanish / French sites (06/12) —
+  // sentence case, tú (ES) / vous (FR), like the site's other labels.
   FR: {
-    package: "01 / Choisir une Formule",
-    participantInfo: "02 / Informations du Participant",
-    addons: "03 / Sélectionner des Options",
-    payment: "04 / Moyen de Paiement",
+    package: "01 / Choisir une formule",
+    participantInfo: "02 / Informations du participant",
+    addons: "03 / Sélectionner des options",
+    payment: "04 / Moyen de paiement",
     selectPackage: "Choisir une formule",
     travelers: "Voyageurs",
     totalPricePerPerson: "Prix total par personne [base double]",
     deposit: "Acompte par personne",
-    availableUntil: "Disponible jusqu'au 1 oct. 2026",
+    availableUntil: "Disponible jusqu'au 1er oct. 2026",
     totalPriceIncluded: "Prix total par personne tout compris en chambre double",
     readMore: "En savoir plus",
-    readLess: "En savoir moins",
+    readLess: "Réduire",
     paymentOptions: "Options de paiement",
-    payAmountDue: "Payer l'acompte dû",
+    payAmountDue: "Payer l'acompte",
     payFullAmount: "Payer la totalité",
-    buyerInfo: "Informations de l'acheteur (Participant 1)",
+    buyerInfo: "Informations de l'acheteur (participant 1)",
     participantInformation: "Informations du participant",
     firstName: "Prénom",
     lastName: "Nom",
@@ -298,13 +310,13 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     discountCode: "Code de réduction",
     apply: "Appliquer",
     tripTotal: "Total du voyage",
-    dueAtBooking: "Dû à la réservation",
+    dueAtBooking: "À payer à la réservation",
     continue: "Continuer",
     confirmBooking: "Confirmer la réservation",
     sendVerification: "Envoyer le code",
     verifyCode: "Vérifier le code",
     emailVerified: "E-mail vérifié",
-    depositDueAtBooking: "Acompte dû à la réservation",
+    depositDueAtBooking: "Acompte à payer à la réservation",
     firstPaymentDue: "1er versement dû le",
     finalPaymentDue: "Versement final dû le",
     autoChargeNotice:
@@ -312,23 +324,23 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     back: "Retour",
   },
   ES: {
-    package: "01 / Seleccionar Paquete",
-    participantInfo: "02 / Información del Participante",
-    addons: "03 / Seleccionar Extras",
-    payment: "04 / Método de Pago",
-    selectPackage: "Seleccionar Paquete",
+    package: "01 / Selecciona un paquete",
+    participantInfo: "02 / Datos del participante",
+    addons: "03 / Selecciona extras",
+    payment: "04 / Método de pago",
+    selectPackage: "Selecciona un paquete",
     travelers: "Viajeros",
     totalPricePerPerson: "Precio total por persona [en base doble]",
     deposit: "Depósito por persona",
-    availableUntil: "Disponible hasta 1 oct. 2026",
+    availableUntil: "Disponible hasta el 1 oct. 2026",
     totalPriceIncluded: "Precio total por persona con todo incluido en habitación doble",
     readMore: "Leer más",
     readLess: "Leer menos",
-    paymentOptions: "Opciones de Pago",
-    payAmountDue: "Pagar monto debido",
-    payFullAmount: "Pagar monto total",
-    buyerInfo: "Información del comprador (Participante 1)",
-    participantInformation: "Información del participante",
+    paymentOptions: "Opciones de pago",
+    payAmountDue: "Pagar el depósito",
+    payFullAmount: "Pagar el importe total",
+    buyerInfo: "Datos del comprador (participante 1)",
+    participantInformation: "Datos del participante",
     firstName: "Nombre",
     lastName: "Apellidos",
     email: "Correo electrónico",
@@ -338,25 +350,25 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     phoneNumber: "Teléfono",
     dateOfBirth: "Fecha de nacimiento",
     notesToOrganizer: "Notas para el organizador",
-    yourAnswer: "Su respuesta",
-    selectDate: "Seleccione una fecha",
-    selectAddons: "Seleccionar extras",
-    paymentMethod: "Método de Pago",
-    yourBooking: "Su Reserva",
+    yourAnswer: "Tu respuesta",
+    selectDate: "Selecciona una fecha",
+    selectAddons: "Selecciona extras",
+    paymentMethod: "Método de pago",
+    yourBooking: "Tu reserva",
     discountCode: "Código de descuento",
     apply: "Aplicar",
-    tripTotal: "Total del Viaje",
-    dueAtBooking: "Debido al reservar",
+    tripTotal: "Total del viaje",
+    dueAtBooking: "A pagar al reservar",
     continue: "Continuar",
-    confirmBooking: "Confirmar Reserva",
+    confirmBooking: "Confirmar reserva",
     sendVerification: "Enviar código",
     verifyCode: "Verificar código",
     emailVerified: "Correo verificado",
-    depositDueAtBooking: "Depósito debido al reservar",
-    firstPaymentDue: "1er pago debido el",
-    finalPaymentDue: "Pago final debido el",
-    autoChargeNotice: "Cobraremos automáticamente a su método de pago en las fechas indicadas.",
-    back: "Atrás",
+    depositDueAtBooking: "Depósito a pagar al reservar",
+    firstPaymentDue: "1.er pago el",
+    finalPaymentDue: "Pago final el",
+    autoChargeNotice: "Cargaremos automáticamente los pagos en tu método de pago en las fechas indicadas.",
+    back: "Volver",
   },
   IT: {
     package: "01 / Seleziona Pacchetto",
@@ -553,6 +565,34 @@ function formatDepartureDate(iso: string) {
   return formatDateDMY(iso);
 }
 
+// 06/12 translation pass: the form starts in the site's language (the Spanish /
+// French sites used to open it in English) and its own language selector still
+// switches it. Same value on the server and in the browser (build-time env).
+function siteFormLang(): FormLang {
+  const lang = getSiteLang();
+  return lang === "es" ? "ES" : lang === "fr" ? "FR" : "EN";
+}
+
+const FORM_SITE_LANG: Partial<Record<FormLang, SiteLanguage>> = { EN: "en", ES: "es", FR: "fr" };
+
+/**
+ * A booking-page label (keys tp.* in lib/labels/trip.ts) in the form's
+ * language when it is English, Spanish or French; for the other form
+ * languages, in the site language. `{name}` placeholders are filled from `vars`.
+ */
+function formLabel(
+  formLang: FormLang,
+  key: string,
+  en: string,
+  vars?: Record<string, string | number>,
+): string {
+  const lang = FORM_SITE_LANG[formLang];
+  const text = lang === "en" ? en : lang ? (TRIP_LABELS[lang][key] ?? en) : siteT(key, en);
+  return vars
+    ? text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m))
+    : text;
+}
+
 function BookingPage() {
   return (
     <PayPalScriptProvider
@@ -582,13 +622,22 @@ function BookingForm() {
   useEffect(() => setMounted(true), []);
 
   // Form Language & Currency State
-  const [formLang, setFormLang] = useState<FormLang>("EN");
+  const [formLang, setFormLang] = useState<FormLang>(siteFormLang);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [showMoreInfo, setShowMoreInfo] = useState(false);
   const [currency, setCurrency] = useState<Currency>("EUR");
 
   const t = FORM_I18N[formLang] || FORM_I18N.EN;
   const tf = { ...FIELDS_I18N.EN, ...(FIELDS_I18N[formLang] || {}) };
+  /** Label in the form's language — see formLabel(). */
+  const L = (key: string, en: string, vars?: Record<string, string | number>) =>
+    formLabel(formLang, key, en, vars);
+  const formSiteLang = FORM_SITE_LANG[formLang] ?? getSiteLang();
+  const colon = L("tp.colon", ":");
+  const paymentUnavailableText = L(
+    "tp.book.paymentUnavailable",
+    "Online payment isn't available right now. Please contact us to complete this booking.",
+  );
   const currObj = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
 
   // Wizard Step State
@@ -770,7 +819,15 @@ function BookingForm() {
     departure?.date && leadDays ? addDaysISO(String(departure.date).slice(0, 10), -leadDays) : null;
   const bookingClosed = !!bookingClosesOn && todayISO() > bookingClosesOn;
   const bookingClosedMessage = bookingClosed
-    ? `Online booking for this departure closed on ${formatDateDMY(bookingClosesOn)} (${leadDays} days before departure). Please contact us to check availability.`
+    ? L(
+        "tp.book.closed",
+        "Online booking for this departure closed on {date} ({n} days before departure). Please contact us to check availability.",
+        {
+          date: formatDateDMY(bookingClosesOn),
+          n: leadDays ?? 0,
+          days: unitWord(leadDays ?? 0, "day", formSiteLang),
+        },
+      )
     : null;
 
   const handleApplyDiscount = async () => {
@@ -786,18 +843,18 @@ function BookingForm() {
         setAppliedDiscountCode(code);
         setDiscountMsg(
           result.type === "percent"
-            ? `${result.value}% discount applied!`
-            : `€${result.value} discount applied!`,
+            ? L("tp.book.discountPercent", "{value}% discount applied!", { value: result.value })
+            : L("tp.book.discountAmount", "€{value} discount applied!", { value: result.value }),
         );
       } else {
         setDiscountApplied(0);
         setAppliedDiscountCode(null);
-        setDiscountMsg(result.message || "Invalid discount code.");
+        setDiscountMsg(result.message || L("tp.book.discountInvalid", "Invalid discount code."));
       }
     } catch {
       setDiscountApplied(0);
       setAppliedDiscountCode(null);
-      setDiscountMsg("Could not validate discount code.");
+      setDiscountMsg(L("tp.book.discountError", "Could not validate discount code."));
     } finally {
       setDiscountLoading(false);
     }
@@ -828,7 +885,7 @@ function BookingForm() {
       // 02/12: emails are unique ignoring case / blanks in the database, so
       // "Ana@x.com" and "ana@x.com " are the same address here too.
       if (!sameEmail(buyerEmail, buyerConfirmEmail)) {
-        setError("Buyer email and confirm email do not match.");
+        setError(L("tp.book.emailMismatch", "Buyer email and confirm email do not match."));
         return;
       }
     }
@@ -840,7 +897,7 @@ function BookingForm() {
     }
 
     if (!methodAvailable) {
-      setError("Online payment isn't available right now. Please contact us to complete this booking.");
+      setError(paymentUnavailableText);
       return;
     }
 
@@ -862,7 +919,7 @@ function BookingForm() {
       setSubmitted(true);
       scrollPageToTop();
     } catch (err) {
-      setError(friendlyError(err, "Something went wrong. Please try again."));
+      setError(friendlyError(err, L("tp.book.error", "Something went wrong. Please try again.")));
     } finally {
       setSubmitting(false);
     }
@@ -908,7 +965,11 @@ function BookingForm() {
     <PageFrame
       showBackButton={false}
       marquee="coral"
-      marqueeMessage={`BOOK ${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · SECURE YOUR SPOT · LIMITED GROUP SIZE`}
+      // The marquee is part of the page frame: always in the site language.
+      marqueeMessage={siteTf("tp.book.marquee", {
+        trip: trip.destination.toUpperCase(),
+        dates: displayDates(trip.dates).toUpperCase(),
+      })}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] border-b border-[var(--ink)] font-mono">
         {/* LEFT COLUMN: WIZARD STEPS */}
@@ -916,16 +977,22 @@ function BookingForm() {
           {submitted ? (
             <div className="flex flex-col gap-4 items-start">
               <span className="inline-block bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
-                Request received
+                {L("tp.book.received", "Request received")}
               </span>
               <h2 className="text-2xl md:text-3xl font-bold uppercase leading-[0.95]">
-                Thanks — you're almost booked.
+                {L("tp.book.almost", "Thanks — you're almost booked.")}
               </h2>
               <p className="text-sm leading-relaxed max-w-md">
-                We've received your details for {trip.destination}. Our team will confirm
-                availability against the{" "}
-                {departure ? formatDepartureDate(departure.date) : trip.dates.toLowerCase()}{" "}
-                departure and follow up by email.
+                {L(
+                  "tp.book.receivedText",
+                  "We've received your details for {trip}. Our team will confirm availability against the {date} departure and follow up by email.",
+                  {
+                    trip: trip.destination,
+                    date: departure
+                      ? formatDepartureDate(departure.date)
+                      : displayDates(trip.dates).toLowerCase(),
+                  },
+                )}
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-2">
                 <Link
@@ -933,7 +1000,7 @@ function BookingForm() {
                   params={{ slug: trip.slug }}
                   className="bg-[var(--ink)] text-[var(--paper)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-neutral-800 transition-colors"
                 >
-                  Back to {trip.destination}
+                  {L("tp.book.backTo", "Back to {trip}", { trip: trip.destination })}
                 </Link>
               </div>
             </div>
@@ -1068,7 +1135,8 @@ function BookingForm() {
                           <div className="text-xl font-bold uppercase">{fmt(basePriceEUR)}</div>
                           {hasDepositPlan && (
                             <div className="text-sm font-semibold text-[var(--ink)]/80">
-                              {t.deposit}: {fmt(depositPerPerson)}
+                              {t.deposit}
+                              {colon} {fmt(depositPerPerson)}
                             </div>
                           )}
                         </div>
@@ -1093,12 +1161,12 @@ function BookingForm() {
                             {(trip.bookingConditions?.length ?? 0) > 0 && (
                               <div>
                                 <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">
-                                  Booking conditions
+                                  {L("tp.bookingConditions", "Booking conditions")}
                                 </div>
                                 <ul className="space-y-1">
                                   {trip.bookingConditions!.map((item, i) => (
                                     <li key={i} className="text-sm leading-relaxed">
-                                      {cleanRawMarkup(item)}
+                                      {localizeTermText(cleanRawMarkup(item))}
                                     </li>
                                   ))}
                                 </ul>
@@ -1107,12 +1175,12 @@ function BookingForm() {
                             {(trip.cancellation?.length ?? 0) > 0 && (
                               <div>
                                 <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">
-                                  Cancellation
+                                  {L("tp.cancellation", "Cancellation")}
                                 </div>
                                 <ul className="space-y-1">
                                   {trip.cancellation!.map((item, i) => (
                                     <li key={i} className="text-sm leading-relaxed">
-                                      {cleanRawMarkup(item)}
+                                      {localizeTermText(cleanRawMarkup(item))}
                                     </li>
                                   ))}
                                 </ul>
@@ -1186,19 +1254,19 @@ function BookingForm() {
                                   <div className="flex justify-between items-center font-bold">
                                     <span>• {fmt(depositAmountEUR)}</span>
                                     <span className="text-[var(--coral)]">
-                                      Deposit due at booking
+                                      {t.depositDueAtBooking}
                                     </span>
                                   </div>
                                   <div className="flex justify-between items-center">
                                     <span>• {fmt(firstInstallmentEUR)}</span>
                                     <span className="opacity-80">
-                                      1st payment due 60 days before trip
+                                      {L("tp.book.firstPayment", "1st payment due 60 days before trip")}
                                     </span>
                                   </div>
                                   <div className="flex justify-between items-center">
                                     <span>• {fmt(finalInstallmentEUR)}</span>
                                     <span className="opacity-80">
-                                      Final payment due 30 days before trip
+                                      {L("tp.book.finalPayment", "Final payment due 30 days before trip")}
                                     </span>
                                   </div>
                                 </>
@@ -1286,7 +1354,8 @@ function BookingForm() {
                       <div key={idx} className="border border-[var(--ink)] bg-[var(--paper)]">
                         <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.2em] flex items-center justify-between">
                           <span>
-                            Participant {idx + 1} {idx === 0 ? "(Lead)" : ""}
+                            {L("tp.book.participant", "Participant {n}", { n: idx + 1 })}{" "}
+                            {idx === 0 ? L("tp.book.lead", "(Lead)") : ""}
                           </span>
                           <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                         </div>
@@ -1336,7 +1405,9 @@ function BookingForm() {
                             </div>
 
                             <div className="grid gap-2">
-                              <span className={KICKER}>VAT Number (Optional)</span>
+                              <span className={KICKER}>
+                                {L("tp.book.vatOptional", "VAT Number (Optional)")}
+                              </span>
                               <input
                                 type="text"
                                 placeholder={t.yourAnswer}
@@ -1351,7 +1422,8 @@ function BookingForm() {
 
                             <label className="grid gap-2">
                               <span className={KICKER}>
-                                Passport or DNI <span className="text-[var(--coral)]">*</span>
+                                {L("tp.book.passport", "Passport or DNI")}{" "}
+                                <span className="text-[var(--coral)]">*</span>
                               </span>
                               <input
                                 required
@@ -1396,7 +1468,7 @@ function BookingForm() {
                                 <option value="">—</option>
                                 {PREFERRED_LANGUAGES.map((l) => (
                                   <option key={l} value={l}>
-                                    {l}
+                                    {L(`tp.lang.${l}`, l)}
                                   </option>
                                 ))}
                               </select>
@@ -1450,7 +1522,7 @@ function BookingForm() {
                                   }}
                                   className={FIELD_CLS + " text-center cursor-pointer"}
                                 >
-                                  <option value="">DAY</option>
+                                  <option value="">{L("tp.book.day", "DAY")}</option>
                                   {Array.from({ length: 31 }, (_, i) =>
                                     String(i + 1).padStart(2, "0"),
                                   ).map((d) => (
@@ -1473,21 +1545,12 @@ function BookingForm() {
                                   }}
                                   className={FIELD_CLS + " text-center cursor-pointer"}
                                 >
-                                  <option value="">MONTH</option>
-                                  {[
-                                    { num: "01", name: "JAN" },
-                                    { num: "02", name: "FEB" },
-                                    { num: "03", name: "MAR" },
-                                    { num: "04", name: "APR" },
-                                    { num: "05", name: "MAY" },
-                                    { num: "06", name: "JUN" },
-                                    { num: "07", name: "JUL" },
-                                    { num: "08", name: "AUG" },
-                                    { num: "09", name: "SEP" },
-                                    { num: "10", name: "OCT" },
-                                    { num: "11", name: "NOV" },
-                                    { num: "12", name: "DEC" },
-                                  ].map((m) => (
+                                  <option value="">{L("tp.book.month", "MONTH")}</option>
+                                  {/* JAN … DEC (ENE … DIC / JANV. … DÉC.); values stay 01–12. */}
+                                  {Array.from({ length: 12 }, (_, i) => ({
+                                    num: String(i + 1).padStart(2, "0"),
+                                    name: monthShort(i, formSiteLang),
+                                  })).map((m) => (
                                     <option key={m.num} value={m.num}>
                                       {m.name}
                                     </option>
@@ -1507,7 +1570,7 @@ function BookingForm() {
                                   }}
                                   className={FIELD_CLS + " text-center cursor-pointer"}
                                 >
-                                  <option value="">YEAR</option>
+                                  <option value="">{L("tp.book.year", "YEAR")}</option>
                                   {Array.from({ length: 80 }, (_, i) => String(2010 - i)).map(
                                     (y) => (
                                       <option key={y} value={y}>
@@ -1544,7 +1607,7 @@ function BookingForm() {
                   <div className="grid gap-4">
                     {availableAddonsList.length === 0 && (
                       <div className="border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)] text-xs md:text-sm uppercase tracking-[0.05em] text-[var(--ink)]/70">
-                        No add-ons available for this trip.
+                        {L("tp.book.noAddons", "No add-ons available for this trip.")}
                       </div>
                     )}
                     {availableAddonsList.map((item, i) => {
@@ -1575,7 +1638,9 @@ function BookingForm() {
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs uppercase font-mono font-bold">Qty:</span>
+                            <span className="text-xs uppercase font-mono font-bold">
+                              {L("tp.book.qty", "Qty:")}
+                            </span>
                             <select
                               value={currentQ}
                               onChange={(e) =>
@@ -1716,15 +1781,16 @@ function BookingForm() {
                       // immediately close with no useful error. Block it with a clear
                       // message instead.
                       <div className="p-4 border border-[var(--coral)] bg-[var(--paper)] text-sm text-[var(--coral)] font-bold">
-                        Pricing for this trip hasn't been set up yet, so online payment isn't
-                        available. Please contact us directly to complete this booking.
+                        {L(
+                          "tp.book.noPricing",
+                          "Pricing for this trip hasn't been set up yet, so online payment isn't available. Please contact us directly to complete this booking.",
+                        )}
                       </div>
                     ) : (
                       <>
                         {availableMethods.length === 0 ? (
                           <div className="p-4 border border-[var(--coral)] bg-[var(--paper)] text-sm text-[var(--coral)] font-bold">
-                            Online payment isn't available right now. Please contact us to complete
-                            this booking.
+                            {paymentUnavailableText}
                           </div>
                         ) : (
                           <div
@@ -1742,7 +1808,11 @@ function BookingForm() {
                                     : "bg-[var(--paper)] hover:bg-neutral-100"
                                 }`}
                               >
-                                {m === "card" ? "Credit / Debit Card" : m === "paypal" ? "PayPal" : "Bank Transfer"}
+                                {m === "card"
+                                  ? L("tp.book.card", "Credit / Debit Card")
+                                  : m === "paypal"
+                                    ? "PayPal"
+                                    : L("tp.book.bank", "Bank Transfer")}
                               </button>
                             ))}
                           </div>
@@ -1752,8 +1822,14 @@ function BookingForm() {
                           <div className="pt-3 space-y-3">
                             <p className="text-xs md:text-sm text-[var(--ink)]/85">
                               {paymentMethod === "card"
-                                ? "Pay securely by card — no PayPal account required. Processed by PayPal."
-                                : "You'll be redirected to PayPal to complete your payment securely."}
+                                ? L(
+                                    "tp.book.cardNote",
+                                    "Pay securely by card — no PayPal account required. Processed by PayPal.",
+                                  )
+                                : L(
+                                    "tp.book.paypalNote",
+                                    "You'll be redirected to PayPal to complete your payment securely.",
+                                  )}
                             </p>
                             {!consentsOk && (
                               <p className="text-xs font-bold text-[var(--coral)]">{tf.consentsRequired}</p>
@@ -1786,13 +1862,19 @@ function BookingForm() {
                                     );
                                     if (!booking.paypalOrderId) {
                                       throw new Error(
-                                        "Payment service unavailable. Please try bank transfer.",
+                                        L(
+                                          "tp.book.paypalUnavailable",
+                                          "Payment service unavailable. Please try bank transfer.",
+                                        ),
                                       );
                                     }
                                     return booking.paypalOrderId;
                                   } catch (err) {
                                     setError(
-                                      friendlyError(err, "Something went wrong. Please try again."),
+                                      friendlyError(
+                                        err,
+                                        L("tp.book.error", "Something went wrong. Please try again."),
+                                      ),
                                     );
                                     setSubmitting(false);
                                     throw err;
@@ -1804,10 +1886,12 @@ function BookingForm() {
                                     setSubmitted(true);
                                     scrollPageToTop();
                                   } catch (err) {
+                                    const confirmFailed = L(
+                                      "tp.book.confirmFailed",
+                                      "Payment confirmation failed.",
+                                    );
                                     const message =
-                                      err instanceof Error
-                                        ? err.message
-                                        : "Payment confirmation failed.";
+                                      err instanceof Error ? err.message : confirmFailed;
                                     if (message.startsWith("INSTRUMENT_DECLINED")) {
                                       // PayPal declined this specific funding source — send the buyer
                                       // back into the PayPal flow to pick a different card/balance,
@@ -1816,7 +1900,7 @@ function BookingForm() {
                                       actions.restart();
                                       return;
                                     }
-                                    setError(friendlyError(err, "Payment confirmation failed."));
+                                    setError(friendlyError(err, confirmFailed));
                                   } finally {
                                     setSubmitting(false);
                                   }
@@ -1825,13 +1909,16 @@ function BookingForm() {
                                 onError={() => {
                                   // createOrder already set the specific reason (e.g. PayPal unreachable);
                                   // PayPal then calls onError too — don't overwrite it with the generic text.
-                                  setError((prev) => prev ?? "Payment failed. Please try again.");
+                                  setError(
+                                    (prev) =>
+                                      prev ?? L("tp.book.paymentFailed", "Payment failed. Please try again."),
+                                  );
                                   setSubmitting(false);
                                 }}
                               />
                             ) : (
                               <div className="h-[45px] flex items-center justify-center border border-[var(--ink)]/20 text-xs text-[var(--ink)]/50">
-                                Loading payment options…
+                                {L("tp.book.loadingPayment", "Loading payment options…")}
                               </div>
                             )}
                           </div>
@@ -1840,29 +1927,35 @@ function BookingForm() {
                         {methodAvailable && paymentMethod === "bank" && (
                           <div className="pt-3 p-4 bg-[var(--paper)] border border-[var(--ink)] space-y-2 text-xs md:text-sm font-mono">
                             <div className="font-bold uppercase text-[var(--coral)] border-b border-[var(--ink)]/20 pb-2">
-                              Bank Account Details for Wire Transfer
+                              {L("tp.book.bankDetails", "Bank Account Details for Wire Transfer")}
                             </div>
                             {/* Bank details come only from Admin → Payments → Payment methods —
                                 never a hardcoded fallback account. */}
                             {paymentMethods?.bank_details_configured ? (
                               <>
                                 <div>
-                                  <span className="font-bold">Account Holder:</span>{" "}
+                                  <span className="font-bold">
+                                    {L("tp.book.accountHolder", "Account Holder")}
+                                    {colon}
+                                  </span>{" "}
                                   {paymentMethods.bank_account_holder}
                                 </div>
                                 <div>
-                                  <span className="font-bold">IBAN:</span>{" "}
+                                  <span className="font-bold">IBAN{colon}</span>{" "}
                                   <span className="break-all">{paymentMethods.bank_iban}</span>
                                 </div>
                                 {paymentMethods.bank_swift && (
                                   <div>
-                                    <span className="font-bold">BIC / SWIFT:</span>{" "}
+                                    <span className="font-bold">BIC / SWIFT{colon}</span>{" "}
                                     {paymentMethods.bank_swift}
                                   </div>
                                 )}
                                 {paymentMethods.bank_name && (
                                   <div>
-                                    <span className="font-bold">Bank Name:</span>{" "}
+                                    <span className="font-bold">
+                                      {L("tp.book.bankName", "Bank Name")}
+                                      {colon}
+                                    </span>{" "}
                                     {paymentMethods.bank_name}
                                   </div>
                                 )}
@@ -1874,12 +1967,17 @@ function BookingForm() {
                               </>
                             ) : (
                               <p className="font-bold">
-                                Our team will send you the bank transfer details by email.
+                                {L(
+                                  "tp.book.bankByEmail",
+                                  "Our team will send you the bank transfer details by email.",
+                                )}
                               </p>
                             )}
                             <p className="text-[var(--ink)]/85 text-xs md:text-sm leading-relaxed pt-2 border-t border-gray-200 font-medium">
-                              We'll email wire instructions and a booking reference after you
-                              submit. Your spot is held for 48 hours pending transfer confirmation.
+                              {L(
+                                "tp.book.bankHold",
+                                "We'll email wire instructions and a booking reference after you submit. Your spot is held for 48 hours pending transfer confirmation.",
+                              )}
                             </p>
                           </div>
                         )}
@@ -1907,7 +2005,7 @@ function BookingForm() {
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="ENTER DISCOUNT OR PROMO CODE"
+                    placeholder={L("tp.book.discountPlaceholder", "ENTER DISCOUNT OR PROMO CODE")}
                     value={discountInput}
                     onChange={(e) => setDiscountInput(e.target.value.toUpperCase())}
                     onKeyDown={(e) => {
@@ -1979,7 +2077,11 @@ function BookingForm() {
                     disabled={submitting}
                     className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer"
                   >
-                    {submitting ? "Sending..." : step < 4 ? t.continue : t.confirmBooking}{" "}
+                    {submitting
+                      ? L("tp.book.sending", "Sending...")
+                      : step < 4
+                        ? t.continue
+                        : t.confirmBooking}{" "}
                     {!submitting && <span aria-hidden>→</span>}
                   </button>
                 )}
@@ -2005,7 +2107,7 @@ function BookingForm() {
               params={{ slug: trip.slug }}
               className="text-xs md:text-sm tracking-[0.14em] uppercase hover:underline w-fit font-bold"
             >
-              ← Back to trip
+              {L("tp.book.backToTrip", "← Back to trip")}
             </Link>
 
             <div className="flex items-center justify-between border-b border-[var(--ink)] pb-2.5">
@@ -2025,7 +2127,7 @@ function BookingForm() {
 
             {departure && (
               <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-2.5 py-1">
-                <span className={KICKER}>Departure</span>
+                <span className={KICKER}>{L("tp.book.departure", "Departure")}</span>
                 <span className="text-xs font-bold uppercase">
                   {formatDepartureDate(departure.date)}
                 </span>
@@ -2033,7 +2135,9 @@ function BookingForm() {
             )}
 
             <div className="flex justify-between items-end border-b border-[var(--ink)] pb-2.5">
-              <div className={KICKER}>Travelers x {travelers}</div>
+              <div className={KICKER}>
+                {L("tp.book.travelersX", "Travelers x {n}", { n: travelers })}
+              </div>
               <div className="text-sm md:text-base font-bold uppercase">
                 {fmt(basePriceEUR * travelers)}
               </div>
@@ -2041,7 +2145,7 @@ function BookingForm() {
 
             {selectedAddons.length > 0 && (
               <div className="flex flex-col gap-1.5 border-b border-[var(--ink)] pb-2.5">
-                <div className={KICKER}>Add-ons</div>
+                <div className={KICKER}>{L("tp.book.addons", "Add-ons")}</div>
                 {selectedAddons.map((a, i) => (
                   <div key={i} className="flex justify-between items-start text-xs font-medium">
                     <span>
@@ -2055,7 +2159,9 @@ function BookingForm() {
 
             {discountApplied > 0 && (
               <div className="flex justify-between items-center text-emerald-700 font-bold text-xs border-b border-[var(--ink)]/20 pb-2">
-                <span>Discount ({appliedDiscountCode}):</span>
+                <span>
+                  {L("tp.book.discountLine", "Discount ({code}):", { code: appliedDiscountCode ?? "" })}
+                </span>
                 <span>-{fmt(discountApplied)}</span>
               </div>
             )}

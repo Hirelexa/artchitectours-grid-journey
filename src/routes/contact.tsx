@@ -8,7 +8,7 @@ import img from "@/assets/trip-copenhagen.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
 import newsletterCover from "@/assets/contact-newsletter.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
-import { t } from "@/lib/i18n";
+import { t, tf, cmsLang, siteLanguageName } from "@/lib/i18n";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import {
@@ -23,6 +23,7 @@ import {
 import { friendlyError } from "@/lib/friendlyError";
 import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
 import { CLUB_JOIN_ID } from "@/lib/clubPassport";
+import { isYes, languageValue } from "@/lib/formValues";
 
 const fieldLabelClass =
   "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
@@ -39,18 +40,27 @@ const SOCIAL_ICONS: Record<string, typeof Facebook> = {
   email: Mail,
 };
 
-const DEFAULT_CONTACT_INFO = [
+/** Contact block shown when Admin → Content → Contact → Info is empty (site language). */
+const defaultContactInfo = () => [
   "Email · info@artchitectours.com",
   "Skype · Artchitectourstravel",
-  "Spain · +34 935 196 690",
-  "U.S. · +1 646 741 2375",
-  "U.K. · +44 203 318 2153",
-  "France · +33 184 886 993",
-  "Mexico · +52 554 161 4970",
-  "Brazil · +55 113 958 8474",
-  "Headquarters · Barcelona · ES",
-  "Mon–Fri · 9:30am–6pm CET",
-  "Response within 24/48 hours, Mon–Fri.",
+  t("fm.contact.info.spain", "Spain · +34 935 196 690"),
+  t("fm.contact.info.us", "U.S. · +1 646 741 2375"),
+  t("fm.contact.info.uk", "U.K. · +44 203 318 2153"),
+  t("fm.contact.info.france", "France · +33 184 886 993"),
+  t("fm.contact.info.mexico", "Mexico · +52 554 161 4970"),
+  t("fm.contact.info.brazil", "Brazil · +55 113 958 8474"),
+  t("fm.contact.info.hq", "Headquarters · Barcelona · ES"),
+  t("fm.contact.info.hours", "Mon–Fri · 9:30am–6pm CET"),
+  t("fm.contact.info.response", "Response within 24/48 hours, Mon–Fri."),
+];
+
+/** Visible labels of the fixed option lists; the option values sent to the backend stay English. */
+const languageOptions = () => [
+  { value: "English", label: t("fm.opt.english", "English") },
+  { value: "French", label: t("fm.opt.french", "French") },
+  { value: "Spanish", label: t("fm.opt.spanish", "Spanish") },
+  { value: "Portuguese", label: t("fm.opt.portuguese", "Portuguese") },
 ];
 const DEFAULT_SOCIAL = [
   { label: "Facebook", href: "https://www.facebook.com/artchitectourstravel" },
@@ -127,7 +137,7 @@ function CmsContentBlock({ field }: { field: CmsFormField }) {
   return (
     <details className="text-xs md:text-sm leading-relaxed normal-case tracking-normal border-t border-[var(--ink)]/20 pt-3">
       <summary className="cursor-pointer font-bold uppercase tracking-[0.1em]">
-        {fixMojibake(field.label || "Data protection")}
+        {fixMojibake(field.label || t("fm.f.dataProtection", "Data protection"))}
       </summary>
       <div className="mt-2 space-y-1">
         {lines.map((line, i) => {
@@ -152,13 +162,22 @@ function CmsContentBlock({ field }: { field: CmsFormField }) {
   );
 }
 
+/**
+ * CMS text, or the site-language default when it is empty. A CMS text left at
+ * the English default (the Spanish CMS hero still says "Say hello…") also
+ * shows the translation; on the English site the result is unchanged.
+ */
+function cmsText(value: string | null | undefined, key: string, english: string): string {
+  if (!value || value.replace(/\r\n/g, "\n").trim() === english) return t(key, english);
+  return value;
+}
+
 function PrivacyNotice({ purpose }: { purpose: string }) {
   return (
     <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)] normal-case tracking-normal">
-      Artchitectours uses the details you send only to {purpose}. Newsletter subscription is
-      optional and never preselected. See the{" "}
+      {tf("fm.contact.privacyIntro", { purpose })}{" "}
       <a href={LEGAL_NOTE_URL} className="underline font-bold">
-        legal note and privacy information
+        {t("fm.contact.privacyLink", "legal note and privacy information")}
       </a>
       .
     </p>
@@ -178,11 +197,15 @@ export const Route = createFileRoute("/contact")({
   },
   head: () =>
     buildHead({
-      title: "Contact Artchitectours: Plan Your Architecture Trip",
-      description:
+      title: t("fm.contact.metaTitle", "Contact Artchitectours: Plan Your Architecture Trip"),
+      description: t(
+        "fm.contact.metaDescription",
         "Contact Artchitectours to plan an architecture trip for your group, ask about a departure or subscribe to the newsletter.",
+      ),
       path: "/contact",
-      jsonLd: graphJsonLd([breadcrumbJsonLd([{ name: "Contact", path: "/contact" }])]),
+      jsonLd: graphJsonLd([
+        breadcrumbJsonLd([{ name: t("nav.contact", "Contact"), path: "/contact" }]),
+      ]),
     }),
   component: ContactPage,
 });
@@ -195,11 +218,13 @@ function ContactPage() {
   } = Route.useLoaderData();
   const [contactForm, setContactForm] = useState(initialContactForm);
   const [newsletterForm, setNewsletterForm] = useState(initialNewsletterForm);
-  const [contactFormLang, setContactFormLang] = useState("ENG");
-  const [newsletterFormLang, setNewsletterFormLang] = useState("ENG");
+  // The language selects start on the site language (they used to start on
+  // English on the Spanish/French sites); the loader's form is in that language.
+  const [contactFormLang, setContactFormLang] = useState<string>(cmsLang());
+  const [newsletterFormLang, setNewsletterFormLang] = useState<string>(cmsLang());
 
   useEffect(() => {
-    if (contactFormLang === "ENG") {
+    if (contactFormLang === cmsLang()) {
       setContactForm(initialContactForm);
       return;
     }
@@ -209,7 +234,7 @@ function ContactPage() {
   }, [contactFormLang, initialContactForm]);
 
   useEffect(() => {
-    if (newsletterFormLang === "ENG") {
+    if (newsletterFormLang === cmsLang()) {
       setNewsletterForm(initialNewsletterForm);
       return;
     }
@@ -230,15 +255,21 @@ function ContactPage() {
   }, [navigate, routerHash]);
 
   const heroCms = getCmsSection(cmsPage, "hero");
-  const heroTitleText = heroCms?.title || "Say hello.\nStart planning.";
+  const heroTitleText = cmsText(
+    heroCms?.title,
+    "fm.contact.heroTitle",
+    "Say hello.\nStart planning.",
+  );
   const heroImage = heroCms?.imageUrl || img;
 
   const infoCms = getCmsSection(cmsPage, "info");
-  const formHeading = infoCms?.title || "Tell us about your trip";
-  const formIntro =
-    infoCms?.body ||
-    "Do you want to receive information about one of our services or destinations? Contact us!";
-  const contactInfoLines = infoCms?.subtitle ? infoCms.subtitle.split("\n") : DEFAULT_CONTACT_INFO;
+  const formHeading = cmsText(infoCms?.title, "fm.contact.formHeading", "Tell us about your trip");
+  const formIntro = cmsText(
+    infoCms?.body,
+    "fm.contact.formIntro",
+    "Do you want to receive information about one of our services or destinations? Contact us!",
+  );
+  const contactInfoLines = infoCms?.subtitle ? infoCms.subtitle.split("\n") : defaultContactInfo();
   const contactGroups = groupContactLines(contactInfoLines.map(fixMojibake));
 
   const socialCms = getCmsSection(cmsPage, "social");
@@ -257,7 +288,11 @@ function ContactPage() {
     : DEFAULT_WORLDWIDE_LINKS;
 
   const newsletterCms = getCmsSection(cmsPage, "newsletter");
-  const newsletterHeading = newsletterCms?.title || "Newsletter Subscription";
+  const newsletterHeading = cmsText(
+    newsletterCms?.title,
+    "fm.opt.newsletterSub",
+    "Newsletter Subscription",
+  );
   const newsletterIntro =
     newsletterCms?.subtitle || "Subscribe to our Newsletter to receive our last news and updates";
 
@@ -310,9 +345,8 @@ function ContactPage() {
         groupSize: form.get("groupSize") ? Number(form.get("groupSize")) : undefined,
         inquiryType: String(form.get("inquiryType") ?? ""),
         message,
-        language: String(form.get("language") ?? "English"),
-        subscribeNewsletter:
-          form.get("subscribeNewsletter") === "on" || form.get("subscribeNewsletter") === "true",
+        language: languageValue(form.get("language")),
+        subscribeNewsletter: isYes(form.get("subscribeNewsletter")),
         fields: customFieldsPayload(customFields),
         // Form fields 01/12: the required privacy checkbox is stored (trip.inquiries.privacy_consent).
         privacyConsent: form.get("privacyConsent") === "on" ? true : undefined,
@@ -355,8 +389,8 @@ function ContactPage() {
         groupSize: Number(form.get("groupSize") ?? "1"),
         inquiryType: String(form.get("inquiryType") ?? "Newsletter Subscription"),
         message,
-        subscribeNewsletter: form.get("subscribeNewsletter") === "true",
-        language: String(form.get("language") ?? "English"),
+        subscribeNewsletter: isYes(form.get("subscribeNewsletter")),
+        language: languageValue(form.get("language")),
         fields: customFieldsPayload(customFields),
       });
       setNewsletterSent(true);
@@ -390,7 +424,10 @@ function ContactPage() {
             name={f.name}
             required={f.required}
             disabled={disabled}
-            placeholder="e.g. Tours, Trips, Custom Itineraries"
+            placeholder={t(
+              "fm.contact.interestPlaceholder",
+              "e.g. Tours, Trips, Custom Itineraries",
+            )}
             className={fieldClass}
           />
         </label>
@@ -486,7 +523,7 @@ function ContactPage() {
             className={fieldClass}
           >
             <option value="" disabled>
-              Select an option
+              {t("fm.f.selectOption", "Select an option")}
             </option>
             {opts.map((o) => (
               <option key={o.value} value={o.value}>
@@ -522,7 +559,7 @@ function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] border-b border-[var(--ink)]">
           <div className="p-6 md:p-10 flex flex-col justify-center">
             <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
-              Get in touch
+              {t("fm.contact.eyebrow", "Get in touch")}
             </div>
             <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] text-balance">
               {formHeading}
@@ -600,12 +637,16 @@ function ContactPage() {
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {[
-                    { label: "First name", type: "text", name: "firstName" },
-                    { label: "Last name", type: "text", name: "lastName" },
-                    { label: "Email", type: "email", name: "email" },
-                    { label: "Phone", type: "tel", name: "phone" },
-                    { label: "Destination", type: "text", name: "destination" },
-                    { label: "Group size", type: "number", name: "groupSize" },
+                    { label: t("fm.f.firstName", "First name"), type: "text", name: "firstName" },
+                    { label: t("fm.f.lastName", "Last name"), type: "text", name: "lastName" },
+                    { label: t("fm.f.email", "Email"), type: "email", name: "email" },
+                    { label: t("fm.f.phone", "Phone"), type: "tel", name: "phone" },
+                    {
+                      label: t("fm.f.destination", "Destination"),
+                      type: "text",
+                      name: "destination",
+                    },
+                    { label: t("fm.f.groupSize", "Group size"), type: "number", name: "groupSize" },
                   ].map((f) => (
                     <label key={f.name} className="grid gap-2">
                       <span className={fieldLabelClass}>{f.label}</span>
@@ -615,39 +656,46 @@ function ContactPage() {
                 </div>
 
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Inquiry type</span>
+                  <span className={fieldLabelClass}>{t("fm.f.inquiryType", "Inquiry type")}</span>
                   <select name="inquiryType" defaultValue="" className={fieldClass}>
                     <option value="" disabled>
-                      Select an option
+                      {t("fm.f.selectOption", "Select an option")}
                     </option>
                     {[
-                      "Tours",
-                      "Conferences",
-                      "Trips",
-                      "Events",
-                      "Presentations / Workshops",
-                      "Collaboration",
-                      "Other",
+                      { value: "Tours", label: t("fm.opt.tours", "Tours") },
+                      { value: "Conferences", label: t("fm.opt.conferences", "Conferences") },
+                      { value: "Trips", label: t("fm.opt.trips", "Trips") },
+                      { value: "Events", label: t("fm.opt.events", "Events") },
+                      {
+                        value: "Presentations / Workshops",
+                        label: t("fm.opt.presentationsSlash", "Presentations / Workshops"),
+                      },
+                      { value: "Collaboration", label: t("fm.opt.collaboration", "Collaboration") },
+                      { value: "Other", label: t("fm.opt.other", "Other") },
                     ].map((o) => (
-                      <option key={o} value={o}>
-                        {o}
+                      <option key={o.value} value={o.value}>
+                        {o.label}
                       </option>
                     ))}
                   </select>
                 </label>
 
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Message</span>
+                  <span className={fieldLabelClass}>{t("fm.f.message", "Message")}</span>
                   <textarea rows={5} name="message" className={fieldClass} />
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                   <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Language</span>
-                    <select name="language" defaultValue="English" className={fieldClass}>
-                      {["English", "French", "Spanish", "Portuguese"].map((o) => (
-                        <option key={o} value={o}>
-                          {o}
+                    <span className={fieldLabelClass}>{t("fm.f.language", "Language")}</span>
+                    <select
+                      name="language"
+                      defaultValue={siteLanguageName()}
+                      className={fieldClass}
+                    >
+                      {languageOptions().map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
                         </option>
                       ))}
                     </select>
@@ -658,7 +706,7 @@ function ContactPage() {
                       name="subscribeNewsletter"
                       className="h-5 w-5 accent-[var(--coral)]"
                     />
-                    Subscribe to newsletter
+                    {t("fm.f.subscribeNewsletter", "Subscribe to newsletter")}
                   </label>
                 </div>
               </>
@@ -671,12 +719,12 @@ function ContactPage() {
             )}
             {inquirySent && (
               <div className="text-sm text-[var(--coral-ink)] border border-[var(--coral)] px-3 py-2 uppercase tracking-[0.1em] font-bold">
-                Thanks — we've received your enquiry.
+                {t("fm.contact.sent", "Thanks — we've received your enquiry.")}
               </div>
             )}
 
             {!contactForm?.fields?.some((f) => f.fieldType === "content" && f.options?.length) && (
-              <PrivacyNotice purpose="answer your enquiry" />
+              <PrivacyNotice purpose={t("fm.contact.purposeEnquiry", "answer your enquiry")} />
             )}
             {/* GDPR (client 02/11 #18): explicit, required consent to the privacy policy. */}
             <label className="flex items-start gap-2.5 text-xs md:text-sm font-bold tracking-[0.08em] uppercase leading-snug">
@@ -818,7 +866,7 @@ function ContactPage() {
       >
         <div className="px-6 md:px-10 py-6 border-b border-[var(--ink)]">
           <span className="uppercase text-[10px] tracking-[0.22em] text-[var(--muted-foreground)] mb-1 block">
-            Keep Updated
+            {t("fm.contact.keepUpdated", "Keep Updated")}
           </span>
           <span className="uppercase font-bold text-lg md:text-xl tracking-[0.05em] block">
             • {newsletterHeading}
@@ -831,34 +879,43 @@ function ContactPage() {
             <div className="space-y-6">
               <div>
                 <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral-ink)] block mb-2">
-                  Special Promotion
+                  {t("fm.contact.promoEyebrow", "Special Promotion")}
                 </span>
                 <h2 className="text-2xl md:text-3xl font-bold uppercase leading-tight">
-                  Stay up to date with upcoming architecture trip departures and special promotions!
+                  {t(
+                    "fm.contact.promoHeading",
+                    "Stay up to date with upcoming architecture trip departures and special promotions!",
+                  )}
                 </h2>
               </div>
 
               <div className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/40">
                 <span className="text-[10px] tracking-[0.22em] uppercase text-[var(--coral-ink)] font-bold block mb-1">
-                  Exclusive Reward
+                  {t("fm.contact.rewardEyebrow", "Exclusive Reward")}
                 </span>
                 <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight">
-                  Get a $/€100 discount on your next architectural trip!
+                  {t(
+                    "fm.contact.rewardHeading",
+                    "Get a $/€100 discount on your next architectural trip!",
+                  )}
                 </h3>
               </div>
 
               <div>
                 <h4 className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-3">
-                  How to participate:
+                  {t("fm.contact.howTo", "How to participate:")}
                 </h4>
                 <ul className="grid gap-2.5 text-sm">
                   {[
-                    "Follow us on Instagram and/or Facebook",
-                    "Comment on any of our posts",
-                    "Tag your friends on Instagram and/or Facebook",
-                    "Share our post or story with your friends",
-                    "Subscribe via our registration form",
-                    "Travel with us, enjoy your discount, and don’t forget your smile",
+                    t("fm.contact.step1", "Follow us on Instagram and/or Facebook"),
+                    t("fm.contact.step2", "Comment on any of our posts"),
+                    t("fm.contact.step3", "Tag your friends on Instagram and/or Facebook"),
+                    t("fm.contact.step4", "Share our post or story with your friends"),
+                    t("fm.contact.step5", "Subscribe via our registration form"),
+                    t(
+                      "fm.contact.step6",
+                      "Travel with us, enjoy your discount, and don’t forget your smile",
+                    ),
                   ].map((step, idx) => (
                     <li
                       key={idx}
@@ -874,32 +931,43 @@ function ContactPage() {
 
             <div className="mt-8 pt-6 border-t border-[var(--ink)] text-xs text-[var(--muted-foreground)] space-y-1.5">
               <div className="font-bold uppercase tracking-[0.15em] text-[10px] text-[var(--ink)] mb-2">
-                Terms &amp; Conditions
+                {t("fm.contact.terms", "Terms & Conditions")}
               </div>
               <p>
-                *This promotion cannot be combined with any other offers from Artchitectours or its
-                affiliates.
+                {t(
+                  "fm.contact.termsNoCombine",
+                  "*This promotion cannot be combined with any other offers from Artchitectours or its affiliates.",
+                )}
               </p>
-              <p>**Your subscription must remain valid until the end of your trip.</p>
+              <p>
+                {t(
+                  "fm.contact.termsValid",
+                  "**Your subscription must remain valid until the end of your trip.",
+                )}
+              </p>
             </div>
           </div>
 
           {/* Right Column: Newsletter Registration Form */}
           <div className="p-6 md:p-10 bg-[var(--paper)]">
             <div className="text-[11px] tracking-[0.22em] uppercase mb-2 text-[var(--muted-foreground)]">
-              Registration Form
+              {t("fm.contact.registrationForm", "Registration Form")}
             </div>
             <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight mb-6">
-              Subscribe to our Newsletter
+              {t("newsletter.title", "Subscribe to our Newsletter")}
             </h3>
 
             {newsletterSent ? (
               <div className="text-center p-8 border border-[var(--ink)] bg-[var(--paleblue)]/40">
                 <Mail className="w-10 h-10 mx-auto mb-3" aria-hidden="true" />
-                <h3 className="text-lg font-bold uppercase tracking-[0.1em]">Welcome Aboard</h3>
+                <h3 className="text-lg font-bold uppercase tracking-[0.1em]">
+                  {t("newsletter.successTitle", "Welcome Aboard")}
+                </h3>
                 <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-                  Subscribed successfully! You will receive updates and special departure alerts
-                  shortly.
+                  {t(
+                    "fm.contact.nlSuccess",
+                    "Subscribed successfully! You will receive updates and special departure alerts shortly.",
+                  )}
                 </p>
               </div>
             ) : (
@@ -963,7 +1031,9 @@ function ContactPage() {
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <label className="grid gap-2">
-                        <span className={fieldLabelClass}>First name *</span>
+                        <span className={fieldLabelClass}>
+                          {t("fm.f.firstName", "First name")} *
+                        </span>
                         <input
                           required
                           type="text"
@@ -973,7 +1043,7 @@ function ContactPage() {
                         />
                       </label>
                       <label className="grid gap-2">
-                        <span className={fieldLabelClass}>Last name *</span>
+                        <span className={fieldLabelClass}>{t("fm.f.lastName", "Last name")} *</span>
                         <input
                           required
                           type="text"
@@ -985,7 +1055,7 @@ function ContactPage() {
                     </div>
 
                     <label className="grid gap-2">
-                      <span className={fieldLabelClass}>Email *</span>
+                      <span className={fieldLabelClass}>{t("fm.f.email", "Email")} *</span>
                       <input
                         required
                         type="email"
@@ -996,7 +1066,7 @@ function ContactPage() {
                     </label>
 
                     <label className="grid gap-2">
-                      <span className={fieldLabelClass}>Phone</span>
+                      <span className={fieldLabelClass}>{t("fm.f.phone", "Phone")}</span>
                       <input
                         type="tel"
                         name="phone"
@@ -1006,19 +1076,24 @@ function ContactPage() {
                     </label>
 
                     <label className="grid gap-2">
-                      <span className={fieldLabelClass}>Destination *</span>
+                      <span className={fieldLabelClass}>
+                        {t("fm.f.destination", "Destination")} *
+                      </span>
                       <input
                         required
                         type="text"
                         name="destination"
-                        placeholder="e.g. Barcelona, Copenhagen, Tokyo"
+                        placeholder={t(
+                          "fm.contact.destinationPlaceholder",
+                          "e.g. Barcelona, Copenhagen, Tokyo",
+                        )}
                         className={fieldClass}
                         disabled={newsletterSubmitting}
                       />
                     </label>
 
                     <label className="grid gap-2">
-                      <span className={fieldLabelClass}>Group size *</span>
+                      <span className={fieldLabelClass}>{t("fm.f.groupSize", "Group size")} *</span>
                       <input
                         required
                         type="number"
@@ -1031,7 +1106,9 @@ function ContactPage() {
                     </label>
 
                     <label className="grid gap-2">
-                      <span className={fieldLabelClass}>Inquiry type *</span>
+                      <span className={fieldLabelClass}>
+                        {t("fm.f.inquiryType", "Inquiry type")} *
+                      </span>
                       <select
                         required
                         name="inquiryType"
@@ -1039,17 +1116,27 @@ function ContactPage() {
                         className={fieldClass}
                         disabled={newsletterSubmitting}
                       >
-                        <option value="Newsletter Subscription">Newsletter Subscription</option>
-                        <option value="Tour Package">Tour Package</option>
-                        <option value="Tailor Made Tour">Tailor Made Tour</option>
-                        <option value="Architecture Workshop">Architecture Workshop</option>
-                        <option value="Architecture Talk">Architecture Talk</option>
-                        <option value="Other">Other</option>
+                        <option value="Newsletter Subscription">
+                          {t("fm.opt.newsletterSub", "Newsletter Subscription")}
+                        </option>
+                        <option value="Tour Package">
+                          {t("fm.opt.tourPackage", "Tour Package")}
+                        </option>
+                        <option value="Tailor Made Tour">
+                          {t("fm.opt.tailorMade", "Tailor Made Tour")}
+                        </option>
+                        <option value="Architecture Workshop">
+                          {t("fm.opt.workshop", "Architecture Workshop")}
+                        </option>
+                        <option value="Architecture Talk">
+                          {t("fm.opt.talk", "Architecture Talk")}
+                        </option>
+                        <option value="Other">{t("fm.opt.other", "Other")}</option>
                       </select>
                     </label>
 
                     <label className="grid gap-2">
-                      <span className={fieldLabelClass}>Message</span>
+                      <span className={fieldLabelClass}>{t("fm.f.message", "Message")}</span>
                       <textarea
                         rows={4}
                         name="message"
@@ -1060,7 +1147,9 @@ function ContactPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                       <label className="grid gap-2">
-                        <span className={fieldLabelClass}>Subscribe to newsletter *</span>
+                        <span className={fieldLabelClass}>
+                          {t("fm.f.subscribeNewsletter", "Subscribe to newsletter")} *
+                        </span>
                         <select
                           required
                           name="subscribeNewsletter"
@@ -1068,36 +1157,47 @@ function ContactPage() {
                           className={fieldClass}
                           disabled={newsletterSubmitting}
                         >
-                          <option value="true">Yes, subscribe me</option>
-                          <option value="false">No</option>
+                          <option value="true">
+                            {t("fm.opt.yesSubscribe", "Yes, subscribe me")}
+                          </option>
+                          <option value="false">{t("fm.opt.no", "No")}</option>
                         </select>
                       </label>
                       <label className="grid gap-2">
-                        <span className={fieldLabelClass}>Preferred language *</span>
+                        <span className={fieldLabelClass}>
+                          {t("fm.f.preferredLanguage", "Preferred language")} *
+                        </span>
                         <select
                           required
                           name="language"
-                          defaultValue="English"
+                          defaultValue={siteLanguageName()}
                           className={fieldClass}
                           disabled={newsletterSubmitting}
                         >
-                          <option value="English">English</option>
-                          <option value="Spanish">Spanish</option>
-                          <option value="French">French</option>
-                          <option value="Portuguese">Portuguese</option>
+                          <option value="English">{t("fm.opt.english", "English")}</option>
+                          <option value="Spanish">{t("fm.opt.spanish", "Spanish")}</option>
+                          <option value="French">{t("fm.opt.french", "French")}</option>
+                          <option value="Portuguese">{t("fm.opt.portuguese", "Portuguese")}</option>
                         </select>
                       </label>
                     </div>
                   </>
                 )}
 
-                <PrivacyNotice purpose="send you the newsletter you request; you can unsubscribe at any time" />
+                <PrivacyNotice
+                  purpose={t(
+                    "fm.contact.purposeNewsletter",
+                    "send you the newsletter you request; you can unsubscribe at any time",
+                  )}
+                />
                 <button
                   type="submit"
                   disabled={newsletterSubmitting}
                   className="mt-4 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-[var(--ink)] bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
                 >
-                  {newsletterSubmitting ? "Sending..." : "Subscribe"}
+                  {newsletterSubmitting
+                    ? t("fm.f.sendingDots", "Sending...")
+                    : t("newsletter.submit", "Subscribe")}
                 </button>
               </form>
             )}

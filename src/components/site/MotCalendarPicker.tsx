@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon } from "lucide-react";
 import { formatDateDMY, parseISODate, todayISO } from "@/lib/dates";
+import { getSiteLang, t } from "@/lib/i18n";
+import { monthLong } from "@/lib/localize";
 
 export interface MotCalendarPickerProps {
   availableDates: string[]; // ISO Date strings e.g. ["2027-04-05", "2027-04-07", ...]
@@ -9,13 +11,13 @@ export interface MotCalendarPickerProps {
   startingPrice?: number;
 }
 
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-];
-
 // Weeks start on Monday (European calendars, client feedback 25/11 #2.4).
-const WEEKDAY_NAMES = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+// Fixed lists (not Intl) so the server and the browser print the same text.
+const WEEKDAY_NAMES_BY_LANG = {
+  en: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
+  es: ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"],
+  fr: ["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"],
+} as const;
 
 export function MotCalendarPicker({
   availableDates,
@@ -106,10 +108,10 @@ export function MotCalendarPicker({
           <CalendarIcon className="w-5 h-5 text-[var(--coral)] stroke-[3]" />
           <div>
             <h3 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--ink)]">
-              {MONTH_NAMES[currentMonth]} {currentYear}
+              {monthLong(currentMonth)} {currentYear}
             </h3>
             <p className="text-[11px] font-bold uppercase text-[var(--ink)]/60">
-              Select an available start date
+              {t("hm.cp.selectDate", "Select an available start date")}
             </p>
           </div>
         </div>
@@ -118,7 +120,7 @@ export function MotCalendarPicker({
           <button
             type="button"
             onClick={handlePrevMonth}
-            aria-label="Previous month"
+            aria-label={t("hm.cp.prevMonth", "Previous month")}
             className="w-8 h-8 border border-[var(--ink)] bg-[var(--paper)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white transition flex items-center justify-center cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 stroke-[3]" />
@@ -126,7 +128,7 @@ export function MotCalendarPicker({
           <button
             type="button"
             onClick={handleNextMonth}
-            aria-label="Next month"
+            aria-label={t("hm.cp.nextMonth", "Next month")}
             className="w-8 h-8 border border-[var(--ink)] bg-[var(--paper)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white transition flex items-center justify-center cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 stroke-[3]" />
@@ -136,7 +138,7 @@ export function MotCalendarPicker({
 
       {/* Weekday Headers */}
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-xs font-extrabold uppercase text-[var(--ink)]">
-        {WEEKDAY_NAMES.map((w) => (
+        {WEEKDAY_NAMES_BY_LANG[getSiteLang()].map((w) => (
           <div key={w} className="py-1 truncate">
             {w}
           </div>
@@ -196,9 +198,14 @@ export function MotCalendarPicker({
         <div className="bg-[var(--paleblue)] border border-[var(--ink)] p-2.5 sm:p-3 shadow-[2px_2px_0_0_var(--ink)] flex items-center justify-between text-[11px] sm:text-xs font-extrabold uppercase flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-[var(--coral)] stroke-[3] shrink-0" />
-            <span>Selected Start Date: <strong>{formatDateDMY(selectedDate)}</strong></span>
+            <span>
+              {t("hm.cp.selectedDate", "Selected Start Date:")}{" "}
+              <strong>{formatDateDMY(selectedDate)}</strong>
+            </span>
           </div>
-          <span className="text-[10px] tracking-widest text-[var(--coral)]">PRIVATE DEPARTURE</span>
+          <span className="text-[10px] tracking-widest text-[var(--coral)]">
+            {t("hm.cp.privateDeparture", "PRIVATE DEPARTURE")}
+          </span>
         </div>
       )}
     </div>

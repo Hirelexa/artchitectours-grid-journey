@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { responsiveImg, SIZES } from "@/lib/images";
-import { t, tf } from "@/lib/i18n";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { localizeCountry } from "@/lib/localize";
 import { formatDateDMY } from "@/lib/dates";
 import { isPastTrip } from "@/lib/tripTypes";
 import { frameStyle, type ImageFrame } from "@/lib/frame";
@@ -253,6 +254,37 @@ export function clubPriceLabel(price: string): string {
   return tf("price.club", { price });
 }
 
+/** Dates text for display: the English "Dates on request" placeholder in the
+ *  site language; any other text unchanged (06/12 translation pass). */
+export function displayDates(dates: string): string {
+  return dates.trim() === "Dates on request" ? t("label.datesOnRequest", dates) : dates;
+}
+
+/**
+ * An itinerary day label imported in English ("Day 3") in the site language
+ * ("Día 3" / "Jour 3"); any other label, and every label on the English site,
+ * is shown as typed (06/12 translation pass).
+ */
+export function localizeDayLabel(label: string): string {
+  if (getSiteLang() === "en") return label;
+  const m = label.match(/^\s*day\s+(\d+)\s*$/i);
+  return m ? tf("trip.day", { n: m[1] }) : label;
+}
+
+// Transport mode (stored as FLIGHTS / TRAIN / CAR) → [label key, English label].
+const TRANSPORT_LABEL: Record<string, [string, string]> = {
+  FLIGHTS: ["tp.transport.flights", "Flights"],
+  FLIGHT: ["tp.transport.flight", "Flight"],
+  TRAIN: ["tp.transport.train", "Train"],
+  CAR: ["tp.transport.car", "Car"],
+};
+
+/** Display label of a transport mode, or undefined for a mode typed freely. */
+export function transportModeLabel(mode: string): string | undefined {
+  const entry = TRANSPORT_LABEL[String(mode).toUpperCase()];
+  return entry ? t(entry[0], entry[1]) : undefined;
+}
+
 export function isFullTrip(trip: Pick<Trip, "status">): boolean {
   const s = (trip.status || "").trim().toLowerCase();
   return s === "full" || s === "sold out";
@@ -291,7 +323,7 @@ function DatePickerButton({ trip }: { trip: Trip }) {
     <div ref={wrapRef} className="relative">
       <button
         type="button"
-        aria-label="Pick a departure date"
+        aria-label={t("tp.card.pickDate", "Pick a departure date")}
         aria-expanded={open}
         onClick={(e) => {
           e.preventDefault();
@@ -309,7 +341,7 @@ function DatePickerButton({ trip }: { trip: Trip }) {
           className="absolute right-0 top-full mt-2 z-20 w-60 bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] normal-case tracking-normal"
         >
           <div className="px-3.5 py-2.5 border-b border-[var(--ink)] text-xs tracking-[0.14em] uppercase font-bold">
-            Select a date
+            {t("tp.card.selectDate", "Select a date")}
           </div>
           <div className="max-h-52 overflow-y-auto">
             {departures.map((d) => (
@@ -322,7 +354,9 @@ function DatePickerButton({ trip }: { trip: Trip }) {
               >
                 <span className="font-bold">{formatShortDate(d.date)}</span>
                 <span className="text-xs uppercase tracking-[0.1em] text-[var(--ink)]/75 font-medium">
-                  {d.availableSlots} left
+                  {tf(d.availableSlots === 1 ? "tp.card.leftOne" : "tp.card.left", {
+                    n: d.availableSlots,
+                  })}
                 </span>
               </Link>
             ))}
@@ -380,7 +414,7 @@ export function TripCard({ trip }: { trip: Trip }) {
       className="group relative flex flex-col h-full border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-[var(--ink)]"
     >
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
-        <span>{trip.country}</span>
+        <span>{localizeCountry(trip.country)}</span>
         <div className="relative z-10 flex items-center gap-2">
           <span
             className={`px-3 py-1 text-xs md:text-[13px] font-extrabold uppercase tracking-wider rounded-sm ${
@@ -437,14 +471,16 @@ export function TripCard({ trip }: { trip: Trip }) {
           </Link>
         </h3>
         <span className="text-xs md:text-sm tracking-[0.12em] uppercase text-[var(--ink)]/80 font-semibold">
-          {[kind === "catalogue" ? "" : trip.dates, trip.duration].filter(Boolean).join(" · ")}
+          {[kind === "catalogue" ? "" : trip.dates && displayDates(trip.dates), trip.duration]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </div>
       <div
         aria-hidden
         className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase mt-auto font-bold"
       >
-        <span>View trip</span>
+        <span>{t("tp.card.viewTrip", "View trip")}</span>
         <span>→</span>
       </div>
     </article>

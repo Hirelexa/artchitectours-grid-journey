@@ -9,6 +9,7 @@ import { clubPriceLabel, priceExtras, type Trip } from "@/components/site/TripCa
 import { frameStyle } from "@/lib/frame";
 import { formatDateRangeDMY } from "@/lib/dates";
 import { t } from "@/lib/i18n";
+import { localizeCountry } from "@/lib/localize";
 
 export const Route = createFileRoute("/trips/next-departures")({
   // Client feedback 02/12 §1.4: only trips with a departure after today
@@ -19,17 +20,19 @@ export const Route = createFileRoute("/trips/next-departures")({
   loader: () => fetchTrips({ upcoming: true }),
   head: ({ loaderData }) =>
     buildHead({
-      title: "Next Departures: Scheduled Architecture Trips",
-      description:
+      title: t("pg.nextDep.metaTitle", "Next Departures: Scheduled Architecture Trips"),
+      description: t(
+        "pg.nextDep.metaDescription",
         "Upcoming scheduled architecture trips with confirmed departure dates, guided by architects. Choose a departure and reserve your place.",
+      ),
       path: "/trips/next-departures",
       jsonLd: graphJsonLd([
         breadcrumbJsonLd([
-          { name: "Trips", path: "/trips" },
-          { name: "Next departures", path: "/trips/next-departures" },
+          { name: t("nav.trips", "Trips"), path: "/trips" },
+          { name: t("pg.nextDep.heading", "Next departures"), path: "/trips/next-departures" },
         ]),
         itemListJsonLd(
-          "Next departures",
+          t("pg.nextDep.heading", "Next departures"),
           (loaderData ?? []).map((t) => ({ name: t.destination, path: `/trips/${t.slug}` })),
         ),
       ]),
@@ -37,14 +40,17 @@ export const Route = createFileRoute("/trips/next-departures")({
   component: NextDepartures,
 });
 
-const M = "NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES";
+const M = t(
+  "pg.nextDep.marquee",
+  "NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES",
+);
 
 function formatTripHeader(trip: { destination?: string; country?: string }) {
   const dest = trip.destination || "";
   const country = trip.country || "";
   if (dest.includes("·")) return dest;
   if (country && country !== "Worldwide" && !dest.toLowerCase().includes(country.toLowerCase())) {
-    return `${country} · ${dest}`;
+    return `${localizeCountry(country)} · ${dest}`;
   }
   return dest;
 }
@@ -84,7 +90,7 @@ function PriceBadge({ trip }: { trip: Trip }) {
         <div className="mt-1 bg-white text-[var(--coral)] text-[10px] sm:text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/40 shadow-sm flex items-center justify-center gap-1">
           <Tag className="w-3 h-3 text-[var(--coral)] shrink-0" />
           <span>
-            {trip.discountCode ? `CODE: ${trip.discountCode}` : ""}
+            {trip.discountCode ? `${t("pg.nextDep.code", "CODE:")} ${trip.discountCode}` : ""}
             {trip.discountCode && trip.discountInfo ? " · " : ""}
             {trip.discountInfo ? trip.discountInfo : ""}
           </span>
@@ -100,15 +106,22 @@ function NextDepartures() {
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>
       <section className="px-6 md:px-10 pt-8 md:pt-10">
-        <Breadcrumbs items={[{ name: "Trips", path: "/trips" }, { name: "Next departures" }]} />
+        <Breadcrumbs
+          items={[
+            { name: t("nav.trips", "Trips"), path: "/trips" },
+            { name: t("pg.nextDep.heading", "Next departures") },
+          ]}
+        />
         <h1 className="mt-3 text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
-          Next departures
+          {t("pg.nextDep.heading", "Next departures")}
         </h1>
         <p className="mt-3 text-sm md:text-base leading-relaxed max-w-2xl font-medium">
-          Scheduled architecture trips with confirmed departure dates, guided by architects. For
-          other dates or a private group,{" "}
+          {t(
+            "pg.nextDep.intro",
+            "Scheduled architecture trips with confirmed departure dates, guided by architects. For other dates or a private group,",
+          )}{" "}
           <Link to="/contact" hash="form" className="underline font-bold">
-            contact us
+            {t("pg.nextDep.contactUs", "contact us")}
           </Link>
           .
         </p>

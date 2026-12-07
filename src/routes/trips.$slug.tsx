@@ -6,8 +6,16 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { fetchTrip, fetchTripPreview, fetchTrips, isCatalogTrip } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
 import { PdfLeadButton, PdfLeadDialog } from "@/components/site/PdfLeadDialog";
-import { getTripStatusLabel, isCatalogueTrip, showsPrice, tripKind, type Trip } from "@/components/site/TripCard";
-import { t } from "@/lib/i18n";
+import {
+  displayDates,
+  getTripStatusLabel,
+  isCatalogueTrip,
+  showsPrice,
+  tripKind,
+  type Trip,
+} from "@/components/site/TripCard";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { localizeCountry } from "@/lib/localize";
 import {
   htmlTextLength,
   linkProgrammeDownload,
@@ -48,16 +56,21 @@ function tripName(trip: Trip): string {
   return cleanRawMarkup(trip.destination).replace(/\s+/g, " ").trim();
 }
 
+const TRIP_WORDS = /\b(trip|tour|journey|workshop|biennale|activities|salone)\b/i;
+// Spanish / French trip names ("Viaje arquitectónico…", "Voyage…") state it too.
+const TRIP_WORDS_LOCAL =
+  /\b(trip|tour|journey|workshop|biennale|activities|salone|viajes?|bienal|taller|voyages?|circuit|atelier)\b/i;
+
 /** Title that states the intent once ("… Architecture Trip") without repeating it. */
 function tripTitle(trip: Trip): string {
   const name = tripName(trip);
-  return /\b(trip|tour|journey|workshop|biennale|activities|salone)\b/i.test(name)
+  return (getSiteLang() === "en" ? TRIP_WORDS : TRIP_WORDS_LOCAL).test(name)
     ? name
-    : `${name} – Architecture Trip`;
+    : `${name} – ${t("tp.seo.titleSuffix", "Architecture Trip")}`;
 }
 
 function hasRealDates(trip: Trip): boolean {
-  return Boolean(trip.dates && !/on request/i.test(trip.dates));
+  return Boolean(trip.dates && !/on request|petici[oó]n|sur demande/i.test(trip.dates));
 }
 
 // Catalogue trips never expose a date or a price (platform tests 25/11 #1.3),
@@ -83,7 +96,7 @@ function stripDatesAndPrices(text: string): string {
 function tripDescription(trip: Trip): string | undefined {
   const catalogue = isCatalogueTrip(trip);
   const facts = [
-    "Architecture trip guided by architects",
+    t("tp.seo.lead", "Architecture trip guided by architects"),
     !catalogue && hasRealDates(trip) ? cleanRawMarkup(trip.dates) : null,
     trip.duration ? cleanRawMarkup(trip.duration) : null,
   ]
@@ -96,7 +109,9 @@ function tripDescription(trip: Trip): string | undefined {
   if (catalogue) {
     intro = stripDatesAndPrices(intro);
     if (intro.length < 40) {
-      intro = `Tailor-made architecture trip to ${cleanRawMarkup(trip.country || trip.destination)}, offered on request: tell us your dates and group and we prepare the programme.`;
+      intro = tf("tp.seo.catalogueIntro", {
+        place: localizeCountry(cleanRawMarkup(trip.country || trip.destination)),
+      });
     }
   }
   return clampText(intro ? `${facts}. ${intro}` : `${facts}.`);
@@ -105,13 +120,16 @@ function tripDescription(trip: Trip): string | undefined {
 function regionOf(trip: Trip): Crumb | null {
   const name = normalizeContinent(trip.continent);
   if (!trip.continent || name === "Other") return null;
-  return { name, path: `/destinations/${slugify(name)}` };
+  // The region key is English (also on ES/FR payloads, see normalizeContinent);
+  // the label is shown in the site language, the path keeps the English slug.
+  const slug = slugify(name);
+  return { name: t(`pg.region.${slug}`, name), path: `/destinations/${slug}` };
 }
 
 function crumbsFor(trip: Trip): Crumb[] {
   const region = regionOf(trip);
   return [
-    { name: "Trips", path: "/trips" },
+    { name: t("nav.trips", "Trips"), path: "/trips" },
     ...(region ? [region] : []),
     { name: tripName(trip), path: `/trips/${trip.slug}` },
   ];
@@ -138,10 +156,10 @@ export const Route = createFileRoute("/trips/$slug")({
     };
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return privateHead("Trip not found");
+    if (!loaderData) return privateHead(t("tp.notFound", "Trip not found"));
     const { trip } = loaderData;
     // Admin preview of an unpublished trip: noindex, no canonical/JSON-LD.
-    if (trip.isPreview) return privateHead(`Preview – ${tripTitle(trip)}`);
+    if (trip.isPreview) return privateHead(`${t("tp.preview", "Preview")} – ${tripTitle(trip)}`);
     const path = `/trips/${trip.slug}`;
     const description = tripDescription(trip);
     return buildHead({
@@ -169,15 +187,17 @@ export const Route = createFileRoute("/trips/$slug")({
   notFoundComponent: () => (
     <PageFrame>
       <div className="p-10">
-        <h1 className="text-2xl md:text-4xl font-bold uppercase">Trip not found</h1>
+        <h1 className="text-2xl md:text-4xl font-bold uppercase">
+          {t("tp.notFound", "Trip not found")}
+        </h1>
         <p className="mt-4 text-sm md:text-base">
-          This trip is no longer published.{" "}
+          {t("tp.notFound.text", "This trip is no longer published.")}{" "}
           <Link to="/trips" className="underline font-bold">
-            Browse all architecture trips
+            {t("tp.notFound.browse", "Browse all architecture trips")}
           </Link>{" "}
-          or see the{" "}
+          {t("tp.notFound.orSee", "or see the")}{" "}
           <Link to="/trips/next-departures" className="underline font-bold">
-            next departures
+            {t("tp.notFound.next", "next departures")}
           </Link>
           .
         </p>
@@ -187,11 +207,13 @@ export const Route = createFileRoute("/trips/$slug")({
   errorComponent: () => (
     <PageFrame>
       <div className="p-10">
-        <h1 className="text-2xl font-bold uppercase">This trip could not be loaded</h1>
+        <h1 className="text-2xl font-bold uppercase">
+          {t("tp.loadError.title", "This trip could not be loaded")}
+        </h1>
         <p className="mt-4 text-sm md:text-base">
-          Please try again in a moment, or{" "}
+          {t("tp.loadError.text", "Please try again in a moment, or")}{" "}
           <Link to="/trips" className="underline font-bold">
-            browse all trips
+            {t("tp.loadError.browse", "browse all trips")}
           </Link>
           .
         </p>
@@ -219,16 +241,16 @@ function TripDetail() {
 
   const slotsOrParticipants =
     totalSlots > 0
-      ? `${totalSlots} ${totalSlots === 1 ? "SPOT" : "SPOTS"} AVAILABLE`
+      ? tf(totalSlots === 1 ? "tp.marquee.spot" : "tp.marquee.spots", { n: totalSlots })
       : trip.participants
-        ? `${trip.participants.toUpperCase()} PARTICIPANTS`
-        : "LIMITED GROUP";
+        ? tf("tp.marquee.participants", { n: trip.participants.toUpperCase() })
+        : t("tp.marquee.limitedGroup", "LIMITED GROUP");
 
   const marqueeLine = [
     trip.destination.toUpperCase(),
-    trip.dates ? trip.dates.toUpperCase() : null,
+    trip.dates ? displayDates(trip.dates).toUpperCase() : null,
     slotsOrParticipants,
-    (trip.highlightsTag ?? "ARCHITECT-LED HIGHLIGHTS").toUpperCase(),
+    (trip.highlightsTag ?? t("tp.marquee.highlights", "ARCHITECT-LED HIGHLIGHTS")).toUpperCase(),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -239,17 +261,31 @@ function TripDetail() {
   const [programmeOpen, setProgrammeOpen] = useState(false);
 
   const facts = [
-    { label: "Destination", value: cleanRawMarkup(trip.country) },
+    {
+      label: t("tp.fact.destination", "Destination"),
+      value: localizeCountry(cleanRawMarkup(trip.country)),
+    },
     // Catalogue trips never show dates (client 02/11 #6).
-    { label: "Dates", value: kind === "catalogue" ? "" : cleanRawMarkup(trip.dates) },
-    trip.duration ? { label: "Duration", value: cleanRawMarkup(trip.duration) } : null,
-    trip.participants ? { label: "Group", value: cleanRawMarkup(trip.participants) } : null,
+    {
+      label: t("tp.fact.dates", "Dates"),
+      value: kind === "catalogue" ? "" : displayDates(cleanRawMarkup(trip.dates)),
+    },
+    trip.duration
+      ? { label: t("tp.fact.duration", "Duration"), value: cleanRawMarkup(trip.duration) }
+      : null,
+    trip.participants
+      ? { label: t("tp.fact.group", "Group"), value: cleanRawMarkup(trip.participants) }
+      : null,
     // Catalogue trips: no price line at all (client decision 25/11, #1.3).
     isCatalogueTrip(trip)
       ? null
-      : { label: "Price", value: showsPrice(trip) ? cleanRawMarkup(trip.price) : "On request" },
-    { label: "Status", value: getTripStatusLabel(trip) },
+      : {
+          label: t("tp.fact.price", "Price"),
+          value: showsPrice(trip) ? cleanRawMarkup(trip.price) : t("tp.onRequest", "On request"),
+        },
+    { label: t("tp.fact.status", "Status"), value: getTripStatusLabel(trip) },
   ].filter((f): f is { label: string; value: string } => Boolean(f && f.value));
+  const colon = t("tp.colon", ":");
 
   // "About this trip" (Admin → trip wizard → Trip page → About this trip),
   // shown with its formatting right under the title. "Click to download the
@@ -284,7 +320,10 @@ function TripDetail() {
           role="status"
           className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em] text-center"
         >
-          Preview — this trip is not published. Only people with this private link can see it.
+          {t(
+            "tp.previewBanner",
+            "Preview — this trip is not published. Only people with this private link can see it.",
+          )}
         </div>
       )}
       {/* Red scrolling marquee strip (decorative; the same facts are in the header below) */}
@@ -311,7 +350,10 @@ function TripDetail() {
         <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs md:text-sm uppercase tracking-[0.12em]">
           {facts.map((f) => (
             <div key={f.label} className="flex gap-2">
-              <dt className="font-medium">{f.label}:</dt>
+              <dt className="font-medium">
+                {f.label}
+                {colon}
+              </dt>
               <dd className="font-extrabold">{f.value}</dd>
             </div>
           ))}
@@ -405,7 +447,7 @@ function TripDetail() {
               to={region.path as never}
               className="inline-flex min-h-6 items-center underline underline-offset-4"
             >
-              More trips: {region.name}
+              {`${t("tp.moreTrips", "More trips:")} ${region.name}`}
             </Link>
           )}
           <Link
@@ -413,7 +455,7 @@ function TripDetail() {
             hash="form"
             className="inline-flex min-h-6 items-center underline underline-offset-4"
           >
-            Ask about this trip
+            {t("tp.askAbout", "Ask about this trip")}
           </Link>
         </p>
       </section>
@@ -421,7 +463,9 @@ function TripDetail() {
       {/* More departures section */}
       <section className="border-t border-[var(--ink)]">
         <div className="px-6 md:px-10 py-8 border-b border-[var(--ink)]">
-          <h2 className="text-2xl md:text-4xl font-bold uppercase font-mono">More departures</h2>
+          <h2 className="text-2xl md:text-4xl font-bold uppercase font-mono">
+            {t("tp.moreDepartures", "More departures")}
+          </h2>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
           {otherTrips.map((t) => (

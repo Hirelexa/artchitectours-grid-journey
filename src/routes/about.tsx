@@ -25,6 +25,8 @@ import { CTAButton } from "@/components/site/CTAButton";
 import { ReviewsSection } from "@/components/site/ReviewsSection";
 import { AlertTriangle, FileText, Landmark, Plane } from "lucide-react";
 import { t, getSiteLang } from "@/lib/i18n";
+import { localizeCountry } from "@/lib/localize";
+import { localizeTermText } from "@/lib/bookingTerms";
 import { fetchSiteStats, fetchCmsPage, getCmsSection, getCmsSectionItems } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
@@ -34,21 +36,43 @@ export const Route = createFileRoute("/about")({
   },
   head: () =>
     buildHead({
-      title: "About Artchitectours: Architecture Travel Curated by Architects",
-      description:
+      title: t(
+        "pg.about.metaTitle",
+        "About Artchitectours: Architecture Travel Curated by Architects",
+      ),
+      description: t(
+        "pg.about.metaDescription",
         "Artchitectours designs architecture trips, tours and events with a network of local architects, from its headquarters in Barcelona. Mission, network, reviews and CSR.",
+      ),
       path: "/about",
-      jsonLd: graphJsonLd([breadcrumbJsonLd([{ name: "About", path: "/about" }])]),
+      jsonLd: graphJsonLd([
+        breadcrumbJsonLd([{ name: t("pg.about.crumb", "About"), path: "/about" }]),
+      ]),
     }),
   component: AboutPage,
 });
 
 const DEFAULT_MISSION_PARAGRAPHS = [
-  "Artchitectours is a travel, tours and events agency specialised in architecture and urban planning. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.",
-  "Our team, formed by local collaborator architects around the world, works to spread architecture, urbanism and design through their passion and knowledge. Our headquarters are in Barcelona, where our architects' team designs and prepares your tailor-made journey or event.",
-  "We work with architecture firms, colleges and universities, and tourism and event agencies worldwide — building thematic trips around architecture, art and design.",
-  "Every itinerary is designed and vetted by a practicing architect, not a generic tour operator — from the first site visit to the final published program, the goal is always the same: get closer to the buildings, the people who made them, and the cities that grew around them.",
-  "Today that means a standing network of local collaborators on the ground across Europe, the Americas and beyond, so every trip we run — however far from Barcelona — still opens the doors a purely commercial tour never could.",
+  t(
+    "pg.about.mission1",
+    "Artchitectours is a travel, tours and events agency specialised in architecture and urban planning. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.",
+  ),
+  t(
+    "pg.about.mission2",
+    "Our team, formed by local collaborator architects around the world, works to spread architecture, urbanism and design through their passion and knowledge. Our headquarters are in Barcelona, where our architects' team designs and prepares your tailor-made journey or event.",
+  ),
+  t(
+    "pg.about.mission3",
+    "We work with architecture firms, colleges and universities, and tourism and event agencies worldwide — building thematic trips around architecture, art and design.",
+  ),
+  t(
+    "pg.about.mission4",
+    "Every itinerary is designed and vetted by a practicing architect, not a generic tour operator — from the first site visit to the final published program, the goal is always the same: get closer to the buildings, the people who made them, and the cities that grew around them.",
+  ),
+  t(
+    "pg.about.mission5",
+    "Today that means a standing network of local collaborators on the ground across Europe, the Americas and beyond, so every trip we run — however far from Barcelona — still opens the doors a purely commercial tour never could.",
+  ),
 ];
 const DEFAULT_LOGO_MARQUEE = [
   "COAC · Catalonia",
@@ -72,24 +96,39 @@ const DEFAULT_NETWORK_LINKS = [
 
 const DEFAULT_CSR_PRINCIPLES = [
   {
-    t: "Sustainable travel",
-    body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint.",
+    t: t("pg.about.principle1.title", "Sustainable travel"),
+    body: t(
+      "pg.about.principle1.body",
+      "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint.",
+    ),
   },
   {
-    t: "Community connection",
-    body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit.",
+    t: t("pg.about.principle2.title", "Community connection"),
+    body: t(
+      "pg.about.principle2.body",
+      "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit.",
+    ),
   },
   {
-    t: "Education & awareness",
-    body: "We raise awareness about architectural conservation and sustainable design through our travel programs.",
+    t: t("pg.about.principle3.title", "Education & awareness"),
+    body: t(
+      "pg.about.principle3.body",
+      "We raise awareness about architectural conservation and sustainable design through our travel programs.",
+    ),
   },
   {
-    t: "Local partnerships",
-    body: "A portion of our profits is allocated to local organizations focused on conservation, education and community development.",
+    t: t("pg.about.principle4.title", "Local partnerships"),
+    body: t(
+      "pg.about.principle4.body",
+      "A portion of our profits is allocated to local organizations focused on conservation, education and community development.",
+    ),
   },
   {
-    t: "Employee development",
-    body: "We invest in training our own team, so socially responsible practice runs through every trip we design.",
+    t: t("pg.about.principle5.title", "Employee development"),
+    body: t(
+      "pg.about.principle5.body",
+      "We invest in training our own team, so socially responsible practice runs through every trip we design.",
+    ),
   },
 ];
 
@@ -104,17 +143,20 @@ function AboutPage() {
   const heroImage = heroCms?.imageUrl || img;
 
   const missionCms = getCmsSection(cmsPage, "mission");
-  const missionHeading = missionCms?.title || "Your travel & event partner around the world";
+  const missionHeading =
+    missionCms?.title ||
+    t("pg.about.missionHeading", "Your travel & event partner around the world");
   const missionParagraphs = missionCms?.body
     ? missionCms.body.split("\n\n")
     : DEFAULT_MISSION_PARAGRAPHS;
 
   const logoMarqueeCms = getCmsSection(cmsPage, "logo_marquee");
   const logoMarqueeCaption =
-    logoMarqueeCms?.subtitle || "Trusted by architecture schools, firms and institutions worldwide";
+    logoMarqueeCms?.subtitle ||
+    t("pg.about.logoCaption", "Trusted by architecture schools, firms and institutions worldwide");
   const logoMarqueeItems = logoMarqueeCms?.title
     ? logoMarqueeCms.title.split(" · ")
-    : DEFAULT_LOGO_MARQUEE;
+    : DEFAULT_LOGO_MARQUEE.map((name) => localizeCountry(name));
 
   const networkCms = getCmsSection(cmsPage, "network");
   const networkHeading = networkCms?.title || "Local architects, everywhere you land";
@@ -136,19 +178,29 @@ function AboutPage() {
     : DEFAULT_NETWORK_LINKS;
 
   const csrIntroCms = getCmsSection(cmsPage, "csr_intro");
-  const csrHeading = csrIntroCms?.title || "Corporate Social Responsibility";
+  const csrHeading =
+    csrIntroCms?.title || t("pg.about.csrHeading", "Corporate Social Responsibility");
   const csrIntro =
     csrIntroCms?.body ||
-    "At Artchitectours, we recognize the profound impact of travel and architecture on local communities and the environment. Our commitment to CSR reflects our dedication to ethical and sustainable practices.";
+    t(
+      "pg.about.csrIntro",
+      "At Artchitectours, we recognize the profound impact of travel and architecture on local communities and the environment. Our commitment to CSR reflects our dedication to ethical and sustainable practices.",
+    );
 
   const csrUnicefCms = getCmsSection(cmsPage, "csr_unicef");
   const csrUnicefHeading = csrUnicefCms?.title || "UNICEF · Pymes Amigas";
-  const csrUnicefTag = csrUnicefCms?.subtitle || "Partner since 2021";
+  const csrUnicefTag = csrUnicefCms?.subtitle || t("pg.about.unicefTag", "Partner since 2021");
   const csrUnicefParagraphs = csrUnicefCms?.body
     ? csrUnicefCms.body.split("\n\n")
     : [
-        "Since 2021, Artchitectours has been part of UNICEF's Pymes Amigas program — an initiative designed for small and medium-sized enterprises, professional associations and other private-sector groups committed to childhood and sustainable development. We contribute an annual donation to UNICEF Spain's \"Multiplica por la Infancia\" scheme, which pools many small collaborations to multiply their impact.",
-        "Multiplica entities donate to Escuelas para África (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.",
+        t(
+          "pg.about.unicef1",
+          "Since 2021, Artchitectours has been part of UNICEF's Pymes Amigas program — an initiative designed for small and medium-sized enterprises, professional associations and other private-sector groups committed to childhood and sustainable development. We contribute an annual donation to UNICEF Spain's \"Multiplica por la Infancia\" scheme, which pools many small collaborations to multiply their impact.",
+        ),
+        t(
+          "pg.about.unicef2",
+          "Multiplica entities donate to Escuelas para África (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.",
+        ),
       ];
 
   const csrUnicefImagesCms = getCmsSection(cmsPage, "csr_unicef_images");
@@ -160,16 +212,25 @@ function AboutPage() {
   const csrUnicefStats = csrUnicefStatsCms?.items?.length
     ? csrUnicefStatsCms.items.map((i) => ({ n: i.title || "", l: i.body || "" }))
     : [
-        { n: "28.5M", l: "Children reached since 2005" },
-        { n: "13", l: "African countries, with a focus on children with disabilities" },
+        { n: "28.5M", l: t("pg.about.unicefStat1", "Children reached since 2005") },
+        {
+          n: "13",
+          l: t(
+            "pg.about.unicefStat2",
+            "African countries, with a focus on children with disabilities",
+          ),
+        },
       ];
 
   const csrCo2Cms = getCmsSection(cmsPage, "csr_co2");
-  const csrCo2Heading = csrCo2Cms?.title || "CO₂ Footprint";
-  const csrCo2Tag = csrCo2Cms?.subtitle || "Carbon offsetting";
+  const csrCo2Heading = csrCo2Cms?.title || t("pg.about.co2Heading", "CO₂ Footprint");
+  const csrCo2Tag = csrCo2Cms?.subtitle || t("pg.about.co2Tag", "Carbon offsetting");
   const csrCo2Paragraph =
     csrCo2Cms?.body ||
-    "Our commitment to the environment is a priority that guides all our actions. Through our partnership with Sustainable Travel International (STI) — an organization that has connected travelers and businesses with verified carbon-offset projects since 2002 — we offset 100% of the CO₂ emissions generated by our trips, investing in audited international projects that protect vulnerable ecosystems and promote renewable energy.";
+    t(
+      "pg.about.co2Text",
+      "Our commitment to the environment is a priority that guides all our actions. Through our partnership with Sustainable Travel International (STI) — an organization that has connected travelers and businesses with verified carbon-offset projects since 2002 — we offset 100% of the CO₂ emissions generated by our trips, investing in audited international projects that protect vulnerable ecosystems and promote renewable energy.",
+    );
 
   const csrCo2ImagesCms = getCmsSection(cmsPage, "csr_co2_images");
   const csrCo2Images = csrCo2ImagesCms?.items?.length
@@ -194,9 +255,13 @@ function AboutPage() {
         offset: i.body || "",
       }))
     : [
-        { trip: "Finland · Alvar Aalto", days: "8", offset: "15.625 t" },
-        { trip: "Barcelona · Legacy Architecture", days: "7", offset: "26.25 t" },
-        { trip: "Japan", days: "15", offset: "588 t" },
+        { trip: t("pg.about.co2Trip1", "Finland · Alvar Aalto"), days: "8", offset: "15.625 t" },
+        {
+          trip: t("pg.about.co2Trip2", "Barcelona · Legacy Architecture"),
+          days: "7",
+          offset: "26.25 t",
+        },
+        { trip: t("pg.about.co2Trip3", "Japan"), days: "15", offset: "588 t" },
       ];
 
   const csrPrinciplesCms = getCmsSection(cmsPage, "csr_principles");
@@ -224,7 +289,7 @@ function AboutPage() {
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
             <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">
-              Licensed Travel Agency · Headquartered in Barcelona
+              {t("pg.about.licensed", "Licensed Travel Agency · Headquartered in Barcelona")}
             </div>
           </div>
         </div>
@@ -264,9 +329,9 @@ function AboutPage() {
           "20,000" at text-6xl ran into "2005". */}
       <section className="@container grid grid-cols-3 border-b border-[var(--ink)] text-center">
         {[
-          { n: siteStats.countriesVisited, l: "Countries visited" },
-          { n: siteStats.clientsPerYear, l: "Clients per year" },
-          { n: "2005", l: "Founded in Barcelona" },
+          { n: siteStats.countriesVisited, l: t("pg.about.statCountries", "Countries visited") },
+          { n: siteStats.clientsPerYear, l: t("pg.about.statClients", "Clients per year") },
+          { n: "2005", l: t("pg.about.statFounded", "Founded in Barcelona") },
         ].map((s, i) => (
           <div
             key={s.l}
@@ -367,7 +432,7 @@ function AboutPage() {
                       <div className="lg:col-span-2 xl:col-span-2 relative w-full h-64 lg:h-auto min-h-[300px] overflow-hidden border border-[var(--ink)] group">
                         <img
                           src={csrUnicefImages[0]}
-                          alt="UNICEF field program with children"
+                          alt={t("pg.about.altUnicefField", "UNICEF field program with children")}
                           loading="lazy"
                           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
@@ -405,7 +470,10 @@ function AboutPage() {
                             <div className="group aspect-[4/3] overflow-hidden border border-[var(--ink)]">
                               <img
                                 src={csrUnicefImages[2]}
-                                alt="Artchitectours and UNICEF Spain sealing the Pymes Amigas partnership"
+                                alt={t(
+                                  "pg.about.altUnicefPartnership",
+                                  "Artchitectours and UNICEF Spain sealing the Pymes Amigas partnership",
+                                )}
                                 loading="lazy"
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                               />
@@ -413,15 +481,20 @@ function AboutPage() {
                             <div className="group aspect-[4/3] overflow-hidden border border-[var(--ink)]">
                               <img
                                 src={csrUnicefImages[3]}
-                                alt="Signing the UNICEF Pymes Amigas agreement"
+                                alt={t(
+                                  "pg.about.altUnicefSigning",
+                                  "Signing the UNICEF Pymes Amigas agreement",
+                                )}
                                 loading="lazy"
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                               />
                             </div>
                           </div>
                           <p className="mt-3 text-[11px] italic text-[var(--muted-foreground)]">
-                            The CEO of Artchitectours, Mr. Jordi Puig, with the Member of the Board
-                            of Trustees of UNICEF Spanish Committee, Mrs. Anna Folch.
+                            {t(
+                              "pg.about.unicefCaption",
+                              "The CEO of Artchitectours, Mr. Jordi Puig, with the Member of the Board of Trustees of UNICEF Spanish Committee, Mrs. Anna Folch.",
+                            )}
                           </p>
                         </div>
                       </div>
@@ -436,14 +509,14 @@ function AboutPage() {
                       <div className="lg:col-span-2 xl:col-span-2 relative w-full h-64 lg:h-auto min-h-[300px] overflow-hidden border border-[var(--ink)] group">
                         <img
                           src={csrCo2Images[0]}
-                          alt="Forest conservation area"
+                          alt={t("pg.about.altForest", "Forest conservation area")}
                           loading="lazy"
                           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                         <div className="absolute bottom-4 right-4 w-24 h-24 bg-[var(--paper)] border border-[var(--ink)] p-2">
                           <img
                             src={csrCo2Images[1]}
-                            alt="CO2 — committed to the environment"
+                            alt={t("pg.about.altCo2Badge", "CO2 — committed to the environment")}
                             className="w-full h-full object-contain"
                           />
                         </div>
@@ -456,9 +529,15 @@ function AboutPage() {
                             <table className="w-full text-xs sm:text-sm min-w-[420px]">
                               <thead>
                                 <tr className="bg-[var(--ink)] text-[var(--paper)] uppercase text-[10px] tracking-[0.1em]">
-                                  <th className="text-left font-bold px-3 py-2">Trip</th>
-                                  <th className="text-left font-bold px-3 py-2">Days</th>
-                                  <th className="text-right font-bold px-3 py-2">CO₂ offset</th>
+                                  <th className="text-left font-bold px-3 py-2">
+                                    {t("pg.about.co2ColTrip", "Trip")}
+                                  </th>
+                                  <th className="text-left font-bold px-3 py-2">
+                                    {t("pg.about.co2ColDays", "Days")}
+                                  </th>
+                                  <th className="text-right font-bold px-3 py-2">
+                                    {t("pg.about.co2ColOffset", "CO₂ offset")}
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -478,55 +557,62 @@ function AboutPage() {
                             </table>
                           </div>
                           <p>
-                            Beyond offsetting, we choose hotels, restaurants and transport providers
-                            with responsible practices, favor walkable itineraries and paperless
-                            documentation, and build in visits to buildings certified{" "}
-                            <strong>LEED</strong> or <strong>BREEAM</strong> — exploring green
-                            architecture and urban regeneration first-hand in cities like
-                            Copenhagen, Vienna and Medellín.
+                            {t(
+                              "pg.about.co2Beyond1",
+                              "Beyond offsetting, we choose hotels, restaurants and transport providers with responsible practices, favor walkable itineraries and paperless documentation, and build in visits to buildings certified",
+                            )}{" "}
+                            <strong>LEED</strong> {t("pg.about.co2BeyondOr", "or")}{" "}
+                            <strong>BREEAM</strong>{" "}
+                            {t(
+                              "pg.about.co2Beyond2",
+                              "— exploring green architecture and urban regeneration first-hand in cities like Copenhagen, Vienna and Medellín.",
+                            )}
                           </p>
                         </div>
 
                         <div className="border-t border-[var(--ink)] pt-4">
                           <div className="text-[10px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-3">
-                            Projects we help support
+                            {t("pg.about.co2Projects", "Projects we help support")}
                           </div>
                           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
                             {[
                               {
                                 src: csrCo2Images[2],
-                                alt: "Green architecture in Copenhagen",
-                                label: "Copenhagen",
+                                alt: t("pg.about.project1.alt", "Green architecture in Copenhagen"),
+                                label: t("pg.about.project1.label", "Copenhagen"),
                               },
                               {
                                 src: csrCo2Images[3],
-                                alt: "Amazon river community conservation",
-                                label: "Amazon",
+                                alt: t(
+                                  "pg.about.project2.alt",
+                                  "Amazon river community conservation",
+                                ),
+                                label: t("pg.about.project2.label", "Amazon"),
                               },
                               {
                                 src: csrCo2Images[4],
-                                alt: "Wind farm renewable energy",
-                                label: "Wind farm",
+                                alt: t("pg.about.project3.alt", "Wind farm renewable energy"),
+                                label: t("pg.about.project3.label", "Wind farm"),
                               },
                               {
                                 src: csrCo2Images[5],
-                                alt: "Macaw habitat conservation",
-                                label: "Macaws",
+                                alt: t("pg.about.project4.alt", "Macaw habitat conservation"),
+                                label: t("pg.about.project4.label", "Macaws"),
                               },
                               {
                                 src: csrCo2Images[6],
-                                alt: "Sustainable coffee growing",
-                                label: "Coffee",
+                                alt: t("pg.about.project5.alt", "Sustainable coffee growing"),
+                                label: t("pg.about.project5.label", "Coffee"),
                               },
                               {
                                 src: csrCo2Images[7],
-                                alt: "Gorilla habitat conservation",
-                                label: "Gorillas",
+                                alt: t("pg.about.project6.alt", "Gorilla habitat conservation"),
+                                label: t("pg.about.project6.label", "Gorillas"),
                               },
                               {
                                 src: csrCo2Images[8],
-                                alt: "Lakeside habitat conservation",
-                                label: "Wetlands",
+                                alt: t("pg.about.project7.alt", "Lakeside habitat conservation"),
+                                label: t("pg.about.project7.label", "Wetlands"),
                               },
                             ].map((p) => (
                               <div
@@ -784,6 +870,7 @@ const PLACE_NAMES: Record<string, [string, string]> = {
   Brazil: ["Brasil", "Brésil"],
   UK: ["Reino Unido", "Royaume-Uni"],
   "UK / Global": ["Reino Unido / Global", "Royaume-Uni / Global"],
+  Global: ["Global", "International"],
   Switzerland: ["Suiza", "Suisse"],
   "South America": ["Sudamérica", "Amérique du Sud"],
   Netherlands: ["Países Bajos", "Pays-Bas"],
@@ -827,14 +914,20 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
 
   const clientsIntroCms = getCmsSection(cmsPage, "clients_intro");
   const eyebrow = sectionEyebrow(2, clientsIntroCms?.subtitle, "about.clients");
-  const title = clientsIntroCms?.title || "Trusted by Colleges, Universities & Global Firms";
+  const title =
+    clientsIntroCms?.title ||
+    t("pg.about.clientsTitle", "Trusted by Colleges, Universities & Global Firms");
   const preamble =
     clientsIntroCms?.body ||
-    "Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.";
+    t(
+      "pg.about.clientsIntro",
+      "Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.",
+    );
 
   const featuredCmsSec = getCmsSection(cmsPage, "clients_featured");
   const featuredCmsItems = getCmsSectionItems(cmsPage, "clients_featured");
-  const featuredTitle = featuredCmsSec?.title || "Featured Institutional Collaborators";
+  const featuredTitle =
+    featuredCmsSec?.title || t("pg.about.featuredTitle", "Featured Institutional Collaborators");
   const featuredPartners =
     featuredCmsItems.length > 0
       ? featuredCmsItems.map((it) => ({
@@ -870,10 +963,15 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
       : CLIENT_LIST;
 
   const clientsCtaCms = getCmsSection(cmsPage, "clients_cta");
-  const ctaEyebrow = clientsCtaCms?.subtitle || "Tailor-Made Architectural Programs & Incentives";
+  const ctaEyebrow =
+    clientsCtaCms?.subtitle ||
+    t("pg.about.clientsCtaEyebrow", "Tailor-Made Architectural Programs & Incentives");
   const ctaQuote =
     clientsCtaCms?.title ||
-    '"Let us work on your activity or incentive and we will exceed your expectations!"';
+    t(
+      "pg.about.clientsCtaQuote",
+      '"Let us work on your activity or incentive and we will exceed your expectations!"',
+    );
 
   const filteredClients = clientList.filter((client) => {
     const matchesCat = selectedCat === "All" || client.category === selectedCat;
@@ -902,10 +1000,10 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
         </div>
         <div className="flex items-center gap-3">
           <span className="px-3 py-1.5 border border-[var(--ink)] text-xs font-bold uppercase tracking-[0.14em] bg-[var(--paleblue)] text-[var(--ink)]">
-            60+ Global Partners
+            {t("pg.about.partnersBadge", "60+ Global Partners")}
           </span>
           <span className="px-3 py-1.5 border border-[var(--ink)] text-xs font-bold uppercase tracking-[0.14em] bg-[var(--ink)] text-[var(--paper)]">
-            Since 2005
+            {t("pg.about.sinceBadge", "Since 2005")}
           </span>
         </div>
       </div>
@@ -1027,13 +1125,22 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
   const eyebrow = sectionEyebrow(4, bookingIntroCms?.subtitle, "about.conditions");
   // Licence number from the Admin (same in every language); the label is translated.
   const licenseBadge = `${t("booking.licenseLabel")}: ${bookingIntroCms?.imageUrl?.trim() || "GC-002939"} · Arquitectura Lúdica S.L.`;
-  const title = bookingIntroCms?.title || "Booking Conditions";
+  const title = bookingIntroCms?.title || t("about.conditions", "Booking Conditions");
   const preambleParagraphs = bookingIntroCms?.body
     ? bookingIntroCms.body.split("\n\n").filter(Boolean)
     : [
-        "Our tours, events and travel programs are intended mainly for the updating of professional competences of architects, engineers, companies and organizations, as well as for university study trips.",
-        "Arquitectura Lúdica S.L. acts as organizer of the full trip, guided tour or event (legal travel agency license GC-002939), with rights to subcontract to travel agencies, tour operators, and suppliers all necessary services (flights, hotels, buses, restaurants, etc.).",
-        "Visits include a complete professional program tailored specifically for architects, allowing you to deduct the trip travel expense. Visits and trips take place with a minimum stipulated number of participants.",
+        t(
+          "pg.about.bookingIntro1",
+          "Our tours, events and travel programs are intended mainly for the updating of professional competences of architects, engineers, companies and organizations, as well as for university study trips.",
+        ),
+        t(
+          "pg.about.bookingIntro2",
+          "Arquitectura Lúdica S.L. acts as organizer of the full trip, guided tour or event (legal travel agency license GC-002939), with rights to subcontract to travel agencies, tour operators, and suppliers all necessary services (flights, hotels, buses, restaurants, etc.).",
+        ),
+        t(
+          "pg.about.bookingIntro3",
+          "Visits include a complete professional program tailored specifically for architects, allowing you to deduct the trip travel expense. Visits and trips take place with a minimum stipulated number of participants.",
+        ),
       ];
 
   // Travel rules & penalties
@@ -1043,41 +1150,71 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
       ? travelRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
       : [
           {
-            title: "1) Written Offer Approval:",
-            body: "The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client.",
+            title: t("pg.about.travelRule1.title", "1) Written Offer Approval:"),
+            body: t(
+              "pg.about.travelRule1.body",
+              "The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client.",
+            ),
           },
           {
-            title: "2) Circuit Payment:",
-            body: "The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator.",
+            title: t("pg.about.travelRule2.title", "2) Circuit Payment:"),
+            body: t(
+              "pg.about.travelRule2.body",
+              "The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator.",
+            ),
           },
           {
-            title: "3) Minimum Participants:",
-            body: "If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded.",
+            title: t("pg.about.travelRule3.title", "3) Minimum Participants:"),
+            body: t(
+              "pg.about.travelRule3.body",
+              "If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded.",
+            ),
           },
           {
-            title: "4) Non-Payment Cancellation:",
-            body: "If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee.",
+            title: t("pg.about.travelRule4.title", "4) Non-Payment Cancellation:"),
+            body: t(
+              "pg.about.travelRule4.body",
+              "If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee.",
+            ),
           },
           {
-            title: "6) Schedule Adjustments:",
-            body: "The tour operator reserves the right to change schedules according to service availability and weather conditions.",
+            title: t("pg.about.travelRule6.title", "6) Schedule Adjustments:"),
+            body: t(
+              "pg.about.travelRule6.body",
+              "The tour operator reserves the right to change schedules according to service availability and weather conditions.",
+            ),
           },
           {
-            title: "7) Group Size Pricing:",
-            body: "Prices quoted are per person for a group of a specified minimum size.",
-          },
-          { title: "8) VAT Exclusions:", body: "All prices quoted do not add VAT." },
-          {
-            title: "9) Subcontractor Revisions:",
-            body: "Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes.",
+            title: t("pg.about.travelRule7.title", "7) Group Size Pricing:"),
+            body: t(
+              "pg.about.travelRule7.body",
+              "Prices quoted are per person for a group of a specified minimum size.",
+            ),
           },
           {
-            title: "10) Force Majeure:",
-            body: "Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes).",
+            title: t("pg.about.travelRule8.title", "8) VAT Exclusions:"),
+            body: t("pg.about.travelRule8.body", "All prices quoted do not add VAT."),
           },
           {
-            title: "11) Price Revisions & Dates:",
-            body: "Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations.",
+            title: t("pg.about.travelRule9.title", "9) Subcontractor Revisions:"),
+            body: t(
+              "pg.about.travelRule9.body",
+              "Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes.",
+            ),
+          },
+          {
+            title: t("pg.about.travelRule10.title", "10) Force Majeure:"),
+            body: t(
+              "pg.about.travelRule10.body",
+              "Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes).",
+            ),
+          },
+          {
+            title: t("pg.about.travelRule11.title", "11) Price Revisions & Dates:"),
+            body: t(
+              "pg.about.travelRule11.body",
+              "Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations.",
+            ),
           },
         ];
 
@@ -1085,7 +1222,10 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
   const travelPenaltiesItems = getCmsSectionItems(cmsPage, "booking_travel_penalties");
   const travelPenaltiesTitle =
     travelPenaltiesSec?.subtitle ||
-    "5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)";
+    t(
+      "pg.about.travelPenaltiesTitle",
+      "5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)",
+    );
   const travelPenaltiesFootnote =
     travelPenaltiesSec?.body ||
     "*Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.";
@@ -1108,20 +1248,32 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
       ? toursRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
       : [
           {
-            title: "1) Written Offer Approval:",
-            body: "The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client.",
+            title: t("pg.about.tourRule1.title", "1) Written Offer Approval:"),
+            body: t(
+              "pg.about.tourRule1.body",
+              "The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client.",
+            ),
           },
           {
-            title: "2) 50% Deposit:",
-            body: "The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability.",
+            title: t("pg.about.tourRule2.title", "2) 50% Deposit:"),
+            body: t(
+              "pg.about.tourRule2.body",
+              "The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability.",
+            ),
           },
           {
-            title: "3) Second Payment & Surcharges:",
-            body: "The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge.",
+            title: t("pg.about.tourRule3.title", "3) Second Payment & Surcharges:"),
+            body: t(
+              "pg.about.tourRule3.body",
+              "The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge.",
+            ),
           },
           {
-            title: "4) Non-Payment Rights:",
-            body: "If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees.",
+            title: t("pg.about.tourRule4.title", "4) Non-Payment Rights:"),
+            body: t(
+              "pg.about.tourRule4.body",
+              "If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees.",
+            ),
           },
         ];
 
@@ -1129,10 +1281,16 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
   const toursPenaltiesItems = getCmsSectionItems(cmsPage, "booking_tours_penalties");
   const toursPenaltiesTitle =
     toursPenaltiesSec?.subtitle ||
-    "5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)";
+    t(
+      "pg.about.toursPenaltiesTitle",
+      "5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)",
+    );
   const toursPenaltiesNotice =
     toursPenaltiesSec?.body ||
-    "Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.";
+    t(
+      "pg.about.toursPenaltiesNotice",
+      "Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.",
+    );
   const toursPenalties =
     toursPenaltiesItems.length > 0
       ? toursPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
@@ -1151,16 +1309,25 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
       ? legalCardsCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
       : [
           {
-            title: "Package Travel Law Notice",
-            body: "The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations.",
+            title: t("pg.about.legal1.title", "Package Travel Law Notice"),
+            body: t(
+              "pg.about.legal1.body",
+              "The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations.",
+            ),
           },
           {
-            title: "Exclusions & Personal Documentation",
-            body: "Exclusions: Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.\n\nUser Responsibility: All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues.",
+            title: t("pg.about.legal2.title", "Exclusions & Personal Documentation"),
+            body: t(
+              "pg.about.legal2.body",
+              "Exclusions: Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.\n\nUser Responsibility: All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues.",
+            ),
           },
           {
-            title: "Recommended Travel Insurance",
-            body: "We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure.",
+            title: t("pg.about.legal3.title", "Recommended Travel Insurance"),
+            body: t(
+              "pg.about.legal3.body",
+              "We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure.",
+            ),
           },
         ];
 
@@ -1269,7 +1436,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                     <span>{t("booking.airfare")}</span>
                   </div>
                   <p className="text-xs font-mono leading-relaxed text-[var(--ink)]/80">
-                    {travelPenaltiesFootnote}
+                    {localizeTermText(travelPenaltiesFootnote)}
                   </p>
                 </div>
               </div>
@@ -1290,10 +1457,10 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                     >
                       <div className="col-span-7 font-bold uppercase tracking-wide flex items-center gap-2.5">
                         <span className="w-2 h-2 rounded-full bg-[var(--coral)] shrink-0" />
-                        <span className="text-[var(--ink)]">{row.period}</span>
+                        <span className="text-[var(--ink)]">{localizeTermText(row.period)}</span>
                       </div>
                       <div className="col-span-5 text-right font-mono font-extrabold text-sm md:text-base text-[var(--coral)]">
-                        {row.fee}
+                        {localizeTermText(row.fee)}
                       </div>
                     </div>
                   ))}
@@ -1367,10 +1534,10 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                     >
                       <div className="col-span-7 font-bold uppercase tracking-wide flex items-center gap-2.5">
                         <span className="w-2 h-2 rounded-full bg-[var(--coral)] shrink-0" />
-                        <span className="text-[var(--ink)]">{row.period}</span>
+                        <span className="text-[var(--ink)]">{localizeTermText(row.period)}</span>
                       </div>
                       <div className="col-span-5 text-right font-mono font-extrabold text-sm md:text-base text-[var(--coral)]">
-                        {row.fee}
+                        {localizeTermText(row.fee)}
                       </div>
                     </div>
                   ))}

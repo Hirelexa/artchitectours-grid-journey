@@ -30,6 +30,44 @@ const CATEGORY_IMAGES: Record<string, string> = {
   "Africa and Middle East": "/images/regions/african-architecture-001.jpg",
 };
 
+// The Spanish / French API payloads carry the continent translated
+// ("Arquitectura Europea", "Afrique et Moyen-Orient", "Sudamerica"…). They map
+// to the same English region keys, otherwise /destinations and /trips listed
+// every region twice on the ES/FR sites (06/12). Compared without accents.
+const CONTINENT_ALIASES: Record<string, string> = {
+  "arquitectura europea": "European Architecture",
+  "architecture europeenne": "European Architecture",
+  europa: "European Architecture",
+  "arquitectura mediterranea-europea": "Mediterranean-European Architecture",
+  "arquitectura mediterranea europea": "Mediterranean-European Architecture",
+  "arquitectura mediterraneo-europea": "Mediterranean-European Architecture",
+  "architecture mediterraneenne-europeenne": "Mediterranean-European Architecture",
+  "architecture mediterraneenne europeenne": "Mediterranean-European Architecture",
+  america: "America", // "América" (es) after the accent is stripped
+  sudamerica: "America",
+  "sud america": "America",
+  "america del sur": "America",
+  "america del norte": "America",
+  "america central": "America",
+  "amerique du sud": "America",
+  "amerique du nord": "America",
+  "amerique centrale": "America",
+  amerique: "America",
+  americas: "America",
+  "asia y oceania": "Asia and Oceania",
+  "asie et oceanie": "Asia and Oceania",
+  asie: "Asia and Oceania",
+  oceanie: "Asia and Oceania",
+  "africa y medio oriente": "Africa and Middle East",
+  "africa y oriente medio": "Africa and Middle East",
+  "afrique et moyen-orient": "Africa and Middle East",
+  "afrique et moyen orient": "Africa and Middle East",
+  afrique: "Africa and Middle East",
+  "medio oriente": "Africa and Middle East",
+  "oriente medio": "Africa and Middle East",
+  "moyen-orient": "Africa and Middle East",
+};
+
 export function normalizeContinent(rawContinent?: string | null): string {
   if (!rawContinent) return "Other";
   const trimmed = rawContinent.trim();
@@ -60,7 +98,8 @@ export function normalizeContinent(rawContinent?: string | null): string {
   ) {
     return "Africa and Middle East";
   }
-  return trimmed;
+  const plain = lower.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+  return CONTINENT_ALIASES[plain] ?? trimmed;
 }
 
 /**

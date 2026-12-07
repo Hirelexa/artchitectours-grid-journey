@@ -10,18 +10,40 @@ import type { Trip } from "./TripCard";
 import { getTripStatusLabel, isOnRequestPrice, isCatalogueTrip, isFullTrip } from "./TripCard";
 import { isPastTrip } from "@/lib/tripTypes";
 import { usePalette } from "@/lib/palette";
-import { t } from "@/lib/i18n";
+import { t, tf } from "@/lib/i18n";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { CATALOG_TRIPS_BY_REGION } from "@/lib/api";
 
-// Headings for the catalog list under the map, keyed by CATALOG_TRIPS_BY_REGION.region.
-const CATALOG_REGION_LABELS: Record<string, string> = {
-  "European Architecture": "European Architecture",
-  "Mediterranean-European Architecture": "Mediterranean-European Architecture",
-  America: "America",
-  "Asia and Oceania": "Asia and Oceania",
-  "Africa and Middle East": "Africa and Middle East",
+// Headings for the catalog list under the map, keyed by CATALOG_TRIPS_BY_REGION.region
+// (site language, 06/12).
+const CATALOG_REGION_KEYS: Record<string, string> = {
+  "European Architecture": "hm.map.regionEurope",
+  "Mediterranean-European Architecture": "hm.map.regionMediterranean",
+  America: "hm.map.regionAmerica",
+  "Asia and Oceania": "hm.map.regionAsia",
+  "Africa and Middle East": "hm.map.regionAfrica",
 };
+const catalogRegionLabel = (region: string) =>
+  CATALOG_REGION_KEYS[region] ? t(CATALOG_REGION_KEYS[region], region) : region;
+
+// Texts the trip data carries in English (Make Your Own Trip pins built in
+// lib/api: "Flexible Dates", "Choose your dates", "From €…"), shown in the site
+// language. The data itself stays English: it is also used for logic.
+function shownMonth(month?: string): string | undefined {
+  return month === "Flexible Dates" ? t("hm.map.flexibleDates", "Flexible Dates") : month;
+}
+function shownDates(dates?: string): string | undefined {
+  return dates === "Choose your dates" ? t("hm.map.chooseDates", "Choose your dates") : dates;
+}
+function shownPrice(price: string): string {
+  const m = /^From (.+)$/.exec(price);
+  return m ? tf("hm.map.fromPrice", { price: m[1] }) : price;
+}
+// Card banner / button texts of STATUS_CATEGORY_STYLES in the site language.
+const cardBannerLabel = (category: MapTripStatusCategory) =>
+  t(`hm.map.banner.${category}`, STATUS_CATEGORY_STYLES[category].cardBannerLabel);
+const cardBtnLabel = (category: MapTripStatusCategory) =>
+  t(`hm.map.button.${category}`, STATUS_CATEGORY_STYLES[category].cardBtnLabel);
 
 export interface MapLabelsConfig {
   filterZoom?: string;
@@ -393,7 +415,7 @@ export function MapSection({
       plottedTrips.filter((t) => t.statusCategory === "catalog").map((t) => [t.slug, t]),
     );
     const groups = CATALOG_TRIPS_BY_REGION.map((g) => ({
-      region: CATALOG_REGION_LABELS[g.region] ?? g.region,
+      region: catalogRegionLabel(g.region),
       trips: g.slugs.flatMap((s) => {
         const t = bySlug.get(s);
         if (t) bySlug.delete(s);
@@ -401,7 +423,8 @@ export function MapSection({
       }),
     }));
     // Any other catalog-classified trip (e.g. "dates on request") still gets listed.
-    if (bySlug.size) groups.push({ region: "Other", trips: [...bySlug.values()] });
+    if (bySlug.size)
+      groups.push({ region: t("hm.map.regionOther", "Other"), trips: [...bySlug.values()] });
     return groups.filter((g) => g.trips.length > 0);
   }, [plottedTrips]);
 
@@ -568,7 +591,7 @@ export function MapSection({
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-extrabold uppercase tracking-wider text-xs md:text-[13px] text-[var(--ink)] mr-1 flex items-center gap-1.5">
             <Compass className="w-4 h-4 text-[var(--coral)]" />
-            <span>{labels?.filterZoom || "Filter / Zoom:"}</span>
+            <span>{labels?.filterZoom || t("hm.map.filterZoom", "Filter / Zoom:")}</span>
           </span>
 
           <button
@@ -579,7 +602,7 @@ export function MapSection({
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
             }`}
           >
-            {labels?.all || "All"} ({plottedTrips.length})
+            {labels?.all || t("hm.map.all", "All")} ({plottedTrips.length})
           </button>
 
           <button
@@ -665,7 +688,7 @@ export function MapSection({
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
             }`}
           >
-            Europe ({europeCount})
+            {t("hm.map.europe", "Europe")} ({europeCount})
           </button>
 
           <button
@@ -676,7 +699,7 @@ export function MapSection({
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
             }`}
           >
-            Americas ({americasCount})
+            {t("hm.map.americas", "Americas")} ({americasCount})
           </button>
 
           <button
@@ -687,7 +710,7 @@ export function MapSection({
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
             }`}
           >
-            Asia & ME ({asiaCount})
+            {t("hm.map.asiaMe", "Asia & ME")} ({asiaCount})
           </button>
         </div>
       </div>
@@ -770,8 +793,11 @@ export function MapSection({
                           onMouseLeave={() => setHovered(null)}
                           onFocus={() => setHovered(trip.slug)}
                           onBlur={() => setHovered(null)}
-                          aria-label={`View ${trip.destination} custom trip - ${getTripStatusLabel(trip)}`}
-                          title={`Click to customize ${trip.destination}`}
+                          aria-label={tf("hm.map.pinMotAria", {
+                            name: trip.destination,
+                            status: getTripStatusLabel(trip),
+                          })}
+                          title={tf("hm.map.pinMotTitle", { name: trip.destination })}
                           className="group relative flex items-center justify-center cursor-pointer outline-none p-3 select-none"
                         >
                           {/* Animated Pulsing Radar Rings */}
@@ -830,8 +856,12 @@ export function MapSection({
                           onMouseLeave={() => setHovered(null)}
                           onFocus={() => setHovered(trip.slug)}
                           onBlur={() => setHovered(null)}
-                          aria-label={`View ${trip.destination} trip - ${getTripStatusLabel(trip)} ${trip.month}`}
-                          title={`Click to view ${trip.destination}`}
+                          aria-label={tf("hm.map.pinAria", {
+                            name: trip.destination,
+                            status: getTripStatusLabel(trip),
+                            month: String(shownMonth(trip.month)),
+                          })}
+                          title={tf("hm.map.pinTitle", { name: trip.destination })}
                           className="group relative flex items-center justify-center cursor-pointer outline-none p-3 select-none"
                         >
                           {/* Animated Pulsing Radar Rings */}
@@ -941,9 +971,9 @@ export function MapSection({
                           backgroundColor: categoryColors[active.statusCategory] || openColor,
                         }}
                       >
-                        <span>{style.cardBannerLabel}</span>
+                        <span>{cardBannerLabel(active.statusCategory)}</span>
                         <div className="flex items-center gap-1">
-                          <span>{active.month}</span>
+                          <span>{shownMonth(active.month)}</span>
                           <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </div>
@@ -965,7 +995,7 @@ export function MapSection({
                         />
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
-                            PAST TRIP
+                            {t("hm.map.banner.completed", "PAST TRIP")}
                           </span>
                         )}
                       </div>
@@ -975,22 +1005,24 @@ export function MapSection({
                           {active.destination}
                         </div>
                         <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
-                          {active.dates}
+                          {shownDates(active.dates)}
                         </div>
 
                         <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
                           {active.price && active.price !== "On request" ? (
                             <div className="text-[11px] font-extrabold text-[var(--coral)]">
-                              <span>PRICE: {active.price}</span>
+                              <span>
+                                {t("hm.map.price", "PRICE:")} {shownPrice(active.price)}
+                              </span>
                             </div>
                           ) : (
                             <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                              Price on request
+                              {t("label.priceOnRequest")}
                             </div>
                           )}
 
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
-                            <span>{style.cardBtnLabel}</span>
+                            <span>{cardBtnLabel(active.statusCategory)}</span>
                             <ArrowRight className="w-3 h-3" />
                           </span>
                         </div>
@@ -1008,9 +1040,9 @@ export function MapSection({
                           backgroundColor: categoryColors[active.statusCategory] || openColor,
                         }}
                       >
-                        <span>{style.cardBannerLabel}</span>
+                        <span>{cardBannerLabel(active.statusCategory)}</span>
                         <div className="flex items-center gap-1">
-                          <span>{active.month}</span>
+                          <span>{shownMonth(active.month)}</span>
                           <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </div>
@@ -1032,7 +1064,7 @@ export function MapSection({
                         />
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
-                            PAST TRIP
+                            {t("hm.map.banner.completed", "PAST TRIP")}
                           </span>
                         )}
                         {/* A Full trip is still an Open trip, with its Full marker. */}
@@ -1048,7 +1080,7 @@ export function MapSection({
                           {active.destination}
                         </div>
                         <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
-                          {active.dates}
+                          {shownDates(active.dates)}
                         </div>
 
                         <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
@@ -1057,16 +1089,18 @@ export function MapSection({
                             <span />
                           ) : active.price && active.price !== "On request" ? (
                             <div className="text-[11px] font-extrabold text-[var(--coral-ink)]">
-                              <span>PRICE: {active.price}</span>
+                              <span>
+                                {t("hm.map.price", "PRICE:")} {shownPrice(active.price)}
+                              </span>
                             </div>
                           ) : (
                             <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                              Price on request
+                              {t("label.priceOnRequest")}
                             </div>
                           )}
 
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
-                            <span>{style.cardBtnLabel}</span>
+                            <span>{cardBtnLabel(active.statusCategory)}</span>
                             <ArrowRight className="w-3 h-3" />
                           </span>
                         </div>
@@ -1084,7 +1118,7 @@ export function MapSection({
             type="button"
             onClick={handleZoomOut}
             disabled={zoom <= 1}
-            title="Zoom Out"
+            title={t("hm.map.zoomOut", "Zoom Out")}
             className="p-1.5 text-[var(--ink)] hover:bg-[var(--paper)] active:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             <ZoomOut className="w-3.5 h-3.5" />
@@ -1098,7 +1132,7 @@ export function MapSection({
             type="button"
             onClick={handleZoomIn}
             disabled={zoom >= 4}
-            title="Zoom In"
+            title={t("hm.map.zoomIn", "Zoom In")}
             className="p-1.5 text-[var(--ink)] hover:bg-[var(--paper)] active:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             <ZoomIn className="w-3.5 h-3.5" />
@@ -1108,7 +1142,7 @@ export function MapSection({
             <button
               type="button"
               onClick={handleResetZoom}
-              title="Reset View (100%)"
+              title={t("hm.map.resetView", "Reset View (100%)")}
               className="p-1.5 text-[var(--coral-ink)] hover:bg-[var(--coral)]/10 active:bg-[var(--coral)]/20 transition-colors ml-0.5 border-l border-[var(--ink)]/20 pl-2"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1120,7 +1154,7 @@ export function MapSection({
         {zoom > 1 && (
           <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm border border-[var(--ink)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] flex items-center gap-1.5 pointer-events-none select-none z-30">
             <Move className="w-3 h-3 text-[var(--coral-ink)] animate-pulse" />
-            <span>Click & Drag to Pan Map</span>
+            <span>{t("hm.map.dragHint", "Click & Drag to Pan Map")}</span>
           </div>
         )}
       </div>

@@ -8,7 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { siteIcon, isIconImage } from "@/lib/siteIcons";
-import { t } from "@/lib/i18n";
+import { t, tf } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import studentTripsImg from "@/assets/student_trips.jpg";
 import tailorMadeImg from "@/assets/tailor_made_trips.jpg";
@@ -25,22 +25,34 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 // title, description and self-canonical including ?service=.
 const SERVICE_SEO: Record<string, { title: string; description: string; crumb: string }> = {
   "group-trips": {
-    title: "Architecture Student Trips for University Groups",
-    description:
+    title: t("pg.services.group.metaTitle", "Architecture Student Trips for University Groups"),
+    description: t(
+      "pg.services.group.metaDescription",
       "Educational architecture trips for students, planned with universities and teachers: academic credits, budget accommodation, visits and meetings with local architects.",
-    crumb: "Student trips",
+    ),
+    crumb: t("pg.services.group.crumb", "Student trips"),
   },
   "custom-itineraries": {
-    title: "Tailor-Made Architecture Trips and Custom Itineraries",
-    description:
+    title: t(
+      "pg.services.custom.metaTitle",
+      "Tailor-Made Architecture Trips and Custom Itineraries",
+    ),
+    description: t(
+      "pg.services.custom.metaDescription",
       "Tailor-made architecture trips for groups and individuals: itinerary design, documentation, meetings with architects and full travel logistics.",
-    crumb: "Custom itineraries",
+    ),
+    crumb: t("pg.services.custom.crumb", "Custom itineraries"),
   },
   corporate: {
-    title: "Corporate Architecture Journeys and Professional Seminars",
-    description:
+    title: t(
+      "pg.services.corporate.metaTitle",
+      "Corporate Architecture Journeys and Professional Seminars",
+    ),
+    description: t(
+      "pg.services.corporate.metaDescription",
       "Architecture trips for companies and professional groups: seminars, client relations and team journeys built around architecture and design.",
-    crumb: "Corporate journeys",
+    ),
+    crumb: t("pg.services.corporate.crumb", "Corporate journeys"),
   },
 };
 
@@ -56,14 +68,19 @@ export const Route = createFileRoute("/services")({
     const active = SERVICE_SEO[loaderData?.service ?? ""];
     const path = active ? `/services?service=${loaderData?.service}` : "/services";
     return buildHead({
-      title: active?.title ?? "Architecture Travel Services for Groups and Companies",
+      title:
+        active?.title ??
+        t("pg.services.metaTitle", "Architecture Travel Services for Groups and Companies"),
       description:
         active?.description ??
-        "Architecture travel services: student trips for universities, custom itineraries for professional groups and corporate journeys, designed by architects.",
+        t(
+          "pg.services.metaDescription",
+          "Architecture travel services: student trips for universities, custom itineraries for professional groups and corporate journeys, designed by architects.",
+        ),
       path,
       jsonLd: graphJsonLd([
         breadcrumbJsonLd([
-          { name: "Travel services", path: "/services" },
+          { name: t("pg.services.crumb", "Travel services"), path: "/services" },
           ...(active ? [{ name: active.crumb, path }] : []),
         ]),
       ]),
@@ -76,74 +93,140 @@ const SERVICES = [
   {
     n: "01",
     id: "group-trips",
-    tag: "Educational",
-    t: "Student Trips for Groups",
-    subtitle: "University & Academic Architecture Travel",
+    tag: t("pg.services.group.tag", "Educational"),
+    t: t("pg.services.group.t", "Student Trips for Groups"),
+    subtitle: t("pg.services.group.subtitle", "University & Academic Architecture Travel"),
     image: studentTripsImg,
     heroEyebrow: "Architecture Travel Services · Educational",
     heroTitle: "Student trips\nfor groups",
     heroIntro:
       "Educational trips designed for students in collaboration with the most prestigious universities of architecture — combining rigorous academic study with budget-conscious travel, youth accommodation, and university credits.",
-    body: "Educational trips designed for students in collaboration with the most prestigious universities of architecture — combining academic rigor with budget-friendly travel logistics, youth hostels, and valid university credit agreements.",
+    body: t(
+      "pg.services.group.body",
+      "Educational trips designed for students in collaboration with the most prestigious universities of architecture — combining academic rigor with budget-friendly travel logistics, youth hostels, and valid university credit agreements.",
+    ),
     details: [
-      "Agreements with universities for travel programs valid as university academic credits",
-      "Planned side by side with the group's teacher in charge for a perfect planning of the trip",
-      "Youth hostels or pensions used for accommodation, and coach travel to optimize student budgets",
-      "Free to follow our proposed route or establish your own custom itinerary under expert guidance",
-      "Organization of presentations, seminars, and meetings with local architects and designers",
-      "Integral logistics management including transport, accommodation, support, visas, and museum tickets",
+      t(
+        "pg.services.group.detail1",
+        "Agreements with universities for travel programs valid as university academic credits",
+      ),
+      t(
+        "pg.services.group.detail2",
+        "Planned side by side with the group's teacher in charge for a perfect planning of the trip",
+      ),
+      t(
+        "pg.services.group.detail3",
+        "Youth hostels or pensions used for accommodation, and coach travel to optimize student budgets",
+      ),
+      t(
+        "pg.services.group.detail4",
+        "Free to follow our proposed route or establish your own custom itinerary under expert guidance",
+      ),
+      t(
+        "pg.services.group.detail5",
+        "Organization of presentations, seminars, and meetings with local architects and designers",
+      ),
+      t(
+        "pg.services.group.detail6",
+        "Integral logistics management including transport, accommodation, support, visas, and museum tickets",
+      ),
     ],
     to: "/contact" as const,
     hash: "form",
-    enquireLabel: "Plan Student Tour",
+    enquireLabel: t("pg.services.group.enquireLabel", "Plan Student Tour"),
   },
   {
     n: "02",
     id: "custom-itineraries",
-    tag: "Thematic",
-    t: "Custom Itineraries",
-    subtitle: "Professional Seminars, Workshops & Association Travel",
+    tag: t("pg.services.custom.tag", "Thematic"),
+    t: t("pg.services.custom.t", "Custom Itineraries"),
+    subtitle: t(
+      "pg.services.custom.subtitle",
+      "Professional Seminars, Workshops & Association Travel",
+    ),
     image: architectureTripImg,
     heroEyebrow: "Architecture Travel Services · Thematic",
     heroTitle: "Custom\nItineraries",
     heroIntro:
       "We organize your architecture trip, tour, activities, seminars and events for professionals and construction sector or art and design related organizations — tailor-made for every client.",
-    body: "We organize your architecture trip, tour, activities, seminars and events for professionals, architects' associations, and design organizations — with bespoke itineraries crafted to your exact specifications.",
+    body: t(
+      "pg.services.custom.body",
+      "We organize your architecture trip, tour, activities, seminars and events for professionals, architects' associations, and design organizations — with bespoke itineraries crafted to your exact specifications.",
+    ),
     details: [
-      "Travel and guided tours designed and directed to professionals, in collaboration with architect’s associations and private companies",
-      "The routes and trips are configured as seminars-workshops for the training of professionals",
-      "The high adaptation level of the proposals made by local architects makes successful our study trips for professionals",
-      "A well planned architecture trip can be part of the marketing strategy of a company both public and private",
-      "Architects and town planners update their work systems through seminars and meetings with other experts",
-      "We prepare your architecture trip for your group according their interests; our itineraries are tailor made for each client",
+      t(
+        "pg.services.custom.detail1",
+        "Travel and guided tours designed and directed to professionals, in collaboration with architect’s associations and private companies",
+      ),
+      t(
+        "pg.services.custom.detail2",
+        "The routes and trips are configured as seminars-workshops for the training of professionals",
+      ),
+      t(
+        "pg.services.custom.detail3",
+        "The high adaptation level of the proposals made by local architects makes successful our study trips for professionals",
+      ),
+      t(
+        "pg.services.custom.detail4",
+        "A well planned architecture trip can be part of the marketing strategy of a company both public and private",
+      ),
+      t(
+        "pg.services.custom.detail5",
+        "Architects and town planners update their work systems through seminars and meetings with other experts",
+      ),
+      t(
+        "pg.services.custom.detail6",
+        "We prepare your architecture trip for your group according their interests; our itineraries are tailor made for each client",
+      ),
     ],
     to: "/contact" as const,
     hash: "form",
-    enquireLabel: "Request Custom Quote",
+    enquireLabel: t("pg.services.custom.enquireLabel", "Request Custom Quote"),
   },
   {
     n: "03",
     id: "corporate",
-    tag: "Professional",
-    t: "Corporate Journeys",
-    subtitle: "Executive Events, Networking & Tailor-Made Travel",
+    tag: t("pg.services.corporate.tag", "Professional"),
+    t: t("pg.services.corporate.t", "Corporate Journeys"),
+    subtitle: t(
+      "pg.services.corporate.subtitle",
+      "Executive Events, Networking & Tailor-Made Travel",
+    ),
     image: tailorMadeImg,
     heroEyebrow: "Architecture Travel Services · Professional",
     heroTitle: "Corporate\nJourneys",
     heroIntro:
       "In Artchitectours we have wide experience organizing tailor-made trips and corporate activities for groups and individuals — always focused on architecture, art, and high-level professional networking.",
-    body: "In Artchitectours we have extensive experience organizing tailor-made trips and activities for corporate groups and individuals; always focused on architecture, art, and executive networking at a reasonable cost.",
+    body: t(
+      "pg.services.corporate.body",
+      "In Artchitectours we have extensive experience organizing tailor-made trips and activities for corporate groups and individuals; always focused on architecture, art, and executive networking at a reasonable cost.",
+    ),
     details: [
-      "Advice on the best itinerary according to the purpose of the trip or guided tour",
-      "Research and documentation of the sites and cities to visit",
-      "Reservation of rooms and organization of presentations and seminars",
-      "Contacts at destination with renowned architects and designers",
-      "Integral management of the logistics of the trip (Transportation, accommodation, support, visas, etc …)",
-      "Purchase tickets at museums, concerts and exhibitions",
+      t(
+        "pg.services.corporate.detail1",
+        "Advice on the best itinerary according to the purpose of the trip or guided tour",
+      ),
+      t(
+        "pg.services.corporate.detail2",
+        "Research and documentation of the sites and cities to visit",
+      ),
+      t(
+        "pg.services.corporate.detail3",
+        "Reservation of rooms and organization of presentations and seminars",
+      ),
+      t(
+        "pg.services.corporate.detail4",
+        "Contacts at destination with renowned architects and designers",
+      ),
+      t(
+        "pg.services.corporate.detail5",
+        "Integral management of the logistics of the trip (Transportation, accommodation, support, visas, etc …)",
+      ),
+      t("pg.services.corporate.detail6", "Purchase tickets at museums, concerts and exhibitions"),
     ],
     to: "/contact" as const,
     hash: "form",
-    enquireLabel: "Enquire for Corporate",
+    enquireLabel: t("pg.services.corporate.enquireLabel", "Enquire for Corporate"),
   },
 ];
 
@@ -161,12 +244,27 @@ const HANDLE_KEYS: [HandleKey, RegExp, LucideIcon][] = [
   ["tickets", /ticket|entrada|billet/i, Ticket],
 ];
 const HANDLE_DEFAULT_TITLES: Record<HandleKey, string> = {
-  itinerary: "Itinerary advice tailored to the purpose of your trip or guided tour",
-  rooms: "Room reservations and organization of presentations and seminars",
-  contacts: "Contacts at destination with renowned architects and designers",
-  research: "Research and documentation of the sites and cities to visit",
-  logistics: "Full logistics management — transportation, accommodation, support, visas and more",
-  tickets: "Ticket purchasing for museums and exhibitions",
+  itinerary: t(
+    "pg.services.handle.itinerary",
+    "Itinerary advice tailored to the purpose of your trip or guided tour",
+  ),
+  rooms: t(
+    "pg.services.handle.rooms",
+    "Room reservations and organization of presentations and seminars",
+  ),
+  contacts: t(
+    "pg.services.handle.contacts",
+    "Contacts at destination with renowned architects and designers",
+  ),
+  research: t(
+    "pg.services.handle.research",
+    "Research and documentation of the sites and cities to visit",
+  ),
+  logistics: t(
+    "pg.services.handle.logistics",
+    "Full logistics management — transportation, accommodation, support, visas and more",
+  ),
+  tickets: t("pg.services.handle.tickets", "Ticket purchasing for museums and exhibitions"),
 };
 
 function handleKeyOf(title: string, index: number): (typeof HANDLE_KEYS)[number] {
@@ -174,60 +272,111 @@ function handleKeyOf(title: string, index: number): (typeof HANDLE_KEYS)[number]
 }
 
 const STUDENT_NARRATIVE = [
-  "Travel and end-of-course activities, inter-university collaboration, end-of-course for Technical Architecture Schools, Universities, and Postgraduate Courses.",
-  "Student trips in collaboration with the most prestigious universities of architecture.",
-  "Travel where to learn and have fun, thanks to the routes and the organization of a young and dynamic staff that is able to make the trip more pleasant in all aspects. The proposed itineraries are like the professionals, but with a lower expenditure on hotels, travel and diets.",
-  "Proposals to achieve the highest level of student achievement; The choice of youth hostels or pensions for accommodation, flying at Low Cost or avoiding the plane if not necessary, using the coach whenever possible.",
+  t(
+    "pg.services.group.narrative1",
+    "Travel and end-of-course activities, inter-university collaboration, end-of-course for Technical Architecture Schools, Universities, and Postgraduate Courses.",
+  ),
+  t(
+    "pg.services.group.narrative2",
+    "Student trips in collaboration with the most prestigious universities of architecture.",
+  ),
+  t(
+    "pg.services.group.narrative3",
+    "Travel where to learn and have fun, thanks to the routes and the organization of a young and dynamic staff that is able to make the trip more pleasant in all aspects. The proposed itineraries are like the professionals, but with a lower expenditure on hotels, travel and diets.",
+  ),
+  t(
+    "pg.services.group.narrative4",
+    "Proposals to achieve the highest level of student achievement; The choice of youth hostels or pensions for accommodation, flying at Low Cost or avoiding the plane if not necessary, using the coach whenever possible.",
+  ),
 ];
 
 const STUDENT_CALLOUTS = [
   {
-    title: "Academic Credits",
-    body: "We have agreements with universities for these student trips valid as university academic credits.",
+    title: t("pg.services.group.callout1.title", "Academic Credits"),
+    body: t(
+      "pg.services.group.callout1.body",
+      "We have agreements with universities for these student trips valid as university academic credits.",
+    ),
   },
   {
-    title: "Teacher Collaboration",
-    body: "We work side by side with the teacher in charge of the group for perfect planning and syllabus integration.",
+    title: t("pg.services.group.callout2.title", "Teacher Collaboration"),
+    body: t(
+      "pg.services.group.callout2.body",
+      "We work side by side with the teacher in charge of the group for perfect planning and syllabus integration.",
+    ),
   },
 ];
 
 const CUSTOM_NARRATIVE = [
-  "Travel and guided tours designed and directed to professionals, in collaboration with architect’s associations and private companies.",
-  "The routes and trips are configured as seminars-workshops for the training of architects and urban planners.",
-  "The high adaptation level of the proposals made by local architects, with the utmost care for all logistical issues, guarantees the success of our professional study trips.",
+  t(
+    "pg.services.custom.narrative1",
+    "Travel and guided tours designed and directed to professionals, in collaboration with architect’s associations and private companies.",
+  ),
+  t(
+    "pg.services.custom.narrative2",
+    "The routes and trips are configured as seminars-workshops for the training of architects and urban planners.",
+  ),
+  t(
+    "pg.services.custom.narrative3",
+    "The high adaptation level of the proposals made by local architects, with the utmost care for all logistical issues, guarantees the success of our professional study trips.",
+  ),
 ];
 
 const CUSTOM_CALLOUTS = [
   {
-    title: "Marketing & Client Relations",
-    body: "A well planned architecture trip solidifies client relationships, introducing company values through shared architectural discovery.",
+    title: t("pg.services.custom.callout1.title", "Marketing & Client Relations"),
+    body: t(
+      "pg.services.custom.callout1.body",
+      "A well planned architecture trip solidifies client relationships, introducing company values through shared architectural discovery.",
+    ),
   },
   {
-    title: "Professional Seminars",
-    body: "Architects update their work systems through targeted seminars, expert roundtables, and project site visits.",
+    title: t("pg.services.custom.callout2.title", "Professional Seminars"),
+    body: t(
+      "pg.services.custom.callout2.body",
+      "Architects update their work systems through targeted seminars, expert roundtables, and project site visits.",
+    ),
   },
 ];
 
 const CORPORATE_NARRATIVE = [
-  "In Artchitectours we have extensive experience in organizing tailor made trips and activities for corporate groups and institutions.",
-  "We provide a wide variety of architectural travel services, always prioritizing uncompromising quality at a reasonable cost.",
-  "Our clients include leading universities, professional architectural associations, corporate design firms, and private organizations.",
+  t(
+    "pg.services.corporate.narrative1",
+    "In Artchitectours we have extensive experience in organizing tailor made trips and activities for corporate groups and institutions.",
+  ),
+  t(
+    "pg.services.corporate.narrative2",
+    "We provide a wide variety of architectural travel services, always prioritizing uncompromising quality at a reasonable cost.",
+  ),
+  t(
+    "pg.services.corporate.narrative3",
+    "Our clients include leading universities, professional architectural associations, corporate design firms, and private organizations.",
+  ),
 ];
 
 const CORPORATE_COLLECTIVES = [
   {
-    title: "Groups of Students",
-    body: "Trips, activities, seminars and events for Technical Architecture Schools, Universities, and Postgraduate Courses.",
+    title: t("pg.services.corporate.collective1.title", "Groups of Students"),
+    body: t(
+      "pg.services.corporate.collective1.body",
+      "Trips, activities, seminars and events for Technical Architecture Schools, Universities, and Postgraduate Courses.",
+    ),
     target: "group-trips",
   },
   {
-    title: "Professional Groups",
-    body: "Travel, activities, seminars and events aimed at professionals, schools and companies in the construction or design sector.",
+    title: t("pg.services.corporate.collective2.title", "Professional Groups"),
+    body: t(
+      "pg.services.corporate.collective2.body",
+      "Travel, activities, seminars and events aimed at professionals, schools and companies in the construction or design sector.",
+    ),
     target: "custom-itineraries",
   },
   {
-    title: "Corporate & Individuals",
-    body: "Bespoke travel, activities, seminars and events for professionals, architecture lovers, and corporate clients.",
+    title: t("pg.services.corporate.collective3.title", "Corporate & Individuals"),
+    body: t(
+      "pg.services.corporate.collective3.body",
+      "Bespoke travel, activities, seminars and events for professionals, architecture lovers, and corporate clients.",
+    ),
     target: "custom-itineraries",
   },
 ];
@@ -289,11 +438,14 @@ function ServicesPage() {
 
   // CTA Card from CMS (e.g. section "group-trips_cta", "custom-itineraries_cta", "corporate_cta")
   const ctaCms = active ? getCmsSection(cmsPage, `${active.id}_cta`) : undefined;
-  const ctaEyebrow = ctaCms?.subtitle || "Need a Customized Proposal?";
-  const ctaTitle = ctaCms?.title || "Tailor-Made Architectural Travel";
+  const ctaEyebrow = ctaCms?.subtitle || t("pg.services.ctaEyebrow", "Need a Customized Proposal?");
+  const ctaTitle = ctaCms?.title || t("pg.services.ctaTitle", "Tailor-Made Architectural Travel");
   const ctaBody =
     ctaCms?.body ||
-    "Our team collaborates directly with university heads, teachers, and corporate leaders to design bespoke itineraries.";
+    t(
+      "pg.services.ctaBody",
+      "Our team collaborates directly with university heads, teachers, and corporate leaders to design bespoke itineraries.",
+    );
 
   // What We Handle Section from CMS
   const whatWeHandleCms = getCmsSection(cmsPage, "what_we_handle");
@@ -356,7 +508,7 @@ function ServicesPage() {
               <div className="space-y-4 border-b border-[var(--ink)]/20 pb-8">
                 <Breadcrumbs
                   items={[
-                    { name: "Travel services", path: "/services" },
+                    { name: t("pg.services.crumb", "Travel services"), path: "/services" },
                     { name: SERVICE_SEO[active.id]?.crumb ?? active.t },
                   ]}
                 />
@@ -399,7 +551,7 @@ function ServicesPage() {
                         >
                           <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
                           <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)] block">
-                            Academic Advantage 0{i + 1}
+                            {tf("pg.services.academicAdvantage", { n: `0${i + 1}` })}
                           </span>
                           <h4 className="text-base font-bold uppercase">{c.title}</h4>
                           <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
@@ -412,7 +564,9 @@ function ServicesPage() {
 
                   {/* WE TAKE CARE OF: GRID CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
-                    <h3 className="text-xl font-bold uppercase">We Take Care Of:</h3>
+                    <h3 className="text-xl font-bold uppercase">
+                      {t("pg.services.weTakeCare", "We Take Care Of:")}
+                    </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {careBullets.map((d, i) => (
                         <div
@@ -449,7 +603,7 @@ function ServicesPage() {
                         >
                           <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
                           <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)] block">
-                            Professional Focus 0{i + 1}
+                            {tf("pg.services.professionalFocus", { n: `0${i + 1}` })}
                           </span>
                           <h4 className="text-base font-bold uppercase">{c.title}</h4>
                           <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
@@ -462,7 +616,9 @@ function ServicesPage() {
 
                   {/* WE TAKE CARE OF: GRID CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
-                    <h3 className="text-xl font-bold uppercase">Tailor-Made Scope:</h3>
+                    <h3 className="text-xl font-bold uppercase">
+                      {t("pg.services.tailorMadeScope", "Tailor-Made Scope:")}
+                    </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {careBullets.map((d, i) => (
                         <div
@@ -492,7 +648,8 @@ function ServicesPage() {
                   {/* THREE COLLECTIVES CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
                     <h3 className="text-xl font-bold uppercase">
-                      {collectivesCmsSec?.title || "Target Collectives & Organizations:"}
+                      {collectivesCmsSec?.title ||
+                        t("pg.services.targetCollectives", "Target Collectives & Organizations:")}
                     </h3>
                     <div className="grid gap-4">
                       {corporateCollectives.map((c, i) => (
@@ -502,7 +659,7 @@ function ServicesPage() {
                         >
                           <div>
                             <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)] block mb-1">
-                              Collective 0{i + 1}
+                              {tf("pg.services.collective", { n: `0${i + 1}` })}
                             </span>
                             <h4 className="text-base md:text-lg font-bold uppercase">{c.title}</h4>
                             <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
@@ -514,7 +671,7 @@ function ServicesPage() {
                             search={{ service: c.target }}
                             className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.16em] text-[var(--coral-ink)] hover:underline pt-1"
                           >
-                            Explore {c.title} →
+                            {tf("pg.services.exploreCollective", { title: c.title })}
                           </Link>
                         </div>
                       ))}
@@ -523,7 +680,9 @@ function ServicesPage() {
 
                   {/* WE TAKE CARE OF: GRID CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
-                    <h3 className="text-xl font-bold uppercase">Executive Scope & Services:</h3>
+                    <h3 className="text-xl font-bold uppercase">
+                      {t("pg.services.executiveScope", "Executive Scope & Services:")}
+                    </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {careBullets.map((d, i) => (
                         <div
@@ -561,14 +720,16 @@ function ServicesPage() {
           <div className="space-y-12">
             <div className="text-center max-w-3xl mx-auto space-y-3">
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--coral-ink)] font-mono">
-                Architecture Travel Services
+                {t("pg.services.eyebrow", "Architecture Travel Services")}
               </span>
               <h1 className="text-3xl md:text-5xl font-extrabold uppercase leading-tight">
-                Specialized Travel Solutions
+                {t("pg.services.heading", "Specialized Travel Solutions")}
               </h1>
               <p className="text-sm md:text-base text-[var(--ink)]/80 font-medium">
-                Choose a specialized service below to explore customized itineraries, academic
-                agreements, and professional seminars.
+                {t(
+                  "pg.services.intro",
+                  "Choose a specialized service below to explore customized itineraries, academic agreements, and professional seminars.",
+                )}
               </p>
             </div>
 
@@ -602,7 +763,7 @@ function ServicesPage() {
                       <div className="p-6 space-y-4">
                         <div className="flex items-center justify-between border-b border-[var(--ink)]/15 pb-2">
                           <span className="text-xs font-mono font-bold uppercase text-[var(--coral-ink)]">
-                            Service {s.n}
+                            {tf("pg.services.serviceNumber", { n: s.n })}
                           </span>
                           <span className="text-xs uppercase font-medium text-[var(--ink)]/60">
                             Artchitectours
@@ -621,7 +782,7 @@ function ServicesPage() {
 
                     <div className="p-6 pt-0">
                       <div className="w-full border border-[var(--ink)] bg-[var(--ink)] text-white py-3 text-center text-xs font-bold uppercase tracking-[0.16em] group-hover:bg-[var(--coral)] transition-colors flex items-center justify-center gap-2">
-                        <span>Explore Service</span>
+                        <span>{t("pg.services.explore", "Explore Service")}</span>
                         <span>→</span>
                       </div>
                     </div>
@@ -638,10 +799,11 @@ function ServicesPage() {
         <div className="w-full space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-xs font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)]">
-              {whatWeHandleCms?.subtitle || "Full Scope Management"}
+              {whatWeHandleCms?.subtitle || t("pg.services.handleEyebrow", "Full Scope Management")}
             </span>
             <h2 className="text-2xl md:text-4xl font-extrabold uppercase leading-tight">
-              {whatWeHandleCms?.title || "End-to-End Architectural Logistics"}
+              {whatWeHandleCms?.title ||
+                t("pg.services.handleHeading", "End-to-End Architectural Logistics")}
             </h2>
             <p className="text-xs md:text-sm text-[var(--ink)]/75">
               {whatWeHandleCms?.body?.trim() || t("services.intro")}

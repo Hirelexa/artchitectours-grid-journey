@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { CLUB_JOIN_ID, isPassportLink } from "@/lib/clubPassport";
 import { findActiveSection, isNavActive, type NavItem, type NavSubItem } from "@/lib/siteMenu";
+import { t } from "@/lib/i18n";
 
 export type { NavItem, NavSubItem } from "@/lib/siteMenu";
 
@@ -13,46 +14,60 @@ const SUBMENU_FALLBACK_TOP = 290;
 
 export const DEFAULT_NAV: NavItem[] = [
   {
-    label: "TRIPS ·",
+    label: t("pg.nav.trips", "TRIPS ·"),
     to: "/trips",
     sub: [
-      { label: "Next Departures", to: "/trips/next-departures" },
-      { label: "Destinations", to: "/destinations" },
-      { label: "Make Your Own Trip", to: "/make-your-own-trip" },
+      { label: t("pg.nav.nextDepartures", "Next Departures"), to: "/trips/next-departures" },
+      { label: t("pg.nav.destinations", "Destinations"), to: "/destinations" },
+      { label: t("pg.nav.makeYourOwnTrip", "Make Your Own Trip"), to: "/make-your-own-trip" },
     ],
   },
   {
-    label: "CLUB ·",
+    label: t("pg.nav.club", "CLUB ·"),
     to: "/club",
     sub: [
-      { label: "Architecture Trips CLUB", to: "/club" },
-      { label: "Member Privileges", to: "/club", hash: "privileges" },
+      { label: t("pg.nav.clubHome", "Architecture Trips CLUB"), to: "/club" },
+      { label: t("pg.nav.privileges", "Member Privileges"), to: "/club", hash: "privileges" },
     ],
   },
   {
-    label: "TRAVEL SERVICES ·",
+    label: t("pg.nav.services", "TRAVEL SERVICES ·"),
     to: "/services",
     sub: [
-      { label: "Group Trips", to: "/services", search: { service: "group-trips" } },
-      { label: "Custom Itineraries", to: "/services", search: { service: "custom-itineraries" } },
-      { label: "Corporate Journeys", to: "/services", search: { service: "corporate" } },
+      {
+        label: t("pg.nav.groupTrips", "Group Trips"),
+        to: "/services",
+        search: { service: "group-trips" },
+      },
+      {
+        label: t("pg.nav.customItineraries", "Custom Itineraries"),
+        to: "/services",
+        search: { service: "custom-itineraries" },
+      },
+      {
+        label: t("pg.nav.corporate", "Corporate Journeys"),
+        to: "/services",
+        search: { service: "corporate" },
+      },
     ],
   },
   {
-    label: "ABOUT US ·",
+    label: t("pg.nav.about", "ABOUT US ·"),
     to: "/about",
     sub: [
-      { label: "Company / Agency", to: "/about", hash: "company" },
-      { label: "Clients", to: "/about", hash: "clients" },
-      { label: "Reviews", to: "/about", hash: "reviews" },
-      { label: "Booking Conditions", to: "/about", hash: "conditions" },
-      { label: "CSR", to: "/about", hash: "csr" },
+      { label: t("about.company", "Company / Agency"), to: "/about", hash: "company" },
+      { label: t("about.clients", "Clients"), to: "/about", hash: "clients" },
+      { label: t("about.reviews", "Reviews"), to: "/about", hash: "reviews" },
+      { label: t("about.conditions", "Booking Conditions"), to: "/about", hash: "conditions" },
+      { label: t("about.csr", "CSR"), to: "/about", hash: "csr" },
     ],
   },
   {
-    label: "CONTACT ·",
+    label: t("pg.nav.contact", "CONTACT ·"),
     to: "/contact",
-    sub: [{ label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" }],
+    sub: [
+      { label: t("pg.nav.newsletter", "Subscribe Newsletter"), to: "/contact", hash: "newsletter" },
+    ],
   },
 ];
 
@@ -172,7 +187,7 @@ export function VerticalNav({
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t("pg.a11y.primaryNav", "Primary")}
       className={
         "hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-[133.334vh] z-30 " +
         className
@@ -182,7 +197,11 @@ export function VerticalNav({
         <button
           type="button"
           onClick={toggle}
-          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          aria-label={
+            collapsed
+              ? t("pg.a11y.expandNav", "Expand navigation")
+              : t("pg.a11y.collapseNav", "Collapse navigation")
+          }
           aria-expanded={!collapsed}
           className="flex w-[40px] md:w-[48px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] hover:bg-[#FF5A4E]/10 transition-colors z-10 cursor-pointer group"
         >
@@ -269,7 +288,10 @@ export function MobileNav({ items: rawItems = DEFAULT_NAV }: { items?: NavItem[]
     // bottom edge), so a 3rd row is separated too. The language switcher
     // (client 25/11 #2.17) is the last cell: beside the last item when the
     // count is odd, a full-width row otherwise.
-    <nav aria-label="Primary mobile" className="md:hidden grid grid-cols-2 bg-[var(--paper)]">
+    <nav
+      aria-label={t("pg.a11y.primaryNavMobile", "Primary mobile")}
+      className="md:hidden grid grid-cols-2 bg-[var(--paper)]"
+    >
       {items.map((it, index) => {
         const active = index === sectionIndex;
         return (

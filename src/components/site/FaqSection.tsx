@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 export type FaqCopy = {
   eyebrow?: string;
   heading?: string;
@@ -5,31 +7,42 @@ export type FaqCopy = {
   faqs?: Array<{ question: string; answer: string }>;
 };
 
-const DEFAULT_FAQS = [
+// Shown only when the CMS has no FAQ items; in the site language (06/12).
+const defaultFaqs = () => [
   {
-    question: "What is Artchitectours?",
-    answer:
+    question: t("hm.faq.q1", "What is Artchitectours?"),
+    answer: t(
+      "hm.faq.a1",
       "Artchitectours is a travel agency specialized in architectural trips. Every itinerary is curated by architects and focuses on architecture, urbanism and design.",
+    ),
   },
   {
-    question: "How are the trips curated?",
-    answer:
+    question: t("hm.faq.q2", "How are the trips curated?"),
+    answer: t(
+      "hm.faq.a2",
       "Trips are designed and led by architects who select buildings, studios and city routes with genuine architectural or urban-planning significance, rather than standard tourist stops.",
+    ),
   },
   {
-    question: "Can I join a scheduled group trip or book a custom itinerary?",
-    answer:
+    question: t("hm.faq.q3", "Can I join a scheduled group trip or book a custom itinerary?"),
+    answer: t(
+      "hm.faq.a3",
       "Both are available. You can book a spot on a scheduled open departure, or contact Artchitectours to plan a custom architectural trip for your group.",
+    ),
   },
   {
-    question: "Which destinations does Artchitectours cover?",
-    answer:
+    question: t("hm.faq.q4", "Which destinations does Artchitectours cover?"),
+    answer: t(
+      "hm.faq.a4",
       "Artchitectours runs architectural trips across Europe, the Americas and Asia, including destinations such as Brazil, Japan, Spain, and the United States.",
+    ),
   },
   {
-    question: "How do I book a trip?",
-    answer:
+    question: t("hm.faq.q5", "How do I book a trip?"),
+    answer: t(
+      "hm.faq.a5",
       "Open the Trips page, choose a scheduled or proposed trip, and follow the booking flow. For custom requests, use the Contact page to reach the team directly.",
+    ),
   },
 ];
 
@@ -59,10 +72,10 @@ function FaqColumn({ items }: { items: Array<{ question: string; answer: string 
 // No FAQPage JSON-LD: Google retired FAQ rich results (backlog SEO-22/25). The
 // answers are plain server-rendered text inside <details>, readable without JS.
 export function FaqSection({ copy }: { copy?: FaqCopy }) {
-  const eyebrow = copy?.eyebrow || "FAQ";
-  const heading = copy?.heading || "Frequently asked questions";
+  const eyebrow = copy?.eyebrow || t("hm.faq.eyebrow", "FAQ");
+  const heading = copy?.heading || t("hm.faq.heading", "Frequently asked questions");
   const intro = copy?.intro;
-  const items = copy?.faqs && copy.faqs.length > 0 ? copy.faqs : DEFAULT_FAQS;
+  const items = copy?.faqs && copy.faqs.length > 0 ? copy.faqs : defaultFaqs();
 
   const mid = Math.ceil(items.length / 2);
   const leftFaqs = items.slice(0, mid);

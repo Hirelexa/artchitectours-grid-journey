@@ -3,6 +3,7 @@ import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 import { cmsLang, getSiteLang } from "@/lib/i18n";
+import { countLabel, localizeDuration } from "@/lib/localize";
 import { parseSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
 import { sanitizeFrame, type ImageFrame } from "@/lib/frame";
 import { formatDateRangeDMY } from "@/lib/dates";
@@ -346,6 +347,7 @@ const HOURS_ONLY_RE = /^\s*\d+(?:[.,]\d+)?\s*h(?:ours?|rs?)?\s*$/i;
  * placeholder "4h" Duration on most multi-day trips, so an hours-only text is
  * skipped (never shown for a trip) and the next candidate is used. Callers
  * pass the API's own values first and the static copy (exact slug only) last.
+ * In the site language (06/12): "6 days" / "6 días" / "6 jours".
  */
 export function tripDuration(
   span: {
@@ -356,24 +358,24 @@ export function tripDuration(
   ...candidates: Array<string | null | undefined>
 ): string | undefined {
   if (span.duration_days && span.duration_days > 0) {
-    return `${span.duration_days} ${span.duration_days === 1 ? "day" : "days"}`;
+    return countLabel(span.duration_days, "day");
   }
   if (span.departureDate && span.returnDate) {
     const start = Date.parse(span.departureDate.slice(0, 10));
     const end = Date.parse(span.returnDate.slice(0, 10));
     if (!Number.isNaN(start) && !Number.isNaN(end) && end >= start) {
       const days = Math.round((end - start) / 86_400_000) + 1;
-      return `${days} ${days === 1 ? "day" : "days"}`;
+      return countLabel(days, "day");
     }
   }
   const candidate = candidates.find((c) => c && c.trim() && !HOURS_ONLY_RE.test(c));
-  return candidate ? candidate.trim() : undefined;
+  return candidate ? localizeDuration(candidate.trim()) : undefined;
 }
 
 /** "N days" from the number of programme days, or undefined. */
 function programDuration(program?: unknown[] | null): string | undefined {
   const days = Array.isArray(program) ? program.length : 0;
-  return days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : undefined;
+  return days > 0 ? countLabel(days, "day") : undefined;
 }
 
 /**
@@ -1845,7 +1847,7 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
       : "On request",
     status: "Open",
     bookingCtaLabel: "Customize & Book",
-    duration: `${mot.min_days || 3}+ days`,
+    duration: localizeDuration(`${mot.min_days || 3}+ days`),
     lat,
     lng,
     map: latLngToMapPercent(lat, lng),

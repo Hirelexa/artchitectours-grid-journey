@@ -6,6 +6,7 @@ import {
   type MotCheckoutResponse,
 } from "@/lib/api";
 import { friendlyError } from "@/lib/friendlyError";
+import { t, tf } from "@/lib/i18n";
 
 // Global Payments Open Banking — shown after the customer authorises at their
 // bank. The backend asks Global Payments for the real status on every poll;
@@ -14,26 +15,33 @@ import { friendlyError } from "@/lib/friendlyError";
 const POLL_MS = 3000;
 const POLL_WINDOW_MS = 3 * 60 * 1000;
 
-const COPY = {
-  checkingTitle: "Confirming your bank payment…",
-  checkingBody: "Please keep this page open while we confirm the payment with your bank.",
-  paidTitle: "Payment confirmed",
-  paidBody: (ref: string) => `Thank you — your bank payment for booking ${ref} has been received.`,
-  emailSent: "A confirmation email with your booking details is on its way.",
-  paidNow: "Paid now",
-  balance: "Balance to pay",
-  pendingTitle: "Pending payment",
-  pendingBody: (ref: string) =>
-    `Your bank is still processing the payment for booking ${ref}. Your reservation is held as Pending Payment — we will email you as soon as the payment is confirmed.`,
-  checkAgain: "Check again",
-  failedTitle: "Bank payment not completed",
-  failedBody:
-    "The payment was cancelled or declined by your bank. No money has been taken, and your booking is still reserved — you can try the bank payment again.",
-  tryAgain: "Try bank payment again",
-  redirecting: "Redirecting to your bank…",
-  errorTitle: "We couldn't check the payment",
-  reference: "Booking reference",
-};
+// Texts in the site language (06/12 translation pass); keys in lib/labels/home.ts.
+function copy() {
+  return {
+    checkingTitle: t("hm.bank.checkingTitle", "Confirming your bank payment…"),
+    checkingBody: t(
+      "hm.bank.checkingBody",
+      "Please keep this page open while we confirm the payment with your bank.",
+    ),
+    paidTitle: t("hm.bank.paidTitle", "Payment confirmed"),
+    paidBody: (ref: string) => tf("hm.bank.paidBody", { ref }),
+    emailSent: t("hm.bank.emailSent", "A confirmation email with your booking details is on its way."),
+    paidNow: t("hm.bank.paidNow", "Paid now"),
+    balance: t("hm.bank.balance", "Balance to pay"),
+    pendingTitle: t("hm.bank.pendingTitle", "Pending payment"),
+    pendingBody: (ref: string) => tf("hm.bank.pendingBody", { ref }),
+    checkAgain: t("hm.bank.checkAgain", "Check again"),
+    failedTitle: t("hm.bank.failedTitle", "Bank payment not completed"),
+    failedBody: t(
+      "hm.bank.failedBody",
+      "The payment was cancelled or declined by your bank. No money has been taken, and your booking is still reserved — you can try the bank payment again.",
+    ),
+    tryAgain: t("hm.bank.tryAgain", "Try bank payment again"),
+    redirecting: t("hm.bank.redirecting", "Redirecting to your bank…"),
+    errorTitle: t("hm.bank.errorTitle", "We couldn't check the payment"),
+    reference: t("hm.bank.reference", "Booking reference"),
+  };
+}
 
 function money(n: number, ccy: string) {
   return `${ccy} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -108,7 +116,7 @@ export function MotBankPaymentStatus({
       hasError = true;
       consecutiveErrors.current += 1;
       // Transient lookup failure — keep polling within the window.
-      setError(friendlyError(e, "Something went wrong."));
+      setError(friendlyError(e, t("hm.bank.genericError", "Something went wrong.")));
     }
     if (Date.now() - startedAt.current < POLL_WINDOW_MS) {
       const delay = hasError
@@ -152,10 +160,11 @@ export function MotBankPaymentStatus({
       checkAgain();
     } catch (e) {
       setRetrying(false);
-      setError(friendlyError(e, "Could not restart the bank payment."));
+      setError(friendlyError(e, t("hm.bank.restartError", "Could not restart the bank payment.")));
     }
   };
 
+  const COPY = copy();
   const ref = booking?.reference || bookingId.slice(0, 8).toUpperCase();
   const ccy = booking?.currency || "EUR";
   const paidNow = booking

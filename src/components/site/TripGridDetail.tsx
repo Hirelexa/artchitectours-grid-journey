@@ -1,11 +1,15 @@
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { t, tf } from "@/lib/i18n";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { localizeDuration, unitWord } from "@/lib/localize";
+import { localizeTermText } from "@/lib/bookingTerms";
 import {
   clubPriceLabel,
   isCatalogueTrip,
+  localizeDayLabel,
   priceExtras,
   showsPrice,
+  transportModeLabel,
   tripKind,
 } from "@/components/site/TripCard";
 import { frameStyle, type ImageFrame } from "@/lib/frame";
@@ -26,6 +30,21 @@ const TABS: { key: TabKey; labelKey: string }[] = [
 
 function hotelTitle(h: HotelItem | string): string {
   return typeof h === "string" ? h : h.title;
+}
+
+// Booking-button labels the backend / WordPress import sends in English.
+const CTA_LABEL_KEYS: Record<string, string> = {
+  "book now": "cta.bookNow",
+  "book this trip": "tp.cta.bookThisTrip",
+  "book this tour": "tp.cta.bookThisTrip",
+  "get my budget": "tp.cta.getBudget",
+  "customize & book": "map.customize",
+};
+
+/** The trip's booking-button label in the site language (shown as typed on the English site). */
+function bookingCtaText(label: string): string {
+  const key = CTA_LABEL_KEYS[label.trim().toLowerCase()];
+  return key && getSiteLang() !== "en" ? t(key, label) : label;
 }
 
 // ---- Each tab owns its own dedicated content component ----
@@ -151,7 +170,7 @@ function ProgramPanel({
         const inlineImage = dayImageFor?.(index);
         const cleanTitle = cleanRawMarkup(dayItem.title || "");
         const paragraphs = sanitizeAndFormatParagraphs(
-          dayItem.body || dayItem.title || "No body content for this day.",
+          dayItem.body || dayItem.title || t("tp.noDayContent", "No body content for this day."),
         );
 
         return (
@@ -181,7 +200,7 @@ function ProgramPanel({
               </div>
             )}
             <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
-              {cleanRawMarkup(dayItem.date) || tf("trip.day", { n: index + 1 })}
+              {localizeDayLabel(cleanRawMarkup(dayItem.date)) || tf("trip.day", { n: index + 1 })}
             </span>
             <div className="pt-1 w-full">
               {cleanTitle && (
@@ -300,7 +319,7 @@ function HighlightsPanel({
   if (highlights.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        Highlights for this trip are available on request.
+        {t("tp.highlightsOnRequest", "Highlights for this trip are available on request.")}
       </div>
     );
   }
@@ -379,7 +398,8 @@ function HotelsPanel({
               )}
               {item?.price && !hidePrices && (
                 <div className="text-xs md:text-sm font-bold text-[var(--coral-ink)]">
-                  {cleanRawMarkup(item.price)}
+                  {/* Often a stay ("3 nights") rather than an amount. */}
+                  {localizeDuration(cleanRawMarkup(item.price))}
                 </div>
               )}
             </div>
@@ -390,13 +410,6 @@ function HotelsPanel({
     </div>
   );
 }
-
-const TRANSPORT_LABEL: Record<string, string> = {
-  FLIGHTS: "Flights",
-  FLIGHT: "Flight",
-  TRAIN: "Train",
-  CAR: "Car",
-};
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -454,32 +467,39 @@ function PriceTermsPanel({
     <div className="space-y-6">
       {catalogue ? (
         <div data-testid="catalogue-enquiry">
-          <SectionTitle>Tailor-made trip</SectionTitle>
+          <SectionTitle>{t("tp.tailorMade", "Tailor-made trip")}</SectionTitle>
           <p className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium mb-3">
-            This trip is organised on request for your group and dates. Ask us for a tailor-made
-            programme and budget.
+            {t(
+              "tp.tailorMadeText",
+              "This trip is organised on request for your group and dates. Ask us for a tailor-made programme and budget.",
+            )}
           </p>
           <button
             type="button"
             onClick={() => onProceedToBudget()}
             className="bg-[var(--coral)] hover:opacity-90 text-[var(--ink)] font-mono font-extrabold text-sm uppercase px-5 py-2 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] cursor-pointer"
           >
-            {(trip.bookingCtaLabel || "Get my budget").toUpperCase()}
+            {bookingCtaText(trip.bookingCtaLabel || "Get my budget").toUpperCase()}
           </button>
         </div>
       ) : (
         <div>
           <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">
-            Price
+            {t("tp.fact.price", "Price")}
           </div>
           {showsPrice(trip) ? (
             <PanelPrice trip={trip} />
           ) : (
-            <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">On request</div>
+            <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">
+              {t("tp.onRequest", "On request")}
+            </div>
           )}
           {trip.bookingLeadDays ? (
             <p className="mt-1.5 text-xs md:text-sm text-[var(--ink)]/80 font-medium">
-              Bookings close {trip.bookingLeadDays} days before departure.
+              {tf("tp.bookingsClose", {
+                n: trip.bookingLeadDays,
+                days: unitWord(trip.bookingLeadDays, "day"),
+              })}
             </p>
           ) : null}
         </div>
@@ -487,7 +507,7 @@ function PriceTermsPanel({
 
       {!catalogue && departures.length > 0 && (
         <div>
-          <SectionTitle>Available departures</SectionTitle>
+          <SectionTitle>{t("tp.availableDepartures", "Available departures")}</SectionTitle>
           <div className="space-y-2">
             {departures.map((d) => {
               const isFull = (d.availableSlots ?? 0) <= 0;
@@ -504,7 +524,12 @@ function PriceTermsPanel({
                 >
                   <span>{formatDateDMY(d.date) || cleanRawMarkup(d.date)}</span>
                   <span className="text-xs font-semibold">
-                    {isFull ? "Full" : `${d.availableSlots} spots`}
+                    {isFull
+                      ? t("tag.full", "Full")
+                      : tf("tp.spotsCount", {
+                          n: d.availableSlots,
+                          spots: unitWord(d.availableSlots, "spot"),
+                        })}
                   </span>
                 </button>
               );
@@ -515,7 +540,7 @@ function PriceTermsPanel({
 
       {(trip.included?.length ?? 0) > 0 && (
         <div>
-          <SectionTitle>Included</SectionTitle>
+          <SectionTitle>{t("section.included", "Included")}</SectionTitle>
           <ul className="space-y-1.5">
             {trip.included!.map((item, i) => (
               <li
@@ -531,7 +556,7 @@ function PriceTermsPanel({
 
       {(trip.notIncluded?.length ?? 0) > 0 && (
         <div>
-          <SectionTitle>Not included</SectionTitle>
+          <SectionTitle>{t("tp.notIncluded", "Not included")}</SectionTitle>
           <ul className="space-y-1.5">
             {trip.notIncluded!.map((item, i) => (
               <li
@@ -548,7 +573,7 @@ function PriceTermsPanel({
       {/* Trip-level transport options (admin wizard → Trip page → Transport, #2.16). */}
       {transport.length > 0 && (
         <div data-testid="trip-transport">
-          <SectionTitle>Transport</SectionTitle>
+          <SectionTitle>{t("tp.transport", "Transport")}</SectionTitle>
           <ul className="space-y-1.5">
             {transport.map((tr, i) => (
               <li
@@ -556,9 +581,9 @@ function PriceTermsPanel({
                 className="flex flex-wrap items-baseline gap-x-2 text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
               >
                 <span className="font-extrabold uppercase tracking-wide">
-                  {TRANSPORT_LABEL[String(tr.mode).toUpperCase()] ?? cleanRawMarkup(tr.mode)}
+                  {transportModeLabel(tr.mode) ?? cleanRawMarkup(tr.mode)}
                 </span>
-                <span>from {cleanRawMarkup(tr.departureCity)}</span>
+                <span>{tf("tp.transport.from", { city: cleanRawMarkup(tr.departureCity) })}</span>
                 {!catalogue && tr.price ? (
                   <span className="font-bold text-[var(--coral-ink)]">· {cleanRawMarkup(tr.price)}</span>
                 ) : null}
@@ -570,14 +595,14 @@ function PriceTermsPanel({
 
       {(trip.bookingConditions?.length ?? 0) > 0 && (
         <div>
-          <SectionTitle>Booking conditions</SectionTitle>
+          <SectionTitle>{t("tp.bookingConditions", "Booking conditions")}</SectionTitle>
           <ul className="space-y-1.5">
             {trip.bookingConditions!.map((item, i) => (
               <li
                 key={i}
                 className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
               >
-                {cleanRawMarkup(item)}
+                {localizeTermText(cleanRawMarkup(item))}
               </li>
             ))}
           </ul>
@@ -585,10 +610,11 @@ function PriceTermsPanel({
       )}
 
       {/* The trip's own cancellation lines, else its policy / the Booking
-          defaults (Admin → Site settings) as a table (#2.15). */}
+          defaults (Admin → Site settings) as a table (#2.15). Periods, charges
+          and the note typed in English are shown in the site language. */}
       {(cancellationLines.length > 0 || cancellationTerms.length > 0) && (
         <div data-testid="trip-cancellation">
-          <SectionTitle>Cancellation</SectionTitle>
+          <SectionTitle>{t("tp.cancellation", "Cancellation")}</SectionTitle>
           {cancellationLines.length > 0 ? (
             <ul className="space-y-1.5">
               {cancellationLines.map((item, i) => (
@@ -596,7 +622,7 @@ function PriceTermsPanel({
                   key={i}
                   className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
                 >
-                  {cleanRawMarkup(item)}
+                  {localizeTermText(cleanRawMarkup(item))}
                 </li>
               ))}
             </ul>
@@ -605,18 +631,22 @@ function PriceTermsPanel({
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider">
                   <th className="py-1.5 pr-3 font-extrabold border-b border-[var(--ink)]/30">
-                    Cancellation before departure
+                    {t("tp.cancellationBefore", "Cancellation before departure")}
                   </th>
                   <th className="py-1.5 font-extrabold border-b border-[var(--ink)]/30 text-right">
-                    Charge
+                    {t("tp.charge", "Charge")}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {cancellationTerms.map((row, i) => (
                   <tr key={i} className="border-b border-[var(--ink)]/10">
-                    <td className="py-1.5 pr-3 font-medium">{cleanRawMarkup(row.period)}</td>
-                    <td className="py-1.5 text-right font-bold">{cleanRawMarkup(row.charge)}</td>
+                    <td className="py-1.5 pr-3 font-medium">
+                      {localizeTermText(cleanRawMarkup(row.period))}
+                    </td>
+                    <td className="py-1.5 text-right font-bold">
+                      {localizeTermText(cleanRawMarkup(row.charge))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -624,7 +654,7 @@ function PriceTermsPanel({
           )}
           {cancellationLines.length === 0 && trip.cancellationNote ? (
             <p className="mt-2 text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
-              {cleanRawMarkup(trip.cancellationNote)}
+              {localizeTermText(cleanRawMarkup(trip.cancellationNote))}
             </p>
           ) : null}
         </div>
@@ -719,7 +749,7 @@ function AddOnsPanel({
         </ul>
       ) : addons.length === 0 ? (
         <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-          No optional add-ons for this trip.
+          {t("tp.noAddons", "No optional add-ons for this trip.")}
         </div>
       ) : (
         <ul className="space-y-3.5">
@@ -982,7 +1012,7 @@ export function TripGridDetail({
         <div
           className="lg:w-[46%] xl:w-[42%] shrink-0 h-72 sm:h-96 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)] relative focus-visible:outline-2 focus-visible:outline-[var(--coral)]"
           role="region"
-          aria-roledescription="carousel"
+          aria-roledescription={t("tp.carousel", "carousel")}
           aria-label={trip.destination}
           tabIndex={slideCount > 1 ? 0 : undefined}
           onMouseEnter={() => setHoverPaused(true)}
@@ -1050,7 +1080,8 @@ export function TripGridDetail({
               data-active-day={activeDay}
               className="absolute top-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full max-w-[60%] truncate"
             >
-              {cleanRawMarkup(programDays[activeDay].date) || tf("trip.day", { n: activeDay + 1 })}
+              {localizeDayLabel(cleanRawMarkup(programDays[activeDay].date)) ||
+                tf("trip.day", { n: activeDay + 1 })}
               {programDays[activeDay].title
                 ? ` · ${cleanRawMarkup(programDays[activeDay].title)}`
                 : ""}
@@ -1106,7 +1137,7 @@ export function TripGridDetail({
             onClick={() => handleProceedToBudget(departures[0]?.date)}
             className="absolute bottom-4 right-4 bg-[var(--coral)] hover:opacity-90 text-[var(--ink)] font-mono font-extrabold text-sm md:text-base uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
           >
-            • {(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()} •
+            • {bookingCtaText(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()} •
           </button>
         </div>
 

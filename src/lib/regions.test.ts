@@ -68,3 +68,26 @@ describe("featured Trips destinations (client 23/11 §8.2)", () => {
     expect(regions[2].trips.map((t) => t.slug)).toEqual(["barcelona-trip", "venice-trip"]);
   });
 });
+
+describe("normalizeContinent — ES/FR payloads (06/12)", () => {
+  it("maps the translated continents to the same region keys", async () => {
+    const { normalizeContinent } = await import("./regions");
+    const cases: Array<[string, string]> = [
+      ["Arquitectura Europea", "European Architecture"],
+      ["Architecture européenne", "European Architecture"],
+      ["Arquitectura mediterránea-europea", "Mediterranean-European Architecture"],
+      ["Architecture méditerranéenne-européenne", "Mediterranean-European Architecture"],
+      ["América", "America"],
+      ["Amérique", "America"],
+      ["Sudamerica", "America"],
+      ["Amérique du Sud", "America"],
+      ["Asia y Oceanía", "Asia and Oceania"],
+      ["Asie et Océanie", "Asia and Oceania"],
+      ["África y Medio Oriente", "Africa and Middle East"],
+      ["Afrique et Moyen-Orient", "Africa and Middle East"],
+      ["European Architecture", "European Architecture"],
+      ["Atlantis", "Atlantis"],
+    ];
+    for (const [raw, key] of cases) expect(normalizeContinent(raw)).toBe(key);
+  });
+});

@@ -25,11 +25,13 @@ import {
 } from "../lib/seo";
 import { loadAnalytics, onConsentChange, trackPageView } from "../lib/analytics";
 import { ConsentBanner } from "../components/site/ConsentBanner";
-import { cmsLang, getSiteLang } from "../lib/i18n";
+import { cmsLang, getSiteLang, t } from "../lib/i18n";
 
-const DEFAULT_TITLE = "Architecture Trips Guided by Architects | Artchitectours";
-const DEFAULT_DESCRIPTION =
-  "Architecture trips curated and guided by architects: scheduled group departures and tailor-made itineraries to the world's key buildings, studios and cities.";
+const DEFAULT_TITLE = t("pg.site.title", "Architecture Trips Guided by Architects | Artchitectours");
+const DEFAULT_DESCRIPTION = t(
+  "pg.site.description",
+  "Architecture trips curated and guided by architects: scheduled group departures and tailor-made itineraries to the world's key buildings, studios and cities.",
+);
 
 const TRIP_RELATED_EVENTS = new Set([
   "trip.created",
@@ -56,16 +58,18 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">
+          {t("pg.notFound.title", "Page not found")}
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {t("pg.notFound.text", "The page you're looking for doesn't exist or has been moved.")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("pg.notFound.goHome", "Go home")}
           </Link>
         </div>
       </div>
@@ -84,10 +88,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {t("pg.error.title", "This page didn't load")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          {t("pg.error.text", "Something went wrong on our end. You can try refreshing or head back home.")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -97,13 +101,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("pg.error.retry", "Try again")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("pg.notFound.goHome", "Go home")}
           </a>
         </div>
       </div>
@@ -155,7 +159,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // (TanStack keeps the deepest match); <link> tags are concatenated, so the
     // canonical is NOT emitted here — every indexable route sets its own.
     const seo = buildHead({
-      title: isNotFound ? "Page not found | Artchitectours" : DEFAULT_TITLE,
+      title: isNotFound
+        ? t("pg.notFound.metaTitle", "Page not found | Artchitectours")
+        : DEFAULT_TITLE,
       rawTitle: true,
       noindex: isNotFound,
       description: DEFAULT_DESCRIPTION,

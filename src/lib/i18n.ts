@@ -1,5 +1,12 @@
 export type SiteLanguage = "en" | "es" | "fr";
 
+// 06/12 translation pass: per-area label dictionaries (type-only import of
+// SiteLanguage there, so no import cycle at runtime).
+import { TRIP_LABELS } from "@/lib/labels/trip";
+import { HOME_LABELS } from "@/lib/labels/home";
+import { PAGE_LABELS } from "@/lib/labels/pages";
+import { FORM_LABELS } from "@/lib/labels/forms";
+
 export function getSiteLang(): SiteLanguage {
   let envLang = "";
   try {
@@ -444,7 +451,7 @@ const UI_DICTIONARY_0211: Record<SiteLanguage, Record<string, string>> = {
     "footer.tours": "Viajes seleccionados",
     "footer.allTours": "Todos los viajes",
     "footer.services": "Servicios y planificación",
-    "footer.builder": "Crea tu propio viaje",
+    "footer.builder": "Haz tu propio viaje",
     "footer.groups": "Grupos privados y estudios de arquitectura",
     "footer.university": "Programas universitarios y académicos",
     "footer.aboutLink": "Sobre Artchitectours",
@@ -954,6 +961,10 @@ export function t(key: string, defaultText?: string): string {
     UI_DICTIONARY_2511[lang]?.[key] ??
     UI_DICTIONARY_0212[lang]?.[key] ??
     UI_DICTIONARY_0512[lang]?.[key] ??
+    TRIP_LABELS[lang]?.[key] ??
+    HOME_LABELS[lang]?.[key] ??
+    PAGE_LABELS[lang]?.[key] ??
+    FORM_LABELS[lang]?.[key] ??
     defaultText ??
     key
   );

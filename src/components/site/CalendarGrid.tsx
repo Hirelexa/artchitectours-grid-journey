@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
 import { tripKind, type Trip } from "./TripCard";
-import { t } from "@/lib/i18n";
+import { t, tf } from "@/lib/i18n";
+import { monthLong, monthShort } from "@/lib/localize";
 import type { CmsSectionItem } from "@/lib/api";
 import { frameStyle } from "@/lib/frame";
 import { responsiveImg, SIZES } from "@/lib/images";
@@ -25,21 +26,10 @@ const DEFAULT_TILE_IMAGES = {
   reviews: studentTripsImg,
 } as const;
 
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const MONTHS_LONG = [
-  "JANUARY",
-  "FEBRUARY",
-  "MARCH",
-  "APRIL",
-  "MAY",
-  "JUNE",
-  "JULY",
-  "AUGUST",
-  "SEPTEMBER",
-  "OCTOBER",
-  "NOVEMBER",
-  "DECEMBER",
-];
+// Month tiles (JAN / ENE / JANV.) and range headings (JANUARY / ENERO / JANVIER)
+// in the site language.
+const monthTile = (month: number) => monthShort(month);
+const monthHeading = (month: number) => monthLong(month).toUpperCase();
 
 function departureMonths(trip: Trip): { date: Date; year: number; month: number }[] {
   const byMonthYear = new Map<string, { date: Date; year: number; month: number }>();
@@ -72,6 +62,7 @@ function departureMonths(trip: Trip): { date: Date; year: number; month: number 
 
 const TOP =
   "PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW · START DISCOVERING · PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW ·";
+const topMarquee = () => t("hm.cal.marquee", TOP);
 
 function extractSlug(urlOrSlug: string): string {
   if (!urlOrSlug) return "";
@@ -213,9 +204,9 @@ function MonthCard({
   entries,
   hovered,
   setHovered,
-  destinationLabel = "Destination",
-  upcomingScheduleLabel = "Upcoming Schedule",
-  tripsUnitLabel = "trips",
+  destinationLabel = t("hm.cal.destination", "Destination"),
+  upcomingScheduleLabel = t("hm.cal.upcoming", "Upcoming Schedule"),
+  tripsUnitLabel = t("hm.cal.tripsUnit", "trips"),
 }: {
   monthName: string;
   year: number;
@@ -370,7 +361,7 @@ function MonthCard({
         {hasMultiple && (
           <button
             type="button"
-            aria-label="Previous trip"
+            aria-label={t("hm.cal.prevTrip", "Previous trip")}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -386,7 +377,7 @@ function MonthCard({
         {hasMultiple && (
           <button
             type="button"
-            aria-label="Next trip"
+            aria-label={t("hm.cal.nextTrip", "Next trip")}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -424,7 +415,7 @@ function MonthCard({
               <button
                 key={dotIdx}
                 type="button"
-                aria-label={`View trip ${dotIdx + 1}`}
+                aria-label={tf("hm.cal.viewTrip", { n: dotIdx + 1 })}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -487,29 +478,39 @@ export function CalendarGrid({
     copy.scheduledMarquee === "disabled" ||
     copy.scheduledMarqueeAnimation === "disabled";
   const isFastPaused = copy.scheduledMarqueeAnimation === "paused";
-  const fastText = !isFastDisabled ? copy.scheduledMarquee || TOP : null;
+  const fastText = !isFastDisabled ? copy.scheduledMarquee || topMarquee() : null;
   const fastLink = copy.scheduledMarqueeLink;
-  const scheduledHeading = copy.scheduledHeading || "Scheduled Open Travel Packages";
+  const scheduledHeading =
+    copy.scheduledHeading || t("hm.cal.scheduledHeading", "Scheduled Open Travel Packages");
   const scheduledSubtitle =
-    copy.scheduledSubtitle || "The best architectural destinations worldwide";
+    copy.scheduledSubtitle ||
+    t("hm.cal.scheduledSubtitle", "The best architectural destinations worldwide");
   const scheduledNotice =
-    copy.scheduledNotice || "Contact us for information on current open trips";
+    copy.scheduledNotice ||
+    t("hm.cal.scheduledNotice", "Contact us for information on current open trips");
   const showPastTripsLabel = copy.showPastTripsLabel || t("calendar.showPast");
   const hidePastTripsLabel = copy.hidePastTripsLabel || t("calendar.hidePast");
   const pastTripsHeading = copy.pastTripsHeading || t("calendar.pastHeading");
-  const proposedHeading = copy.proposedHeading || "Proposed Architecture Trips";
-  const proposedSubtitle = copy.proposedSubtitle || "Curated itineraries we're planning next";
+  const proposedHeading =
+    copy.proposedHeading || t("hm.cal.proposedHeading", "Proposed Architecture Trips");
+  const proposedSubtitle =
+    copy.proposedSubtitle || t("hm.cal.proposedSubtitle", "Curated itineraries we're planning next");
   const proposedFooter =
     copy.proposedFooter ||
-    "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
+    t(
+      "hm.cal.proposedFooter",
+      "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.",
+    );
 
-  const destinationLabel = copy.destinationLabel || "Destination";
-  const contactUsLabel = copy.contactUsLabel || "Contact us";
+  const destinationLabel = copy.destinationLabel || t("hm.cal.destination", "Destination");
+  const contactUsLabel = copy.contactUsLabel || t("hm.cal.contactUs", "Contact us");
   const expressInterestLabel =
-    copy.expressInterestLabel || "to express your interest or suggest a destination";
+    copy.expressInterestLabel ||
+    t("hm.cal.expressInterest", "to express your interest or suggest a destination");
   const viewAllTripsLabel = copy.viewAllTripsLabel || t("cta.viewAllTrips");
-  const upcomingScheduleLabel = copy.upcomingScheduleLabel || "Upcoming Schedule";
-  const tripsUnitLabel = copy.tripsUnitLabel || "trips";
+  const upcomingScheduleLabel =
+    copy.upcomingScheduleLabel || t("hm.cal.upcoming", "Upcoming Schedule");
+  const tripsUnitLabel = copy.tripsUnitLabel || t("hm.cal.tripsUnit", "trips");
 
   const CALENDAR_FEATURED_SLUGS = [
     "architecture-trip-to-helsinki-alvar-aalto",
@@ -763,7 +764,7 @@ export function CalendarGrid({
 
   const buildSectionMonths = (year: number, monthIdxs: number[]) =>
     monthIdxs.map((month) => ({
-      name: MONTHS[month],
+      name: monthTile(month),
       month,
       year,
       entries: resolveMonthEntries(year, month),
@@ -797,8 +798,8 @@ export function CalendarGrid({
   const rangeLabel = (months: { month: number; year: number }[]) => {
     const first = months[0];
     const last = months[months.length - 1];
-    const startLbl = `${MONTHS_LONG[first.month]} ${first.year}`;
-    const endLbl = `${MONTHS_LONG[last.month]} ${last.year}`;
+    const startLbl = `${monthHeading(first.month)} ${first.year}`;
+    const endLbl = `${monthHeading(last.month)} ${last.year}`;
     return startLbl === endLbl ? startLbl : `${startLbl} — ${endLbl}`;
   };
 
@@ -943,7 +944,7 @@ export function CalendarGrid({
       ) : (
         <div className="border-b border-[var(--ink)] px-6 md:px-10 py-16 text-center bg-[var(--paper)]">
           <p className="text-sm md:text-base uppercase tracking-[0.16em] font-bold text-[var(--ink)]">
-            No scheduled departures at the moment
+            {t("hm.cal.noDepartures", "No scheduled departures at the moment")}
           </p>
           <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
             <a
@@ -952,7 +953,7 @@ export function CalendarGrid({
             >
               {contactUsLabel}
             </a>{" "}
-            for information on upcoming trips
+            {t("hm.cal.upcomingInfo", "for information on upcoming trips")}
           </p>
         </div>
       )}
@@ -988,7 +989,9 @@ export function CalendarGrid({
               </p>
             </div>
             <span className="text-xs font-mono font-bold uppercase px-3 py-1 bg-black text-white tracking-[0.16em]">
-              {pastTripsList.length} past
+              {pastTripsList.length === 1
+                ? tf("hm.cal.pastCountOne", { n: 1 })
+                : tf("hm.cal.pastCount", { n: pastTripsList.length })}
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 border-l border-[var(--ink)] bg-[var(--paper)]">

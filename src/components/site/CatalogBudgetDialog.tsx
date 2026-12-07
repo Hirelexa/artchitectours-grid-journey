@@ -3,71 +3,152 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { createInquiry, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
 import { Recaptcha, RECAPTCHA_SITE_KEY, type RecaptchaHandle } from "@/components/site/Recaptcha";
 import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { isYes, languageValue } from "@/lib/formValues";
 
 // "Get My Budget" popup for Catalog Trips. Fields, labels, options and the data-protection
 // text come from Admin → Content → Trip Website → Forms → "Catalog Form" (form key
 // "catalog"); FALLBACK_FIELDS is only used if that form can't be loaded.
 
 // @@COPY-START
-const COPY = {
-  title: "Get my budget",
-  intro: (trip: string) => `Tell us about your plans for ${trip} and we'll send you a tailored budget.`,
-  choose: "Choose one option",
-  send: "Send",
-  sending: "Sending…",
-  sent: "Thank you — we've received your request and will send your budget shortly.",
-  error: "Something went wrong. Please try again.",
-  tripLine: "Catalog trip",
-  defaultInquiry: "Trips",
-  siteLanguage: "English",
-  // The site language as it may appear in the (possibly translated) Language options.
-  siteLanguageAliases: ["english", "anglais", "inglés"],
-  captchaLang: "en",
-  captchaRequired: "Please confirm you are not a robot.",
-  captchaFailed: "reCAPTCHA verification failed. Please try again.",
+// Interface text in the site language (keys fm.budget.* in lib/labels/forms.ts).
+// tripLine, defaultInquiry and siteLanguage are saved with the inquiry: they stay English.
+const copy = () => {
+  const lang = getSiteLang();
+  return {
+    title: t("fm.budget.title", "Get my budget"),
+    intro: (trip: string) => tf("fm.budget.intro", { trip }),
+    choose: t("fm.budget.choose", "Choose one option"),
+    send: t("contact.send", "Send"),
+    sending: t("contact.sending", "Sending…"),
+    sent: t(
+      "fm.budget.sent",
+      "Thank you — we've received your request and will send your budget shortly.",
+    ),
+    error: t("newsletter.error", "Something went wrong. Please try again."),
+    tripLine: "Catalog trip",
+    defaultInquiry: "Trips",
+    siteLanguage: "English",
+    // The site language as it may appear in the (possibly translated) Language options,
+    // so the select starts on the language of this site.
+    siteLanguageAliases:
+      lang === "es"
+        ? ["spanish", "espagnol", "español"]
+        : lang === "fr"
+          ? ["french", "français", "francés"]
+          : ["english", "anglais", "inglés"],
+    captchaLang: lang,
+    captchaRequired: t("fm.budget.captchaRequired", "Please confirm you are not a robot."),
+    captchaFailed: t("fm.budget.captchaFailed", "reCAPTCHA verification failed. Please try again."),
+  };
 };
 
-const FALLBACK_FIELDS: CmsFormField[] = [
-  { name: "firstName", label: "First Name", fieldType: "text", required: true, options: null },
-  { name: "lastName", label: "Last Name", fieldType: "text", required: true, options: null },
-  { name: "email", label: "Email", fieldType: "email", required: true, options: null },
-  { name: "phone", label: "Phone", fieldType: "tel", required: false, options: null },
-  { name: "destination", label: "Destination", fieldType: "text", required: false, options: null },
-  { name: "groupSize", label: "Group Size", fieldType: "number", required: false, options: null },
+// Option values ("value::label") stay the English values the backend expects.
+const fallbackFields = (): CmsFormField[] => [
+  {
+    name: "firstName",
+    label: t("fm.budget.firstName", "First Name"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "lastName",
+    label: t("fm.budget.lastName", "Last Name"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "email",
+    label: t("fm.f.email", "Email"),
+    fieldType: "email",
+    required: true,
+    options: null,
+  },
+  {
+    name: "phone",
+    label: t("fm.f.phone", "Phone"),
+    fieldType: "tel",
+    required: false,
+    options: null,
+  },
+  {
+    name: "destination",
+    label: t("fm.f.destination", "Destination"),
+    fieldType: "text",
+    required: false,
+    options: null,
+  },
+  {
+    name: "groupSize",
+    label: t("fm.budget.groupSize", "Group Size"),
+    fieldType: "number",
+    required: false,
+    options: null,
+  },
   {
     name: "inquiryType",
-    label: "Inquiry Type",
+    label: t("fm.budget.inquiryType", "Inquiry Type"),
     fieldType: "select",
     required: true,
-    options: ["Tours", "Conferences", "Trips", "Events", "Presentations and workshops", "Collaboration", "Other"],
+    options: [
+      `Tours::${t("fm.opt.tours", "Tours")}`,
+      `Conferences::${t("fm.opt.conferences", "Conferences")}`,
+      `Trips::${t("fm.opt.trips", "Trips")}`,
+      `Events::${t("fm.opt.events", "Events")}`,
+      `Presentations and workshops::${t("fm.opt.presentationsAnd", "Presentations and workshops")}`,
+      `Collaboration::${t("fm.opt.collaboration", "Collaboration")}`,
+      `Other::${t("fm.opt.other", "Other")}`,
+    ],
   },
-  { name: "message", label: "Message", fieldType: "textarea", required: false, options: null },
+  {
+    name: "message",
+    label: t("fm.f.message", "Message"),
+    fieldType: "textarea",
+    required: false,
+    options: null,
+  },
   {
     name: "subscribeNewsletter",
-    label: "Subscribe Newsletter",
+    label: t("fm.budget.subscribe", "Subscribe Newsletter"),
     fieldType: "select",
     required: true,
-    options: ["true::I want to receive the newsletter", "false::I do not want to receive the newsletter"],
+    options: [
+      `true::${t("fm.opt.wantNewsletter", "I want to receive the newsletter")}`,
+      `false::${t("fm.opt.noNewsletter", "I do not want to receive the newsletter")}`,
+    ],
   },
   {
     name: "language",
-    label: "Language",
+    label: t("fm.f.language", "Language"),
     fieldType: "select",
     required: true,
-    options: ["English", "French", "Spanish", "Portuguese"],
+    options: [
+      `English::${t("fm.opt.english", "English")}`,
+      `French::${t("fm.opt.french", "French")}`,
+      `Spanish::${t("fm.opt.spanish", "Spanish")}`,
+      `Portuguese::${t("fm.opt.portuguese", "Portuguese")}`,
+    ],
   },
   {
     name: "privacyNotice",
-    label: "Data protection",
+    label: t("fm.f.dataProtection", "Data protection"),
     fieldType: "content",
     required: false,
     options: [
-      "Registrar: Arquitectura Lúdica S.L.",
-      "Purpose: To respond to all inquiries and questions submitted.",
-      "Legitimation: Based on your consent.",
-      "Recipients: Your data is hosted on the Flashactiva hosting platform.",
-      "You have the right to correct and update your personal information and request its deletion. You may amend or remove your account information at any time by sending an email to info@artchitectours.com or to the relevant Control Authority.",
-      "More information in [Legal Notice](/about).",
+      t("fm.budget.privacy1", "Registrar: Arquitectura Lúdica S.L."),
+      t("fm.budget.privacy2", "Purpose: To respond to all inquiries and questions submitted."),
+      t("fm.budget.privacy3", "Legitimation: Based on your consent."),
+      t(
+        "fm.budget.privacy4",
+        "Recipients: Your data is hosted on the Flashactiva hosting platform.",
+      ),
+      t(
+        "fm.budget.privacy5",
+        "You have the right to correct and update your personal information and request its deletion. You may amend or remove your account information at any time by sending an email to info@artchitectours.com or to the relevant Control Authority.",
+      ),
+      t("fm.budget.privacy6", "More information in [Legal Notice](/about)."),
     ],
   },
 ];
@@ -141,6 +222,7 @@ export function CatalogBudgetDialog({
   tripName: string;
   tripSlug: string;
 }) {
+  const COPY = copy();
   const [fields, setFields] = useState<CmsFormField[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -152,8 +234,8 @@ export function CatalogBudgetDialog({
   useEffect(() => {
     if (!open || fields) return;
     fetchCmsForm("catalog")
-      .then((res) => setFields(res?.fields?.length ? res.fields : FALLBACK_FIELDS))
-      .catch(() => setFields(FALLBACK_FIELDS));
+      .then((res) => setFields(res?.fields?.length ? res.fields : fallbackFields()))
+      .catch(() => setFields(fallbackFields()));
   }, [open, fields]);
 
   useEffect(() => {
@@ -202,8 +284,8 @@ export function CatalogBudgetDialog({
         groupSize: form.get("groupSize") ? Number(form.get("groupSize")) : undefined,
         inquiryType: String(form.get("inquiryType") ?? "") || COPY.defaultInquiry,
         message,
-        language: String(form.get("language") ?? "") || COPY.siteLanguage,
-        subscribeNewsletter: subscribe === "true" || subscribe === "on",
+        language: languageValue(form.get("language")),
+        subscribeNewsletter: isYes(subscribe),
         recaptchaToken: captchaToken ?? undefined,
         fields: customFieldsPayload(customFields),
       });

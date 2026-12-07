@@ -17,7 +17,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
 import { fetchCmsPage, getCmsSection, createInquiry, fixImageUrl } from "@/lib/api";
 import { siteIcon, isIconImage } from "@/lib/siteIcons";
-import { t, getSiteLang, siteLanguageName } from "@/lib/i18n";
+import { t, tf, getSiteLang, siteLanguageName } from "@/lib/i18n";
 import { LEGAL_NOTE_URL } from "@/lib/site";
 import { track } from "@/lib/analytics";
 import {
@@ -53,44 +53,73 @@ export const Route = createFileRoute("/club")({
   head: () =>
     buildHead({
       title: "Architecture Trips Club",
-      description:
+      description: t(
+        "fm.club.metaDescription",
         "An exclusive private collective for architects, design aficionados, and passionate cultural travellers: curated private architectural tours and architect-led salons.",
+      ),
       path: "/club",
     }),
   component: ClubPage,
 });
 
-const DEFAULT_PRIVILEGES_EN = [
+/** Privilege cards shown when Admin → Content → Club → Privileges is empty (site language). */
+const defaultPrivileges = () => [
   {
     tag: "01",
-    title: "Private Curated Access",
-    desc: "Step beyond public facades into private modernist residences, master archives, and working architecture studios normally closed to the public.",
+    title: t("fm.club.priv1Title", "Private Curated Access"),
+    desc: t(
+      "fm.club.priv1Desc",
+      "Step beyond public facades into private modernist residences, master archives, and working architecture studios normally closed to the public.",
+    ),
     icon: Building2,
     customImage: null,
   },
   {
     tag: "02",
-    title: "Architect-Led Salons",
-    desc: "Intimate dinners, keynote conversations, and private vernissages hosted by leading architects, historians, and urbanists in each host city.",
+    title: t("fm.club.priv2Title", "Architect-Led Salons"),
+    desc: t(
+      "fm.club.priv2Desc",
+      "Intimate dinners, keynote conversations, and private vernissages hosted by leading architects, historians, and urbanists in each host city.",
+    ),
     icon: Users,
     customImage: null,
   },
   {
     tag: "03",
-    title: "Priority Booking & Bespoke Advisory",
-    desc: "Guaranteed access and first-call status on strictly limited departures (max 12-16 participants), plus tailored travel advisory for your private trips.",
+    title: t("fm.club.priv3Title", "Priority Booking & Bespoke Advisory"),
+    desc: t(
+      "fm.club.priv3Desc",
+      "Guaranteed access and first-call status on strictly limited departures (max 12-16 participants), plus tailored travel advisory for your private trips.",
+    ),
     icon: Compass,
     customImage: null,
   },
   {
     tag: "04",
     // Client 27/10 #3: no accreditation / exclusive-access promise (proposed text).
-    title: "Biennales & architecture events",
-    desc: "Trips built around the major architecture biennials and events — such as the Oslo Architecture Triennale, the Venice Biennale and Milan Design Week — with architect-led visits of the exhibitions and the city.",
+    title: t("fm.club.priv4Title", "Biennales & architecture events"),
+    desc: t(
+      "fm.club.priv4Desc",
+      "Trips built around the major architecture biennials and events — such as the Oslo Architecture Triennale, the Venice Biennale and Milan Design Week — with architect-led visits of the exhibitions and the city.",
+    ),
     icon: CalendarDays,
     customImage: null,
   },
 ];
+
+/** The default Passport tiers ("From 2 trips" / "5% off"…) in the site language. */
+function localTier([tier, discount]: [string, string]): [string, string] {
+  const m = tier.match(/^From (\S+) (trips|visits)$/);
+  const d = discount.match(/^(\d+)% off$/);
+  return [
+    m ? tf(m[2] === "trips" ? "fm.club.fromTrips" : "fm.club.fromVisits", { n: m[1] }) : tier,
+    d
+      ? tf("fm.club.percentOff", { p: d[1] })
+      : discount === "Free tour"
+        ? t("fm.club.freeTour", "Free tour")
+        : discount,
+  ];
+}
 
 /**
  * Client 05/12 #3: Admin → Content → Club → Privileges → "Picture" is stored
@@ -179,40 +208,51 @@ function ClubPage() {
   const heroSubtitle =
     hero?.subtitle?.trim() ||
     hero?.body?.trim() ||
-    "An exclusive private collective connecting architects, urbanists, and discerning cultural travellers with access to private masterpieces worldwide.";
+    t(
+      "fm.club.heroSubtitle",
+      "An exclusive private collective connecting architects, urbanists, and discerning cultural travellers with access to private masterpieces worldwide.",
+    );
   const heroEyebrow =
-    (hero?.body && hero?.subtitle ? hero.body.trim() : null) || "Private Members Collective";
+    (hero?.body && hero?.subtitle ? hero.body.trim() : null) ||
+    t("fm.club.heroEyebrow", "Private Members Collective");
   const heroImage =
     hero?.imageUrl?.trim() ||
     "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80";
 
-  const heroPrimaryText = heroCta?.title?.trim() || "Apply for Membership";
+  const heroPrimaryText =
+    heroCta?.title?.trim() || t("fm.club.heroPrimary", "Apply for Membership");
   // CMS links never lead to a separate passport page: those go to the form below.
   const joinAnchor = `#${CLUB_JOIN_ID}`;
   const heroPrimaryLink = passportSafeHref(heroCta?.subtitle?.trim() || joinAnchor, joinAnchor);
-  const heroSecondaryText = heroCta?.body?.trim() || "Member Privileges";
+  const heroSecondaryText =
+    heroCta?.body?.trim() || t("fm.club.heroSecondary", "Member Privileges");
   const heroSecondaryLink = passportSafeHref(
     heroCta?.imageUrl?.trim() || "#privileges",
     joinAnchor,
   );
 
-  const privilegesSubtitle = privilegesSec?.subtitle?.trim() || "Privileges & Benefits";
-  const privilegesTitle = privilegesSec?.title?.trim() || "Why Join the Club";
+  const privilegesSubtitle =
+    privilegesSec?.subtitle?.trim() || t("fm.club.privilegesSubtitle", "Privileges & Benefits");
+  const privilegesTitle =
+    privilegesSec?.title?.trim() || t("fm.club.privilegesTitle", "Why Join the Club");
   const privilegesBody =
     privilegesSec?.body?.trim() ||
-    "Designed for architects, designers, collectors, and travellers who view cities not as tourist itineraries, but as living masterworks of human genius.";
+    t(
+      "fm.club.privilegesBody",
+      "Designed for architects, designers, collectors, and travellers who view cities not as tourist itineraries, but as living masterworks of human genius.",
+    );
 
   const privilegeCards =
     privilegesSec?.items && privilegesSec.items.length > 0
       ? privilegesSec.items.map((item, idx) => ({
           tag: item.subtitle?.trim() || `0${idx + 1}`,
-          title: item.title?.trim() || `Privilege 0${idx + 1}`,
+          title: item.title?.trim() || tf("fm.club.privilegeN", { n: `0${idx + 1}` }),
           desc: item.body?.trim() || "",
           icon: resolvePrivilegeIcon(item.imageUrl, idx),
           customImage: isIconImage(item.imageUrl) ? item.imageUrl : null,
           picture: privilegePicture(item.linkUrl),
         }))
-      : DEFAULT_PRIVILEGES_EN.map((p) => ({ ...p, picture: null as string | null }));
+      : defaultPrivileges().map((p) => ({ ...p, picture: null as string | null }));
 
   // Client 02/12 §1.3: the Passport is a dedicated Club benefit, included with
   // membership — no separate passport registration. Its CTA goes to the
@@ -240,9 +280,9 @@ function ClubPage() {
     icon: siteIcon(passportSec?.imageUrl) ?? Stamp,
     customImage: isIconImage(passportSec?.imageUrl) ? passportSec?.imageUrl : null,
     image: contactPassportSec?.imageUrl?.trim() || passportCover,
-    trips: passportTrips.length ? passportTrips : DEFAULT_PASSPORT_TRIPS,
+    trips: passportTrips.length ? passportTrips : DEFAULT_PASSPORT_TRIPS.map(localTier),
     tripsHeading: passportTripsSec?.title?.trim() || t("passport.trips"),
-    visits: passportVisits.length ? passportVisits : DEFAULT_PASSPORT_VISITS,
+    visits: passportVisits.length ? passportVisits : DEFAULT_PASSPORT_VISITS.map(localTier),
     visitsHeading: passportVisitsSec?.title?.trim() || t("passport.visits"),
     note: stampWording(passportVisitsSec?.body?.trim() || t("passport.note")),
   };
@@ -255,17 +295,26 @@ function ClubPage() {
     ),
   ];
 
-  const ctaSubtitle = ctaSec?.subtitle?.trim() || "Membership by Application";
-  const ctaTitle = ctaSec?.title?.trim() || "Request Club Membership";
+  const ctaSubtitle =
+    ctaSec?.subtitle?.trim() || t("fm.club.ctaSubtitle", "Membership by Application");
+  const ctaTitle = ctaSec?.title?.trim() || t("fm.club.ctaTitle", "Request Club Membership");
   const ctaBody =
     ctaSec?.body?.trim() ||
-    "Membership in the Architecture Trips CLUB is curated to ensure intimate, high-calibre departures and genuine peer camaraderie. Applications are reviewed within 48 hours.";
+    t(
+      "fm.club.ctaBody",
+      "Membership in the Architecture Trips CLUB is curated to ensure intimate, high-calibre departures and genuine peer camaraderie. Applications are reviewed within 48 hours.",
+    );
 
-  const formSubmitText = formSec?.title?.trim() || "Submit Membership Application";
-  const formSuccessTitle = formSec?.subtitle?.trim() || "Application Received";
+  const formSubmitText =
+    formSec?.title?.trim() || t("fm.club.submit", "Submit Membership Application");
+  const formSuccessTitle =
+    formSec?.subtitle?.trim() || t("fm.club.successTitle", "Application Received");
   const rawSuccessMessage =
     formSec?.body?.trim() ||
-    "Thank you, {name}. Our membership admissions director will review your details and reach out to you at {email} with your personal invitation.";
+    t(
+      "fm.club.successMessage",
+      "Thank you, {name}. Our membership admissions director will review your details and reach out to you at {email} with your personal invitation.",
+    );
   const renderedSuccessMessage = rawSuccessMessage
     .replace("{name}", formData.name || "")
     .replace("{email}", formData.email || "");
@@ -277,7 +326,7 @@ function ClubPage() {
         "club.successPassport",
         "Your Artchitectours Passport is included with your membership: we will send it to you by email with your welcome to the Club, and every trip or tour you book with us adds a stamp.",
       );
-  const formResetText = formSec?.imageUrl?.trim() || "Submit Another Inquiry";
+  const formResetText = formSec?.imageUrl?.trim() || t("fm.club.reset", "Submit Another Inquiry");
 
   return (
     <PageFrame>
@@ -565,27 +614,27 @@ function ClubPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      Full Name *
+                      {t("fm.club.fullName", "Full Name")} *
                     </label>
                     <input
                       type="text"
                       required
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="e.g. Maya Lin"
+                      placeholder={t("fm.club.fullNamePlaceholder", "e.g. Maya Lin")}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      Email Address *
+                      {t("fm.club.emailAddress", "Email Address")} *
                     </label>
                     <input
                       type="email"
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="e.g. maya@example.com"
+                      placeholder={t("fm.club.emailPlaceholder", "e.g. maya@example.com")}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
@@ -594,31 +643,43 @@ function ClubPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      Affiliation / Profession
+                      {t("fm.club.profession", "Affiliation / Profession")}
                     </label>
                     <select
                       value={formData.profession}
                       onChange={(e) => setFormData({ ...formData, profession: e.target.value })}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     >
-                      <option value="architect">Practicing Architect</option>
-                      <option value="interior_designer">Interior / Landscape Designer</option>
-                      <option value="professor_academic">Academic / Architectural Historian</option>
-                      <option value="student">Architecture Student</option>
-                      <option value="aficionado">Architecture Enthusiast / Collector</option>
-                      <option value="other">Other Creative Professional</option>
+                      <option value="architect">
+                        {t("fm.club.profArchitect", "Practicing Architect")}
+                      </option>
+                      <option value="interior_designer">
+                        {t("fm.club.profInterior", "Interior / Landscape Designer")}
+                      </option>
+                      <option value="professor_academic">
+                        {t("fm.club.profAcademic", "Academic / Architectural Historian")}
+                      </option>
+                      <option value="student">
+                        {t("fm.club.profStudent", "Architecture Student")}
+                      </option>
+                      <option value="aficionado">
+                        {t("fm.club.profAficionado", "Architecture Enthusiast / Collector")}
+                      </option>
+                      <option value="other">
+                        {t("fm.club.profOther", "Other Creative Professional")}
+                      </option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      City & Country of Residence
+                      {t("fm.club.city", "City & Country of Residence")}
                     </label>
                     <input
                       type="text"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       maxLength={150}
-                      placeholder="e.g. New York, USA"
+                      placeholder={t("fm.club.cityPlaceholder", "e.g. New York, USA")}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
@@ -626,14 +687,20 @@ function ClubPage() {
 
                 <div>
                   <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                    Destinations or Architects of Special Interest (Optional)
+                    {t(
+                      "fm.club.interests",
+                      "Destinations or Architects of Special Interest (Optional)",
+                    )}
                   </label>
                   <textarea
                     rows={3}
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     maxLength={500}
-                    placeholder="Tell us about the journeys, styles, or specific architects you are most eager to explore..."
+                    placeholder={t(
+                      "fm.club.interestsPlaceholder",
+                      "Tell us about the journeys, styles, or specific architects you are most eager to explore...",
+                    )}
                     className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                   />
                 </div>
@@ -696,7 +763,9 @@ function ClubPage() {
                     disabled={submitting}
                     className="w-full py-4 bg-[var(--ink)] hover:bg-[var(--coral)] text-white text-xs md:text-sm font-extrabold uppercase tracking-wider rounded-sm transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                   >
-                    <span>{submitting ? "Submitting..." : formSubmitText}</span>
+                    <span>
+                      {submitting ? t("fm.club.submitting", "Submitting...") : formSubmitText}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>

@@ -19,6 +19,7 @@ import {
 import { usePageZoom } from "@/lib/usePageZoom";
 import { buildHead } from "@/lib/seo";
 import { responsiveImg, SIZES } from "@/lib/images";
+import { t, tf } from "@/lib/i18n";
 
 const HERO_FALLBACK_TITLE =
   "EXPLORE THE CLASSICS AND THE NEWEST IN ARCHITECTURE FROM ALL OVER THE WORLD.";
@@ -38,10 +39,12 @@ export const Route = createFileRoute("/")({
   },
   head: () =>
     buildHead({
-      title: "Architecture Trips Guided by Architects | Artchitectours",
+      title: t("hm.head.title", "Architecture Trips Guided by Architects | Artchitectours"),
       rawTitle: true,
-      description:
+      description: t(
+        "hm.head.description",
         "Architecture trips curated and guided by architects: scheduled group departures and tailor-made itineraries to the world's key buildings, studios and cities.",
+      ),
       path: "/",
       image: hero,
     }),
@@ -52,7 +55,7 @@ function Index() {
   const { trips, mapTrips, cmsPage, motTrips } = Route.useLoaderData();
   usePageZoom();
   const heroSection = getCmsSection(cmsPage, "hero");
-  const heroTitle = heroSection?.title || HERO_FALLBACK_TITLE;
+  const heroTitle = heroSection?.title || t("hm.hero.title", HERO_FALLBACK_TITLE);
   // Admin (Content → Home Page → Hero) picks one image, one video, or three
   // videos; `parseHeroMedia` falls back to the legacy single Hero Image so
   // heroes seeded before this feature keep rendering unchanged.
@@ -132,7 +135,7 @@ function Index() {
                 ) : (
                   <img
                     src={src || hero}
-                    alt="Architectural building"
+                    alt={t("hm.hero.imageAlt", "Architectural building")}
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 );
@@ -147,7 +150,7 @@ function Index() {
                     <a
                       href={slotLink}
                       className="absolute inset-0 z-10 cursor-pointer"
-                      aria-label={`View hero link ${i + 1}`}
+                      aria-label={tf("hm.hero.linkN", { n: i + 1 })}
                     />
                   )}
                 </div>
@@ -168,7 +171,7 @@ function Index() {
               <a
                 href={heroMedia.links[0]}
                 className="absolute inset-0 z-10 cursor-pointer"
-                aria-label="View hero link"
+                aria-label={t("hm.hero.link", "View hero link")}
               />
             )}
           </div>
@@ -187,7 +190,7 @@ function Index() {
               <a
                 href={heroMedia.links[0]}
                 className="absolute inset-0 z-10 cursor-pointer"
-                aria-label="View hero link"
+                aria-label={t("hm.hero.link", "View hero link")}
               />
             )}
           </div>
@@ -249,14 +252,14 @@ function Index() {
                   to="/trips/next-departures"
                   className="bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-5 py-3 text-xs md:text-sm font-extrabold uppercase tracking-[0.14em] shadow-[2px_2px_0_0_var(--ink)] hover:-translate-y-0.5 transition-transform"
                 >
-                  See next departures
+                  {t("hm.hero.nextDepartures", "See next departures")}
                 </Link>
                 <Link
                   to="/contact"
                   hash="form"
                   className="bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] px-5 py-3 text-xs md:text-sm font-extrabold uppercase tracking-[0.14em] shadow-[2px_2px_0_0_var(--ink)] hover:-translate-y-0.5 transition-transform"
                 >
-                  Plan a group trip
+                  {t("hm.hero.groupTrip", "Plan a group trip")}
                 </Link>
               </div>
             )}

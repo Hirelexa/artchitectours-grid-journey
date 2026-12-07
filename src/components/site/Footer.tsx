@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { ObfuscatedEmail } from "./ObfuscatedEmail";
 import { fetchCmsPage, getCmsSection } from "@/lib/api";
 import { t } from "@/lib/i18n";
+import { localizeCountry } from "@/lib/localize";
 import { Phone, ShieldCheck, MessageSquare, Clock, ChevronUp, ChevronDown } from "lucide-react";
 
 function LinkedInIcon({ className = "w-5 h-5" }: { className?: string }) {
@@ -38,7 +39,7 @@ function YoutubeIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-const DEFAULT_COPYRIGHT = "© Artchitectours, All rights reserved";
+const DEFAULT_COPYRIGHT = t("pg.footer.copyright", "© Artchitectours, All rights reserved");
 
 /**
  * The copyright line always shows the current year. The Admin text (Content →
@@ -57,8 +58,8 @@ function withCurrentYear(text: string, year: number = new Date().getFullYear()):
  * list fewer numbers — see the round report. Keep in sync with the tours footer.
  */
 const CALL_CENTER_NUMBERS = [
-  { country: "Spain / Intl", num: "+34 935 196 690", href: "tel:+34935196690" },
-  { country: "Barcelona Direct", num: "+34 934 141 572", href: "tel:+34934141572" },
+  { country: t("pg.footer.phoneSpain", "Spain / Intl"), num: "+34 935 196 690", href: "tel:+34935196690" },
+  { country: t("pg.footer.phoneBarcelona", "Barcelona Direct"), num: "+34 934 141 572", href: "tel:+34934141572" },
   { country: "WhatsApp", num: "+34 602 25 30 53", href: "https://wa.me/34602253053", isWa: true },
   { country: "France", num: "+33 184 886 993", href: "tel:+33184886993" },
   { country: "United States", num: "+1 646 741 2375", href: "tel:+16467412375" },
@@ -125,7 +126,7 @@ export function Footer({ lang }: { lang?: string }) {
                     className="break-inside-avoid flex items-center justify-between gap-3 py-1 border-b border-neutral-800/60"
                   >
                     <span className="min-w-0 text-neutral-400 font-mono text-[11px] uppercase tracking-wider">
-                      {item.country}
+                      {localizeCountry(item.country)}
                     </span>
                     <a
                       href={item.href}
@@ -227,7 +228,7 @@ export function Footer({ lang }: { lang?: string }) {
         <Link
           to="/"
           className="flex items-center justify-self-start"
-          aria-label="Artchitectours Home"
+          aria-label={t("pg.a11y.homeLink", "Artchitectours Home")}
         >
           <Logo className="h-6 sm:h-7 md:h-9 w-auto text-white" />
         </Link>

@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
+import { t } from "@/lib/i18n";
 import { ShieldCheck, FileText, Lock, Scale, Building2, Globe, Mail, Phone, MapPin, Cookie, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/legal-note")({
   head: () =>
     buildHead({
-      title: "Legal Note",
-      description:
+      title: t("pg.legal.metaTitle", "Legal Note"),
+      description: t(
+        "pg.legal.metaDescription",
         "Legal notice, terms of use, intellectual property, and data protection privacy information for Artchitectours Travel.",
+      ),
       path: "/legal-note",
     }),
   component: LegalNotePage,
@@ -24,10 +27,10 @@ function LegalNotePage() {
         <div className="max-w-5xl mx-auto space-y-4">
           <div className="flex items-center gap-2 text-xs md:text-sm font-bold uppercase tracking-widest text-[var(--coral)]">
             <ShieldCheck className="w-4 h-4" />
-            <span>Official Information & Legal Terms</span>
+            <span>{t("pg.legal.eyebrow", "Official Information & Legal Terms")}</span>
           </div>
           <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight leading-tight">
-            Legal Note
+            {t("pg.legal.heading", "Legal Note")}
           </h1>
           <p className="text-sm md:text-lg text-neutral-300 max-w-3xl leading-relaxed">
             In compliance with information society services and electronic commerce regulations, this document establishes the general terms, legal conditions, privacy frameworks, and intellectual property rights governing Artchitectours Travel services.
@@ -190,13 +193,13 @@ function LegalNotePage() {
               to="/"
               className="px-6 py-3 rounded-lg bg-[var(--ink)] text-[var(--paper)] font-bold uppercase tracking-wider text-sm hover:bg-[var(--coral)] transition-colors"
             >
-              Back to Home
+              {t("pg.legal.backHome", "Back to Home")}
             </Link>
             <Link
               to="/contact"
               className="px-6 py-3 rounded-lg border-2 border-[var(--ink)] font-bold uppercase tracking-wider text-sm hover:bg-neutral-100 transition-colors"
             >
-              Contact Support
+              {t("pg.legal.contact", "Contact Support")}
             </Link>
           </div>
 

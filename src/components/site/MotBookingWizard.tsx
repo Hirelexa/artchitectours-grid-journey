@@ -62,7 +62,8 @@ import {
   type Rooms,
 } from "@/lib/travellerRules";
 import { CO2_MAX, CO2_MIN, parseCo2Amount } from "@/lib/co2Offset";
-import { getSiteLang } from "@/lib/i18n";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { countLabel, unitWord } from "@/lib/localize";
 import {
   MotBankPaymentStatus,
   bankReturnUrl,
@@ -134,101 +135,127 @@ const INSURANCE_CLAUSES_URL =
   (import.meta.env.VITE_INSURANCE_CLAUSES_URL as string | undefined) ||
   "/documents/insurance-clauses.pdf";
 
-// Add-ons step / review copy for this site's language.
+// Add-ons step / review copy in this site's language (06/12: t() keys hm.wz.*
+// in lib/labels/home.ts; the English texts are unchanged).
 const ADDONS_COPY = {
-  insTitle: "Travel insurance",
-  insBody:
+  insTitle: t("hm.wz.insTitle", "Travel insurance"),
+  insBody: t(
+    "hm.wz.insBody",
     "Read the insurance clauses (coverage, exclusions and claim conditions) before deciding whether to add insurance to your trip.",
-  insLink: "Insurance Clauses (PDF)",
-  insHint: "Opens in a new tab — your booking progress stays here.",
-  opensNewTab: "(opens in a new tab)",
-  co2Title: "Save Carbon CO₂",
-  co2Promo:
+  ),
+  insLink: t("hm.wz.insLink", "Insurance Clauses (PDF)"),
+  insHint: t("hm.wz.insHint", "Opens in a new tab — your booking progress stays here."),
+  opensNewTab: t("hm.wz.opensNewTab", "(opens in a new tab)"),
+  co2Title: t("hm.wz.co2Title", "Save Carbon CO₂"),
+  co2Promo: t(
+    "hm.wz.co2Promo",
     "Offset the carbon footprint of your trip. Add a voluntary contribution — you choose the amount — towards carbon-offset projects.",
-  co2AmountLabel: "Your contribution",
-  reviewYes: (amount: string) => `Yes — ${amount} contribution, included in your total`,
-  reviewNo: "Not added",
-  addForAll: (n: number) => `Add for all travellers (${n})`,
-  addToBooking: "Add to booking",
-  edit: "Edit",
+  ),
+  co2AmountLabel: t("hm.wz.co2AmountLabel", "Your contribution"),
+  reviewYes: (amount: string) => tf("hm.wz.reviewYes", { amount }),
+  reviewNo: t("hm.wz.reviewNo", "Not added"),
+  addForAll: (n: number) => tf("hm.wz.addForAll", { n }),
+  addToBooking: t("hm.wz.addToBooking", "Add to booking"),
+  edit: t("hm.wz.edit", "Edit"),
 };
 
 const SUMMARY_COPY = {
-  title: "Trip Summary",
-  noDatePicked: "Select a start date to see full itinerary and pricing.",
-  datesAndDuration: "Dates & Itinerary",
-  start: "Start",
-  returnDate: "Return",
-  nights: (n: number) => `${n} night${n === 1 ? "" : "s"}`,
-  preNight: (d: string) => `Extra night before departure (${d || "date pending"})`,
-  flexAdjust: (n: number) => `${n > 0 ? `+${n}` : n} night(s) duration flex`,
-  package: "Package",
-  travellersAndRooms: "Travellers & Rooms",
-  peopleCount: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
-  hotels: "Hotels",
-  addons: "Add-ons & Options",
-  flights: "Flights",
-  ownFlights: "Booking own flights",
-  recFlight: "Recommended flight",
-  arrangeFlight: "Flight arrangement requested",
-  depart: "Depart",
-  return: "Return",
-  priceBreakdown: "Price breakdown",
-  subtotal: "Subtotal",
-  discount: "Discount",
-  grandTotal: "Grand total",
-  dueNow: "Due now",
-  pending: "Pending",
-  schedule: "Payment schedule",
-  thankYou: "Thank you",
-  bookingReceived: (ref: string) => `Your Make Your Own Trip request ${ref} has been received.`,
-  paidNow: "Paid now",
-  balanceToPay: "Balance to pay",
-  backToTrips: "Back to trips",
+  title: t("hm.wz.sum.title", "Trip Summary"),
+  noDatePicked: t("hm.wz.sum.noDate", "Select a start date to see full itinerary and pricing."),
+  datesAndDuration: t("hm.wz.sum.dates", "Dates & Itinerary"),
+  start: t("hm.wz.sum.start", "Start"),
+  returnDate: t("hm.wz.sum.returnDate", "Return"),
+  nights: (n: number) => countLabel(n, "night"),
+  preNight: (d: string) =>
+    tf("hm.wz.sum.preNight", { date: d || t("hm.wz.sum.datePending", "date pending") }),
+  flexAdjust: (n: number) => tf("hm.wz.sum.flexAdjust", { n: n > 0 ? `+${n}` : n }),
+  package: t("hm.wz.sum.package", "Package"),
+  travellersAndRooms: t("hm.wz.sum.travellersRooms", "Travellers & Rooms"),
+  peopleCount: (n: number) => countLabel(n, "person"),
+  hotels: t("hm.wz.sum.hotels", "Hotels"),
+  addons: t("hm.wz.sum.addons", "Add-ons & Options"),
+  flights: t("hm.wz.sum.flights", "Flights"),
+  ownFlights: t("hm.wz.sum.ownFlights", "Booking own flights"),
+  recFlight: t("hm.wz.sum.recFlight", "Recommended flight"),
+  arrangeFlight: t("hm.wz.sum.arrangeFlight", "Flight arrangement requested"),
+  depart: t("hm.wz.sum.depart", "Depart"),
+  return: t("hm.wz.sum.return", "Return"),
+  priceBreakdown: t("hm.wz.sum.priceBreakdown", "Price breakdown"),
+  subtotal: t("hm.wz.sum.subtotal", "Subtotal"),
+  discount: t("hm.wz.sum.discount", "Discount"),
+  grandTotal: t("hm.wz.sum.grandTotal", "Grand total"),
+  dueNow: t("hm.wz.sum.dueNow", "Due now"),
+  pending: t("hm.wz.sum.pending", "Pending"),
+  schedule: t("hm.wz.sum.schedule", "Payment schedule"),
+  thankYou: t("hm.wz.sum.thankYou", "Thank you"),
+  bookingReceived: (ref: string) => tf("hm.wz.sum.received", { ref }),
+  paidNow: t("hm.wz.sum.paidNow", "Paid now"),
+  balanceToPay: t("hm.wz.sum.balanceToPay", "Balance to pay"),
+  backToTrips: t("hm.wz.sum.backToTrips", "Back to trips"),
 };
 
 const PAYMENT_COPY = {
-  card: "Credit / Debit Card",
-  paypal: "PayPal",
-  bank: "Bank Transfer",
-  cardDescription:
+  card: t("hm.wz.pay.card", "Credit / Debit Card"),
+  paypal: t("hm.wz.pay.paypal", "PayPal"),
+  bank: t("hm.wz.pay.bank", "Bank Transfer"),
+  cardDescription: t(
+    "hm.wz.pay.cardDescription",
     "Pay securely by card — no PayPal account required. Processed securely via PayPal.",
-  paypalDescription: "You will be redirected to PayPal to complete your payment securely.",
-  bankFullDescription:
+  ),
+  paypalDescription: t(
+    "hm.wz.pay.paypalDescription",
+    "You will be redirected to PayPal to complete your payment securely.",
+  ),
+  bankFullDescription: t(
+    "hm.wz.pay.bankFull",
     "We will email official bank transfer instructions for the full amount once your reservation is submitted.",
-  bankDepositDescription:
+  ),
+  bankDepositDescription: t(
+    "hm.wz.pay.bankDeposit",
     "We will email official bank transfer instructions for the deposit now, and a reminder before each upcoming installment.",
-  bankDetailsTitle: "Bank Account Details for Wire Transfer",
-  officialAccount: "Official Receiving Account",
-  accountHolder: "Account Holder",
-  bankName: "Bank Name",
-  iban: "IBAN",
-  bicSwift: "BIC / SWIFT",
-  bankNote:
+  ),
+  bankDetailsTitle: t("hm.wz.pay.bankDetailsTitle", "Bank Account Details for Wire Transfer"),
+  officialAccount: t("hm.wz.pay.officialAccount", "Official Receiving Account"),
+  accountHolder: t("hm.wz.pay.accountHolder", "Account Holder"),
+  bankName: t("hm.wz.pay.bankName", "Bank Name"),
+  iban: t("hm.wz.pay.iban", "IBAN"),
+  bicSwift: t("hm.wz.pay.bicSwift", "BIC / SWIFT"),
+  bankNote: t(
+    "hm.wz.pay.bankNote",
     "Please include your Booking Reference in the transfer description. Your reservation spot is held for 48 hours pending transfer confirmation.",
-  bankDetailsByEmail: "Our team will send you the bank transfer details by email.",
-  bankWireDescription:
+  ),
+  bankDetailsByEmail: t(
+    "hm.wz.pay.detailsByEmail",
+    "Our team will send you the bank transfer details by email.",
+  ),
+  bankWireDescription: t(
+    "hm.wz.pay.wireDescription",
     "Reserve now and pay by bank transfer. Your booking is confirmed once the transfer is received.",
-  noPaymentMethods:
+  ),
+  noPaymentMethods: t(
+    "hm.wz.pay.none",
     "Online payment isn't available right now. Please contact us to complete this booking.",
-  loadingPayment: "Loading payment options…",
-  processPayment: "Processing…",
-  reserveDue: (amount: string) => `Reserve — ${amount} due`,
-  wireInstructionsTitle: "Wire Transfer Instructions",
-  wireReferenceNotice: (ref: string) =>
-    `Please use booking reference ${ref} as the transfer description / concept.`,
+  ),
+  loadingPayment: t("hm.wz.pay.loading", "Loading payment options…"),
+  processPayment: t("hm.wz.pay.processing", "Processing…"),
+  reserveDue: (amount: string) => tf("hm.wz.pay.reserveDue", { amount }),
+  wireInstructionsTitle: t("hm.wz.pay.wireTitle", "Wire Transfer Instructions"),
+  wireReferenceNotice: (ref: string) => tf("hm.wz.pay.wireReference", { ref }),
   // Global Payments Open Banking (pay by bank), offered inside "Bank Transfer"
-  bankInstant: "Pay by bank now",
-  bankInstantTag: "Instant · Secure",
-  bankWire: "Manual wire transfer",
-  bankInstantDescription:
+  bankInstant: t("hm.wz.pay.bankInstant", "Pay by bank now"),
+  bankInstantTag: t("hm.wz.pay.bankInstantTag", "Instant · Secure"),
+  bankWire: t("hm.wz.pay.bankWire", "Manual wire transfer"),
+  bankInstantDescription: t(
+    "hm.wz.pay.bankInstantDescription",
     "Pay directly from your bank account. You'll be redirected to choose your bank and approve the payment in your banking app — no card needed. Processed securely by Global Payments.",
-  bankInstantPending:
+  ),
+  bankInstantPending: t(
+    "hm.wz.pay.bankInstantPending",
     "Your booking is held as Pending Payment while your bank processes the transfer. It is confirmed, and your confirmation email sent, only once the payment is received.",
-  bankInstantUnavailable: (ccy: string) =>
-    `Instant bank payment is available for EUR trips only. For ${ccy}, please use the manual wire transfer below.`,
-  continueToBank: (amount: string) => `Continue to your bank — ${amount}`,
-  redirectingToBank: "Redirecting to your bank…",
+  ),
+  bankInstantUnavailable: (ccy: string) => tf("hm.wz.pay.bankInstantUnavailable", { ccy }),
+  continueToBank: (amount: string) => tf("hm.wz.pay.continueToBank", { amount }),
+  redirectingToBank: t("hm.wz.pay.redirecting", "Redirecting to your bank…"),
 };
 
 // Global Payments Open Banking only settles EUR (SEPA) and GBP.
@@ -269,11 +296,43 @@ function BankDetailsGrid({ settings }: { settings: PublicPaymentMethods }) {
 
 function formatRoomSummary(r: { single: number; double: number; twin: number }) {
   const parts: string[] = [];
-  if (r.single > 0) parts.push(`${r.single} Single`);
-  if (r.double > 0) parts.push(`${r.double} Double`);
-  if (r.twin > 0) parts.push(`${r.twin} Twin`);
-  return parts.length > 0 ? parts.join(", ") : "Standard rooms";
+  if (r.single > 0) parts.push(tf("hm.wz.room.single", { n: r.single }));
+  if (r.double > 0) parts.push(tf("hm.wz.room.double", { n: r.double }));
+  if (r.twin > 0) parts.push(tf("hm.wz.room.twin", { n: r.twin }));
+  return parts.length > 0 ? parts.join(", ") : t("hm.wz.room.standard", "Standard rooms");
 }
+
+// normalizeCabinClass() returns English class names that are also compared in
+// the code (filters, badges); this shows one in the site language.
+const CABIN_LABEL_KEYS: Record<string, string> = {
+  "Low Cost": "hm.wz.cabin.lowCost",
+  Economy: "hm.wz.cabin.economy",
+  "Premium Economy": "hm.wz.cabin.premium",
+  "Business Class": "hm.wz.cabin.business",
+  "First Class": "hm.wz.cabin.first",
+};
+function cabinLabel(cabin: string): string {
+  return CABIN_LABEL_KEYS[cabin] ? t(CABIN_LABEL_KEYS[cabin], cabin) : cabin;
+}
+
+// Payment-schedule status from the backend ("pending", "paid", …) in the site language.
+function scheduleStatus(status: string): string {
+  const key = status.trim().toLowerCase();
+  return /^[a-z_]+$/.test(key) ? t(`hm.wz.status.${key}`, status) : status;
+}
+
+// "/person", "/night", … after an add-on price.
+function pricingUnit(pricingType: string): string {
+  const unit = pricingType.replace("PER_", "").toLowerCase();
+  return t(`hm.wz.per.${unit}`, unit);
+}
+
+// "1 night" / "2 nights" where the English uses "nights" for anything above 1.
+const nightsShort = (n: number) =>
+  n > 1 ? tf("hm.wz.nightMany", { n }) : tf("hm.wz.nightOne", { n });
+// "1 Traveler" / "2 Travelers" (plural above 1).
+const travelerCount = (n: number) =>
+  n > 1 ? tf("hm.wz.travelerCountMany", { n }) : tf("hm.wz.travelerCountOne", { n });
 
 function getFlightSeatsAvailable(f: MotFlightResult): number {
   if (f.is_sold_out) return 0;
@@ -369,14 +428,14 @@ function deduplicateFlights(list: MotFlightResult[]): MotFlightResult[] {
 }
 
 const BAGGAGE_COPY = {
-  allowance: "Baggage Allowance",
-  checkedBaggage: "Checked Baggage",
-  cabinOnly: "Cabin bag only (No checked bag included)",
-  pieces: (n: number) => `${n} x 23kg Checked Bag${n > 1 ? "s" : ""} + 1 Hand Luggage (8kg)`,
-  weight: (w: string) => `1 x ${w} Checked Bag + 1 Hand Luggage (8kg)`,
-  notSpecified: "Baggage allowance not specified by airline",
-  legBaggage: (legNum: number, text: string) => `Leg ${legNum}: ${text}`,
-  perLeg: "Baggage allowance per flight segment:",
+  allowance: t("hm.wz.bag.allowance", "Baggage Allowance"),
+  checkedBaggage: t("hm.wz.bag.checked", "Checked Baggage"),
+  cabinOnly: t("hm.wz.bag.cabinOnly", "Cabin bag only (No checked bag included)"),
+  pieces: (n: number) => tf(n > 1 ? "hm.wz.bag.piecesMany" : "hm.wz.bag.piecesOne", { n }),
+  weight: (w: string) => tf("hm.wz.bag.weight", { w }),
+  notSpecified: t("hm.wz.bag.notSpecified", "Baggage allowance not specified by airline"),
+  legBaggage: (legNum: number, text: string) => tf("hm.wz.bag.leg", { n: legNum, text }),
+  perLeg: t("hm.wz.bag.perLeg", "Baggage allowance per flight segment:"),
 };
 
 function parseBaggageString(raw: unknown, copy: typeof BAGGAGE_COPY = BAGGAGE_COPY): string | null {
@@ -511,6 +570,16 @@ const STEPS = [
   "Review",
   "Payment",
 ] as const;
+// Step names as shown (STEPS stays English: it keys the stepper items).
+const STEP_LABELS = [
+  t("hm.wz.step.package", "Package & dates"),
+  t("hm.wz.step.travellers", "Travellers"),
+  t("hm.wz.step.hotels", "Hotels"),
+  t("hm.wz.step.addons", "Add-ons"),
+  t("hm.wz.step.flights", "Flights"),
+  t("hm.wz.step.review", "Review"),
+  t("hm.wz.step.payment", "Payment"),
+];
 
 type Traveller = {
   first_name: string;
@@ -536,39 +605,54 @@ function money(n: number, ccy: string) {
   return `${ccy} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+// Hotel bed configuration as set by the admin; never guessed. English: this
+// text is also sent to the backend as the room type when the hotel has none.
+const bedTypeEn = (type?: string | null) =>
+  type === "SINGLE"
+    ? "Single bed"
+    : type === "DOUBLE"
+      ? "Double bed"
+      : type === "TWIN"
+        ? "Twin beds"
+        : type === "TRIPLE"
+          ? "Triple room"
+          : "Bed type not specified";
+
 // Price-breakdown maths copy for this site's language.
 const FORMULA_COPY = {
-  travelers: (n: number) => `${n} ${Math.abs(n) === 1 ? "traveler" : "travelers"}`,
-  nights: (n: number) => `${n} ${Math.abs(n) === 1 ? "night" : "nights"}`,
-  rooms: (n: number) => `${n} ${n === 1 ? "room" : "rooms"}`,
-  passengers: (n: number) => `${n} ${n === 1 ? "passenger" : "passengers"}`,
-  infants: (n: number) => `${n} ${n === 1 ? "infant" : "infants"}`,
-  fareFor: (total: string, who: string) => `${total} total fare for ${who}`,
-  approxEach: (amount: string) => ` (≈ ${amount} each)`,
-  // Hotel bed configuration as set by the admin; never guessed.
-  bedType: (t?: string | null) =>
-    t === "SINGLE"
-      ? "Single bed"
-      : t === "DOUBLE"
-        ? "Double bed"
-        : t === "TWIN"
-          ? "Twin beds"
-          : t === "TRIPLE"
-            ? "Triple room"
-            : "Bed type not specified",
-  flightServiceFee: "Flight Service Fee",
-  cardFee: (pct: number) => `Card Fee (${pct}%)`,
-  cardFeeOnTotal: "Charged on the total booking amount",
-  itineraries: "Itineraries",
-  planDeposit: "Selected Payment Plan: Deposit today + Installments",
-  planFull: "Selected Payment Plan: Full payment today",
-  paymentOption: "Payment option",
-  depositTitle: "Deposit per person",
-  depositNow: (amount: string) => `${amount} pp now`,
-  depositFallback: "Pay a deposit now",
-  depositRest: ", balance on the schedule.",
-  fullTitle: "Full payment",
-  fullBody: "Pay 100% of the trip now — nothing left to pay later.",
+  travelers: (n: number) =>
+    tf(Math.abs(n) === 1 ? "hm.wz.f.travelerOne" : "hm.wz.f.travelerMany", { n }),
+  nights: (n: number) => `${n} ${unitWord(Math.abs(n), "night")}`,
+  rooms: (n: number) => tf(n === 1 ? "hm.wz.f.roomOne" : "hm.wz.f.roomMany", { n }),
+  passengers: (n: number) =>
+    tf(n === 1 ? "hm.wz.f.passengerOne" : "hm.wz.f.passengerMany", { n }),
+  infants: (n: number) => tf(n === 1 ? "hm.wz.f.infantOne" : "hm.wz.f.infantMany", { n }),
+  fareFor: (total: string, who: string) => tf("hm.wz.f.fareFor", { total, who }),
+  approxEach: (amount: string) => tf("hm.wz.f.approxEach", { amount }),
+  // Shown to the customer, in the site language (see bedTypeEn).
+  bedType: (type?: string | null) =>
+    type === "SINGLE"
+      ? t("hm.wz.bed.single", "Single bed")
+      : type === "DOUBLE"
+        ? t("hm.wz.bed.double", "Double bed")
+        : type === "TWIN"
+          ? t("hm.wz.bed.twin", "Twin beds")
+          : type === "TRIPLE"
+            ? t("hm.wz.bed.triple", "Triple room")
+            : t("hm.wz.bed.unknown", "Bed type not specified"),
+  flightServiceFee: t("hm.wz.f.flightServiceFee", "Flight Service Fee"),
+  cardFee: (pct: number) => tf("hm.wz.f.cardFee", { pct }),
+  cardFeeOnTotal: t("hm.wz.f.cardFeeOnTotal", "Charged on the total booking amount"),
+  itineraries: t("hm.wz.f.itineraries", "Itineraries"),
+  planDeposit: t("hm.wz.f.planDeposit", "Selected Payment Plan: Deposit today + Installments"),
+  planFull: t("hm.wz.f.planFull", "Selected Payment Plan: Full payment today"),
+  paymentOption: t("hm.wz.f.paymentOption", "Payment option"),
+  depositTitle: t("hm.wz.f.depositTitle", "Deposit per person"),
+  depositNow: (amount: string) => tf("hm.wz.f.depositNow", { amount }),
+  depositFallback: t("hm.wz.f.depositFallback", "Pay a deposit now"),
+  depositRest: t("hm.wz.f.depositRest", ", balance on the schedule."),
+  fullTitle: t("hm.wz.f.fullTitle", "Full payment"),
+  fullBody: t("hm.wz.f.fullBody", "Pay 100% of the trip now — nothing left to pay later."),
 };
 
 // "EUR 2,000.00 × 1 × 2 travelers = EUR 4,000.00". Each factor is [multiplier, label?].
@@ -772,7 +856,7 @@ function BookInner({
       .map(([hotel_id, qty]) => {
         const h = list.find((item) => item.hotel_id === hotel_id) ?? {
           hotel_id,
-          name: "Standard Hotel Room",
+          name: t("hm.wz.stdHotelRoom", "Standard Hotel Room"),
           room_type: "Double Room",
           price_per_night: 0,
         };
@@ -1297,7 +1381,7 @@ function BookInner({
                 city: c.city,
                 hotel_id: r.hotel.hotel_id,
                 name: r.hotel.name,
-                room_type: r.hotel.room_type ?? FORMULA_COPY.bedType(r.hotel.bed_type),
+                room_type: r.hotel.room_type ?? bedTypeEn(r.hotel.bed_type),
                 quantity: 1,
                 capacity: r.capacity,
                 nights: r.nights,
@@ -1341,7 +1425,7 @@ function BookInner({
         pendingBookingIdRef.current = null;
       } catch (e) {
         setQuote(null);
-        setQuoteError(friendlyError(e, "Could not price this trip."));
+        setQuoteError(friendlyError(e, t("hm.wz.err.price", "Could not price this trip.")));
       } finally {
         setQuoteLoading(false);
       }
@@ -1422,7 +1506,9 @@ function BookInner({
 
     if (flightTripType === "multi_city") {
       if (multiLegs.length < 2) {
-        setFlightError("Please specify at least 2 flight legs for multi-destination search.");
+        setFlightError(
+          t("hm.wz.err.minLegs", "Please specify at least 2 flight legs for multi-destination search."),
+        );
         return;
       }
       for (let i = 0; i < multiLegs.length; i++) {
@@ -1432,10 +1518,10 @@ function BookInner({
         if (!from || !to || !leg.departDate) {
           setFlightError(
             !leg.departDate
-              ? `Flight Leg ${i + 1}: Pick a departure date.`
+              ? tf("hm.wz.err.legDate", { n: i + 1 })
               : !from
-                ? `Flight Leg ${i + 1}: Enter a valid From airport.`
-                : `Flight Leg ${i + 1}: Enter a valid To airport.`,
+                ? tf("hm.wz.err.legFrom", { n: i + 1 })
+                : tf("hm.wz.err.legTo", { n: i + 1 }),
           );
           return;
         }
@@ -1447,7 +1533,7 @@ function BookInner({
       }
       if (multiReturn) {
         if (!multiReturnDate) {
-          setFlightError("Return flight: Pick a departure date.");
+          setFlightError(t("hm.wz.err.returnDate", "Return flight: Pick a departure date."));
           return;
         }
         legsPayload.push({
@@ -1462,10 +1548,10 @@ function BookInner({
       if (!from || !to || !flightDepart) {
         setFlightError(
           !flightDepart
-            ? "Pick a departure date."
+            ? t("hm.wz.err.date", "Pick a departure date.")
             : !from
-              ? "Enter a valid From airport."
-              : "Enter a valid To airport.",
+              ? t("hm.wz.err.from", "Enter a valid From airport.")
+              : t("hm.wz.err.to", "Enter a valid To airport."),
         );
         return;
       }
@@ -1484,7 +1570,7 @@ function BookInner({
       flightReturn &&
       flightReturn < legsPayload[0].departure_date
     ) {
-      setFlightError("The return date is before the departure date.");
+      setFlightError(t("hm.wz.err.returnBefore", "The return date is before the departure date."));
       return;
     }
 
@@ -1523,7 +1609,7 @@ function BookInner({
       setExpandedFlightId(null);
     } catch (e) {
       setFlightSearch({ flights: [], alternatives: [], message: null, search_id: null });
-      setFlightError(friendlyError(e, "Flight search failed."));
+      setFlightError(friendlyError(e, t("hm.wz.err.search", "Flight search failed.")));
     } finally {
       setFlightLoading(false);
     }
@@ -1607,9 +1693,9 @@ function BookInner({
           !(l.to?.iata || l.toDraft.trim()) ||
           !l.departDate,
       );
-      if (incomplete >= 0)
-        return `Flight Leg ${incomplete + 1}: enter From, To and a departure date.`;
-      if (multiReturn && !multiReturnDate) return "Return flight: enter a departure date.";
+      if (incomplete >= 0) return tf("hm.wz.err.legIncomplete", { n: incomplete + 1 });
+      if (multiReturn && !multiReturnDate)
+        return t("hm.wz.err.returnIncomplete", "Return flight: enter a departure date.");
       return flightLegsProblem([
         ...multiLegs.map((l) => ({
           origin: l.from?.iata,
@@ -1630,7 +1716,7 @@ function BookInner({
     const fromOk = !!(flightFrom?.iata || flightFromDraft.trim());
     const toOk = !!(flightTo?.iata || flightToDraft.trim());
     if (!fromOk || !toOk || !flightDepart)
-      return "Enter From, To and a departure date to continue.";
+      return t("hm.wz.err.arrangeIncomplete", "Enter From, To and a departure date to continue.");
     return null;
   }
 
@@ -1725,7 +1811,10 @@ function BookInner({
   function buildMotCheckoutPayload(
     method: "paypal" | "card" | "bank" | string,
   ): MotCheckoutPayload {
-    if (!quote) throw new Error("Quote missing — please go back and review your trip.");
+    if (!quote)
+      throw new Error(
+        t("hm.wz.err.quoteMissing", "Quote missing — please go back and review your trip."),
+      );
 
     // Safety net: the Travellers step already blocks this, so it only fires if state was bypassed.
     const problems = validateTravellers(activeTravellers);
@@ -1778,7 +1867,7 @@ function BookInner({
       const booking = await createMotBooking(buildMotCheckoutPayload("bank"));
       setResult(booking);
     } catch (e) {
-      setSubmitError(friendlyError(e, "Something went wrong."));
+      setSubmitError(friendlyError(e, t("hm.wz.err.generic", "Something went wrong.")));
     } finally {
       setSubmitting(false);
     }
@@ -1797,7 +1886,9 @@ function BookInner({
         bank_return_url: bankReturnUrl(),
       });
       if (!booking.bank_redirect_url)
-        throw new Error("Bank payment unavailable. Please use the manual wire transfer.");
+        throw new Error(
+          t("hm.wz.err.bankUnavailable", "Bank payment unavailable. Please use the manual wire transfer."),
+        );
       // Normal path (https site, or local dev with the return bridge): same tab —
       // the bank's "Return to merchant" brings the customer back to this trip.
       if (booking.bank_return_reachable !== false) {
@@ -1815,7 +1906,7 @@ function BookInner({
       setBankBookingId(booking.id);
       setSubmitting(false);
     } catch (e) {
-      setSubmitError(friendlyError(e, "Something went wrong."));
+      setSubmitError(friendlyError(e, t("hm.wz.err.generic", "Something went wrong.")));
       setSubmitting(false);
     }
   };
@@ -1832,13 +1923,15 @@ function BookInner({
       }
       const booking = await createMotBooking(buildMotCheckoutPayload("paypal"));
       if (!booking.paypal_order_id) {
-        throw new Error("Payment service unavailable. Please try bank transfer.");
+        throw new Error(
+          t("hm.wz.err.paymentUnavailable", "Payment service unavailable. Please try bank transfer."),
+        );
       }
       pendingBookingIdRef.current = booking.id;
       return booking.paypal_order_id;
     } catch (e) {
       setSubmitting(false);
-      setSubmitError(friendlyError(e, "Something went wrong."));
+      setSubmitError(friendlyError(e, t("hm.wz.err.generic", "Something went wrong.")));
       throw e;
     }
   };
@@ -1853,7 +1946,7 @@ function BookInner({
       pendingBookingIdRef.current = null;
       setResult(confirmed);
     } catch (e) {
-      const message = friendlyError(e, "Payment confirmation failed.");
+      const message = friendlyError(e, t("hm.wz.err.confirmFailed", "Payment confirmation failed."));
       if (message.startsWith("INSTRUMENT_DECLINED")) {
         // PayPal declined this specific funding source — send the buyer back
         // into the PayPal flow to pick a different card/balance, per PayPal's
@@ -1910,30 +2003,39 @@ function BookInner({
           <div className="border-2 border-[#185983] bg-[#E6F4FF] p-6 shadow-[5px_5px_0_0_#185983] space-y-4 mb-6">
             <div className="flex items-center gap-2 text-[#185983] font-bold uppercase text-sm md:text-base tracking-wider">
               <Mail className="w-5 h-5 text-[#185983] shrink-0" />
-              <span>Separate Confirmation Documents Dispatched by Email</span>
+              <span>
+                {t("hm.wz.done.docsTitle", "Separate Confirmation Documents Dispatched by Email")}
+              </span>
             </div>
             <p className="text-xs md:text-sm text-[#185983]/90 leading-relaxed">
-              We have sent your official travel documents separately to your email address:
+              {t(
+                "hm.wz.done.docsIntro",
+                "We have sent your official travel documents separately to your email address:",
+              )}
             </p>
             <div className="grid sm:grid-cols-2 gap-3 pt-1">
               <div className="p-3 bg-white border border-[#185983]/30 rounded">
                 <div className="font-bold text-xs uppercase text-[#185983] flex items-center gap-1.5 mb-1">
                   <Plane className="w-3.5 h-3.5" />
-                  1. Flight Itinerary
+                  {t("hm.wz.done.flightDoc", "1. Flight Itinerary")}
                 </div>
                 <p className="text-[11px] text-[var(--ink)]/70 leading-normal">
-                  Every flight leg, baggage rules and your fare breakdown. The airline confirms the
-                  booking reference (PNR) and issues e-tickets separately; seats are assigned at
-                  check-in.
+                  {t(
+                    "hm.wz.done.flightDocBody",
+                    "Every flight leg, baggage rules and your fare breakdown. The airline confirms the booking reference (PNR) and issues e-tickets separately; seats are assigned at check-in.",
+                  )}
                 </p>
               </div>
               <div className="p-3 bg-white border border-[#047857]/30 rounded">
                 <div className="font-bold text-xs uppercase text-[#047857] flex items-center gap-1.5 mb-1">
                   <FileText className="w-3.5 h-3.5" />
-                  2. Tour Voucher & Itinerary
+                  {t("hm.wz.done.tripDoc", "2. Tour Voucher & Itinerary")}
                 </div>
                 <p className="text-[11px] text-[var(--ink)]/70 leading-normal">
-                  Day-by-day architectural program, hotel room vouchers, and payment schedule.
+                  {t(
+                    "hm.wz.done.tripDocBody",
+                    "Day-by-day architectural program, hotel room vouchers, and payment schedule.",
+                  )}
                 </p>
               </div>
             </div>
@@ -1947,7 +2049,7 @@ function BookInner({
                   className="px-4 py-2.5 bg-[#185983] text-white font-bold uppercase text-xs tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#0f3c59] cursor-pointer flex items-center gap-2"
                 >
                   <Plane className="w-4 h-4" />
-                  View & Print Flight Itinerary
+                  {t("hm.wz.done.viewFlight", "View & Print Flight Itinerary")}
                 </button>
               )}
               <button
@@ -1956,7 +2058,7 @@ function BookInner({
                 className="px-4 py-2.5 bg-[#047857] text-white font-bold uppercase text-xs tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#065f46] cursor-pointer flex items-center gap-2"
               >
                 <FileText className="w-4 h-4" />
-                View & Print Trip Voucher
+                {t("hm.wz.done.viewTrip", "View & Print Trip Voucher")}
               </button>
             </div>
           </div>
@@ -2018,7 +2120,7 @@ function BookInner({
               <div className="border border-[var(--ink)]/20 p-4 bg-white/50">
                 <div className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70 mb-2 flex items-center justify-between">
                   <span>
-                    {SUMMARY_COPY.package} &amp; {SUMMARY_COPY.travellersAndRooms}
+                    {t("hm.wz.sum.packageHeading", "Package & Travellers & Rooms")}
                   </span>
                   <span className="text-[var(--ink)] font-bold">
                     {SUMMARY_COPY.peopleCount(numPax)}
@@ -2030,12 +2132,12 @@ function BookInner({
                     <span className="font-medium">{selectedPackage?.name || "—"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[var(--ink)]/70">Rooms:</span>
+                    <span className="text-[var(--ink)]/70">{t("hm.wz.rooms", "Rooms:")}</span>
                     <span className="font-medium">{formatRoomSummary(rooms)}</span>
                   </div>
                   {leadName && (
                     <div className="flex justify-between">
-                      <span className="text-[var(--ink)]/70">Lead:</span>
+                      <span className="text-[var(--ink)]/70">{t("hm.wz.lead", "Lead:")}</span>
                       <span className="font-medium">{leadName}</span>
                     </div>
                   )}
@@ -2066,7 +2168,7 @@ function BookInner({
                             <span className="text-[var(--ink)]">{c.city}:</span>
                             <span className="font-bold text-xs">
                               {allSelfInCity
-                                ? "Self-Arranged Lodging"
+                                ? t("hm.wz.selfLodging", "Self-Arranged Lodging")
                                 : rooms.length > 0
                                   ? money(total, trip.currency)
                                   : "—"}
@@ -2075,28 +2177,34 @@ function BookInner({
                           {allSelfInCity ? (
                             <span className="text-[11px] text-[#047857] font-semibold block mt-0.5">
                               <Check className="inline w-3 h-3 align-[-1px] mr-1" strokeWidth={3} aria-hidden="true" />
-                              Self-arranged accommodation (All days)
+                              {t("hm.wz.selfAllDays", "Self-arranged accommodation (All days)")}
                             </span>
                           ) : selfDaysInCity.length > 0 ? (
                             <span className="text-[11px] text-[#047857] font-semibold block mt-0.5">
-                              Self-arranged:{" "}
-                              {selfDaysInCity.map((d) => `Day ${d.dayNumber}`).join(", ")}
+                              {t("hm.wz.selfSome", "Self-arranged:")}{" "}
+                              {selfDaysInCity.map((d) => tf("trip.day", { n: d.dayNumber })).join(", ")}
                             </span>
                           ) : null}
                           {selfDaysInCity.length > 0 && (
                             <div className="p-2.5 bg-[#ecfdf5] border border-[#047857]/40 space-y-1">
                               <div className="flex items-center gap-1.5 text-xs font-bold text-[#047857] uppercase tracking-wider">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                Book Your Hotel (Self-Arranged Lodging)
+                                {t("hm.wz.bookYourHotelSelf", "Book Your Hotel (Self-Arranged Lodging)")}
                               </div>
                               <p className="text-[11px] text-[var(--ink)]/80">
                                 {allSelfInCity
-                                  ? `All days in this city will be arranged independently by the traveler.`
-                                  : `Customer will arrange own accommodation on: ` +
+                                  ? t(
+                                      "hm.wz.selfCityAll",
+                                      "All days in this city will be arranged independently by the traveler.",
+                                    )
+                                  : t(
+                                      "hm.wz.selfCityDays",
+                                      "Customer will arrange own accommodation on: ",
+                                    ) +
                                     selfDaysInCity
                                       .map(
                                         (d) =>
-                                          `Day ${d.dayNumber}${d.dateStr ? ` (${d.dateStr})` : ""}`,
+                                          `${tf("trip.day", { n: d.dayNumber })}${d.dateStr ? ` (${d.dateStr})` : ""}`,
                                       )
                                       .join(", ")}
                               </p>
@@ -2114,13 +2222,13 @@ function BookInner({
                                     {r.quantity}× {r.hotel.name} ·{" "}
                                     {FORMULA_COPY.bedType(r.hotel.bed_type)}
                                   </span>
-                                  <span>({r.capacity * r.quantity} beds)</span>
+                                  <span>{tf("hm.wz.bedsShort", { n: r.capacity * r.quantity })}</span>
                                 </div>
                               ))}
                             </div>
                           ) : (
                             <span className="text-xs text-[var(--ink)]/50 italic">
-                              Selection pending
+                              {t("hm.wz.selectionPending", "Selection pending")}
                             </span>
                           )}
                         </div>
@@ -2241,17 +2349,19 @@ function BookInner({
                       {(
                         [
                           [
-                            selectedPackage ? `Land — ${selectedPackage.name}` : "Land",
+                            selectedPackage
+                              ? tf("hm.wz.landNamed", { name: selectedPackage.name })
+                              : t("hm.wz.land", "Land"),
                             breakdown.land,
                             "land",
                           ],
-                          ["Duration change", breakdown.duration_adjust, "duration_adjust"],
-                          ["Hotels", breakdown.hotels, "hotels"],
-                          ["Flights", breakdown.flights, "flights"],
+                          [t("hm.wz.durationChange", "Duration change"), breakdown.duration_adjust, "duration_adjust"],
+                          [SUMMARY_COPY.hotels, breakdown.hotels, "hotels"],
+                          [SUMMARY_COPY.flights, breakdown.flights, "flights"],
                           [FORMULA_COPY.flightServiceFee, breakdown.flight_fees, "flight_fees"],
-                          ["Add-ons", breakdown.addons, "addons"],
+                          [STEP_LABELS[3], breakdown.addons, "addons"],
                           [ADDONS_COPY.co2Title, breakdown.co2_offset ?? 0, "co2_offset"],
-                          ["Extra night", breakdown.pre_night, "pre_night"],
+                          [t("hm.wz.extraNight", "Extra night"), breakdown.pre_night, "pre_night"],
                         ] as const
                       )
                         .filter(([, v, key]) =>
@@ -2327,7 +2437,7 @@ function BookInner({
                         <span className="font-medium">{s.name}</span>
                         <span className="text-[var(--ink)]/60 text-xs">
                           {s.due_date ? ` · ${formatDateDMY(s.due_date)}` : ""}
-                          {s.status ? ` · ${s.status.toUpperCase()}` : ""}
+                          {s.status ? ` · ${scheduleStatus(s.status).toUpperCase()}` : ""}
                         </span>
                       </div>
                       <span className="font-bold">
@@ -2388,7 +2498,7 @@ function BookInner({
             startDate={startDate}
             standardReturnDate={standardReturnDate}
             currency={trip.currency}
-            lang="en"
+            lang={getSiteLang()}
           />
           <TripTicketModal
             isOpen={showTripTicketModal}
@@ -2406,7 +2516,7 @@ function BookInner({
             addonQty={addonQty}
             paymentMethod={paymentMethod}
             currency={trip.currency}
-            lang="en"
+            lang={getSiteLang()}
           />
         </div>
       </div>
@@ -2424,7 +2534,7 @@ function BookInner({
             tabIndex={-1}
             className="text-3xl md:text-4xl font-bold uppercase mb-8 outline-none"
           >
-            Build your trip
+            {t("hm.wz.heading", "Build your trip")}
           </h1>
 
           {/* stepper — completed steps can be reopened (the step change scrolls to the top) */}
@@ -2447,11 +2557,11 @@ function BookInner({
                     onClick={() => setStep(i)}
                     className="px-4 py-2.5 uppercase font-bold cursor-pointer hover:underline underline-offset-4"
                   >
-                    {i + 1}. {s}
+                    {i + 1}. {STEP_LABELS[i]}
                   </button>
                 ) : (
                   <>
-                    {i + 1}. {s}
+                    {i + 1}. {STEP_LABELS[i]}
                   </>
                 )}
               </li>
@@ -2463,7 +2573,7 @@ function BookInner({
               {packages.length > 0 && (
                 <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
                   <label className="block text-base font-bold uppercase mb-3">
-                    Choose a package
+                    {t("hm.wz.choosePackage", "Choose a package")}
                   </label>
                   <div className="space-y-3">
                     {packages.map((p) => (
@@ -2480,7 +2590,7 @@ function BookInner({
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-base font-bold uppercase">{p.name}</span>
                           <span className="text-base font-bold text-[var(--coral)]">
-                            {money(p.price, p.currency ?? trip.currency)} pp
+                            {money(p.price, p.currency ?? trip.currency)} {t("hm.wz.pp", "pp")}
                           </span>
                         </div>
                         {p.description && (
@@ -2504,12 +2614,14 @@ function BookInner({
               {flexNights > 0 && (
                 <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
                   <label className="block text-base font-bold uppercase mb-2">
-                    Extend or reduce the trip
+                    {t("hm.wz.flexTitle", "Extend or reduce the trip")}
                   </label>
                   <p className="text-sm text-[var(--ink)]/60 mb-3">
-                    Up to {flexNights} night{flexNights > 1 ? "s" : ""} either way
+                    {tf(flexNights > 1 ? "hm.wz.flexUpToMany" : "hm.wz.flexUpToOne", {
+                      n: flexNights,
+                    })}
                     {perNightRate > 0
-                      ? ` · ${money(perNightRate, trip.currency)} per night per person`
+                      ? tf("hm.wz.flexRate", { price: money(perNightRate, trip.currency) })
                       : ""}
                     .
                   </p>
@@ -2524,10 +2636,11 @@ function BookInner({
                     </button>
                     <span className="text-base font-bold uppercase min-w-[9rem] text-center">
                       {durationAdjust === 0
-                        ? "Standard length"
-                        : `${durationAdjust > 0 ? "+" : ""}${durationAdjust} night${
-                            Math.abs(durationAdjust) > 1 ? "s" : ""
-                          }`}
+                        ? t("hm.wz.standardLength", "Standard length")
+                        : `${durationAdjust > 0 ? "+" : ""}${durationAdjust} ${unitWord(
+                            Math.abs(durationAdjust),
+                            "night",
+                          )}`}
                     </span>
                     <button
                       type="button"
@@ -2543,7 +2656,7 @@ function BookInner({
               <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-5">
                 <div>
                   <label className="block text-base font-bold uppercase mb-2">
-                    Travellers ({trip.min_pax}–{trip.max_pax})
+                    {tf("hm.wz.travellersRange", { min: trip.min_pax, max: trip.max_pax })}
                   </label>
                   <input
                     type="number"
@@ -2581,13 +2694,15 @@ function BookInner({
                   )}
                 </div>
                 <div>
-                  <label className="block text-base font-bold uppercase mb-2">Room types</label>
+                  <label className="block text-base font-bold uppercase mb-2">
+                    {t("hm.wz.roomTypes", "Room types")}
+                  </label>
                   <div className="grid grid-cols-3 gap-3">
                     {(["single", "double", "twin"] as const).map((rt) => (
                       <label key={rt} className="text-xs uppercase font-bold text-[var(--ink)]/70">
-                        {rt}{" "}
+                        {t(`hm.wz.rt.${rt}`, rt)}{" "}
                         <span className="font-normal normal-case">
-                          (sleeps {rt === "single" ? 1 : 2})
+                          {tf("hm.wz.sleeps", { n: rt === "single" ? 1 : 2 })}
                         </span>
                         <input
                           type="number"
@@ -2610,7 +2725,10 @@ function BookInner({
                     <FieldError id="rooms" message={groupErrors.rooms} statusId="rooms-status" />
                   ) : (
                     <p id="rooms-status" className="mt-2 text-sm text-[var(--ink)]/60">
-                      Rooms sleep {bedsFor(rooms)} · {numPax} traveller{numPax === 1 ? "" : "s"}
+                      {tf(numPax === 1 ? "hm.wz.roomsSleepOne" : "hm.wz.roomsSleepMany", {
+                        beds: bedsFor(rooms),
+                        n: numPax,
+                      })}
                     </p>
                   )}
                 </div>
@@ -2621,9 +2739,11 @@ function BookInner({
                     checked={wantsPreNight}
                     onChange={(e) => setWantsPreNight(e.target.checked)}
                   />
-                  Extra night before the trip
+                  {t("hm.wz.preNightLabel", "Extra night before the trip")}
                   {trip.pre_night_price_per_person
-                    ? ` (+${money(trip.pre_night_price_per_person, trip.currency)} pp)`
+                    ? tf("hm.wz.preNightPrice", {
+                        price: money(trip.pre_night_price_per_person, trip.currency),
+                      })
                     : ""}
                 </label>
                 {wantsPreNight && (
@@ -2632,7 +2752,7 @@ function BookInner({
                       htmlFor="pre-night-date"
                       className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
                     >
-                      Extra night date (DD/MM/YYYY)
+                      {t("hm.wz.preNightDate", "Extra night date (DD/MM/YYYY)")}
                     </label>
                     <DateInputDMY
                       id="pre-night-date"
@@ -2650,7 +2770,7 @@ function BookInner({
 
           {step === 1 && (
             <div className="space-y-5">
-              {activeTravellers.map((t, i) => {
+              {activeTravellers.map((trav, i) => {
                 const err = (f: string) =>
                   attempted[1] || touched[`t${i}.${f}`] ? travellerErrors[`t${i}.${f}`] : undefined;
                 const field = (
@@ -2661,7 +2781,7 @@ function BookInner({
                   <TravellerField
                     id={`t${i}-${f}`}
                     label={label}
-                    value={t[f] ?? ""}
+                    value={trav[f] ?? ""}
                     error={err(f)}
                     onChange={(v) => updTrav(i, { [f]: v })}
                     onBlur={() => setTouched((p) => ({ ...p, [`t${i}.${f}`]: true }))}
@@ -2674,31 +2794,39 @@ function BookInner({
                     className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)] grid sm:grid-cols-2 gap-3"
                   >
                     <div className="sm:col-span-2 text-base font-bold uppercase tracking-[0.12em]">
-                      {i === 0 ? "Traveller 1 — Lead traveller / buyer" : `Traveller ${i + 1}`}
+                      {i === 0
+                        ? t("hm.wz.trav.lead", "Traveller 1 — Lead traveller / buyer")
+                        : tf("hm.wz.trav.n", { n: i + 1 })}
                     </div>
-                    {field("first_name", "First name", {
+                    {field("first_name", t("hm.wz.trav.firstName", "First name"), {
                       required: true,
                       maxLength: MAX_NAME,
                       autoComplete: i === 0 ? "given-name" : "off",
                     })}
-                    {field("last_name", "Last name", {
+                    {field("last_name", t("hm.wz.trav.lastName", "Last name"), {
                       required: true,
                       maxLength: MAX_NAME,
                       autoComplete: i === 0 ? "family-name" : "off",
                     })}
-                    {field("email", i === 0 ? "Email" : "Email (optional)", {
+                    {field(
+                      "email",
+                      i === 0
+                        ? t("hm.wz.trav.email", "Email")
+                        : t("hm.wz.trav.emailOptional", "Email (optional)"),
+                      {
                       required: i === 0,
                       type: "email",
                       maxLength: FIELD_MAX.email,
                       autoComplete: i === 0 ? "email" : "off",
-                    })}
+                      },
+                    )}
                     {i === 0 &&
-                      field("phone", "Phone (optional)", {
+                      field("phone", t("hm.wz.trav.phoneOptional", "Phone (optional)"), {
                         type: "tel",
                         maxLength: MAX_PHONE,
                         autoComplete: "tel",
                       })}
-                    {field("passport_number", "Passport / DNI", {
+                    {field("passport_number", t("hm.wz.trav.passport", "Passport / DNI"), {
                       required: true,
                       maxLength: MAX_PASSPORT,
                       autoComplete: "off",
@@ -2709,11 +2837,11 @@ function BookInner({
                         htmlFor={`t${i}-date_of_birth`}
                         className="block mb-1 text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70"
                       >
-                        Date of birth (DD/MM/YYYY)
+                        {t("hm.wz.trav.dob", "Date of birth (DD/MM/YYYY)")}
                       </label>
                       <DateInputDMY
                         id={`t${i}-date_of_birth`}
-                        value={t.date_of_birth ?? ""}
+                        value={trav.date_of_birth ?? ""}
                         max={todayISO()}
                         invalid={!!err("date_of_birth")}
                         onChange={(v) => {
@@ -2732,11 +2860,11 @@ function BookInner({
                         htmlFor={`t${i}-nationality`}
                         className="block mb-1 text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70"
                       >
-                        Nationality
+                        {t("hm.wz.trav.nationality", "Nationality")}
                       </label>
                       <CountryField
                         id={`t${i}-nationality`}
-                        value={t.nationality ?? ""}
+                        value={trav.nationality ?? ""}
                         onChange={(v) => updTrav(i, { nationality: v })}
                         lang={getSiteLang()}
                         className={FIELD + " w-full cursor-pointer"}
@@ -2745,32 +2873,32 @@ function BookInner({
                     {i === 0 && (
                       <>
                         <div className="sm:col-span-2 pt-2 text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
-                          Home address (used for the invoice)
+                          {t("hm.wz.trav.address", "Home address (used for the invoice)")}
                         </div>
-                        {field("address_street", "Street", {
+                        {field("address_street", t("hm.wz.trav.street", "Street"), {
                           maxLength: PASSENGER_ADDRESS_MAX.address_street,
                           required: true,
                           autoComplete: "address-line1",
                         })}
-                        {field("address_number", "Number", {
+                        {field("address_number", t("hm.wz.trav.number", "Number"), {
                           maxLength: PASSENGER_ADDRESS_MAX.address_number,
                           autoComplete: "address-line2",
                         })}
-                        {field("address_floor", "Floor / door (optional)", {
+                        {field("address_floor", t("hm.wz.trav.floor", "Floor / door (optional)"), {
                           maxLength: PASSENGER_ADDRESS_MAX.address_floor,
                           autoComplete: "address-line3",
                         })}
-                        {field("postal_code", "Postal code", {
+                        {field("postal_code", t("hm.wz.trav.postalCode", "Postal code"), {
                           maxLength: PASSENGER_ADDRESS_MAX.postal_code,
                           required: true,
                           autoComplete: "postal-code",
                         })}
-                        {field("city", "City", {
+                        {field("city", t("hm.wz.trav.city", "City"), {
                           maxLength: PASSENGER_ADDRESS_MAX.city,
                           required: true,
                           autoComplete: "address-level2",
                         })}
-                        {field("province", "Province / state (optional)", {
+                        {field("province", t("hm.wz.trav.province", "Province / state (optional)"), {
                           maxLength: PASSENGER_ADDRESS_MAX.province,
                           autoComplete: "address-level1",
                         })}
@@ -2779,11 +2907,11 @@ function BookInner({
                             htmlFor="t0-country"
                             className="block mb-1 text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70"
                           >
-                            Country *
+                            {t("hm.wz.trav.country", "Country *")}
                           </label>
                           <CountryField
                             id="t0-country"
-                            value={t.country ?? ""}
+                            value={trav.country ?? ""}
                             onChange={(v) => {
                               updTrav(0, { country: v });
                               setTouched((p) => ({ ...p, "t0.country": true }));
@@ -2807,18 +2935,22 @@ function BookInner({
               <div className="border-2 border-[var(--ink)] bg-[var(--paleblue)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--ink)] text-white text-[10px] font-bold uppercase tracking-[0.14em] mb-2">
                   <Building2 className="w-3.5 h-3.5 text-[#34d399]" />
-                  Step 3 of 6 — Hotel & Room Selection
+                  {t("hm.wz.h.step", "Step 3 of 6 — Hotel & Room Selection")}
                 </div>
                 <h3 className="text-2xl font-bold uppercase tracking-wide text-[var(--ink)]">
-                  Select Hotel Accommodations
+                  {t("hm.wz.h.title", "Select Hotel Accommodations")}
                 </h3>
                 <p className="text-sm text-[var(--ink)]/75 mt-1 max-w-2xl">
-                  Choose room configurations for each city stay. Ensure selected rooms accommodate
-                  all travelers in your party.
+                  {t(
+                    "hm.wz.h.intro",
+                    "Choose room configurations for each city stay. Ensure selected rooms accommodate all travelers in your party.",
+                  )}
                 </p>
                 <div className="mt-3 flex items-center gap-2 text-xs font-bold text-[var(--ink)]">
                   <span className="px-2.5 py-1 bg-white border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)]">
-                    {numPax} {numPax > 1 ? "Travelers" : "Traveler"} to accommodate
+                    {tf(numPax > 1 ? "hm.wz.h.toAccommodateMany" : "hm.wz.h.toAccommodateOne", {
+                      n: numPax,
+                    })}
                   </span>
                 </div>
               </div>
@@ -2848,7 +2980,8 @@ function BookInner({
                             {c.city}
                           </h3>
                           <span className="text-xs text-[var(--ink)]/60 font-semibold">
-                            {nights} {nights > 1 ? "nights" : "night"} stay ·{" "}
+                            {tf(nights > 1 ? "hm.wz.h.stayMany" : "hm.wz.h.stayOne", { n: nights })}{" "}
+                            ·{" "}
                             {cDays[0]?.dateStr || formatDateDMY(startDate)}
                           </span>
                         </div>
@@ -2861,10 +2994,10 @@ function BookInner({
                           disabled={hotelLoading === c.city}
                         >
                           {hotelLoading === c.city
-                            ? "Searching hotels…"
+                            ? t("hm.wz.h.searching", "Searching hotels…")
                             : hotelResults[c.city]
-                              ? "Refresh options"
-                              : "Find hotels"}
+                              ? t("hm.wz.h.refresh", "Refresh options")
+                              : t("hm.wz.h.find", "Find hotels")}
                         </button>
                       </div>
                     </div>
@@ -2874,11 +3007,13 @@ function BookInner({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-[var(--coral)]" />
-                          Daily Accommodation Preference ({c.city})
+                          {tf("hm.wz.h.dailyPref", { city: c.city })}
                         </div>
                         <span className="text-[11px] text-[var(--ink)]/60 font-medium">
-                          Select "Book Your Hotel" to arrange your own accommodation independently
-                          for any travel day
+                          {t(
+                            "hm.wz.h.dailyHint",
+                            'Select "Book Your Hotel" to arrange your own accommodation independently for any travel day',
+                          )}
                         </span>
                       </div>
 
@@ -2896,7 +3031,7 @@ function BookInner({
                             >
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-mono font-bold text-[11px] uppercase px-2 py-0.5 bg-[var(--ink)] text-white">
-                                  Day {d.dayNumber}
+                                  {tf("trip.day", { n: d.dayNumber })}
                                 </span>
                                 {d.dateStr && (
                                   <span className="text-xs font-bold text-[var(--ink)]">
@@ -2905,8 +3040,8 @@ function BookInner({
                                 )}
                                 <span className="text-[11px] text-[var(--ink)]/70">
                                   {isSelf
-                                    ? "— Customer will arrange own accommodation"
-                                    : "— Package Hotel"}
+                                    ? t("hm.wz.h.dayCustomer", "— Customer will arrange own accommodation")
+                                    : t("hm.wz.h.dayPackage", "— Package Hotel")}
                                 </span>
                               </div>
 
@@ -2926,7 +3061,7 @@ function BookInner({
                                     className="sr-only"
                                   />
                                   <Building2 className="w-3.5 h-3.5 text-[var(--coral)]" />
-                                  Package Hotel
+                                  {t("hm.wz.h.packageHotel", "Package Hotel")}
                                 </label>
 
                                 <label
@@ -2946,7 +3081,7 @@ function BookInner({
                                   <CheckCircle2
                                     className={`w-3.5 h-3.5 ${isSelf ? "text-white" : "text-[#047857]"}`}
                                   />
-                                  Book Your Hotel
+                                  {t("hm.wz.h.bookYourHotel", "Book Your Hotel")}
                                 </label>
                               </div>
                             </div>
@@ -2959,13 +3094,10 @@ function BookInner({
                       <div className="p-3 border-2 border-[#047857] bg-[#ecfdf5] text-[#047857] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
-                          <span>
-                            All days in {c.city} are set to 'Book Your Hotel'. You will arrange
-                            your own accommodation independently.
-                          </span>
+                          <span>{tf("hm.wz.h.allDaysSelf", { city: c.city })}</span>
                         </div>
                         <div className="text-sm font-bold text-[var(--ink)]">
-                          City Hotel Total: {money(0, trip.currency)}
+                          {tf("hm.wz.h.cityTotal", { price: money(0, trip.currency) })}
                         </div>
                       </div>
                     ) : null}
@@ -2986,14 +3118,18 @@ function BookInner({
                         )}
                         <span>
                           {isShort
-                            ? `${accommodated} of ${numPax} travelers accommodated. Please add rooms for ${numPax - accommodated} more traveler${numPax - accommodated === 1 ? "" : "s"}.`
+                            ? tf(numPax - accommodated === 1 ? "hm.wz.h.shortOne" : "hm.wz.h.shortMany", {
+                                a: accommodated,
+                                n: numPax,
+                                m: numPax - accommodated,
+                              })
                             : accommodated === numPax
-                              ? `All ${numPax} travelers accommodated (${accommodated} bed assigned)`
-                              : `Accommodates all ${numPax} travelers (${accommodated} beds assigned)`}
+                              ? tf("hm.wz.h.allExact", { n: numPax, a: accommodated })
+                              : tf("hm.wz.h.allMore", { n: numPax, a: accommodated })}
                         </span>
                       </div>
                       <div className="text-sm font-bold text-[var(--ink)]">
-                        City Hotel Total: {money(cityTotal, trip.currency)}
+                        {tf("hm.wz.h.cityTotal", { price: money(cityTotal, trip.currency) })}
                       </div>
                     </div>
 
@@ -3038,7 +3174,7 @@ function BookInner({
                                 </div>
                                 {isSelected && (
                                   <span className="px-2 py-0.5 bg-[var(--coral)] text-white text-[9px] font-bold uppercase tracking-wider shrink-0">
-                                    Selected ({qty})
+                                    {tf("hm.wz.h.selectedQty", { n: qty })}
                                   </span>
                                 )}
                               </div>
@@ -3047,17 +3183,17 @@ function BookInner({
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-white border border-[var(--ink)]/30 text-[10px] font-bold text-[var(--ink)]">
                                   <Users className="w-3 h-3 text-[var(--coral)]" />
                                   {capacity === 1
-                                    ? "1 Person"
+                                    ? t("hm.wz.h.cap1", "1 Person")
                                     : capacity === 2
-                                      ? "2 People (Double/Twin)"
+                                      ? t("hm.wz.h.cap2", "2 People (Double/Twin)")
                                       : capacity === 3
-                                        ? "3 People (Triple)"
-                                        : `${capacity} People`}
+                                        ? t("hm.wz.h.cap3", "3 People (Triple)")
+                                        : tf("hm.wz.h.capN", { n: capacity })}
                                 </span>
                                 {h.stars ? (
                                   <span
                                     className="px-1.5 py-0.5 bg-[#fef08a] border border-[var(--ink)]/20 text-[10px] font-bold text-[#854d0e] inline-flex items-center gap-px"
-                                    aria-label={`${h.stars} stars`}
+                                    aria-label={tf("hm.wz.h.stars", { n: h.stars })}
                                   >
                                     {Array.from({ length: h.stars }, (_, i) => (
                                       <Star key={i} className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
@@ -3071,7 +3207,7 @@ function BookInner({
                                   {money(h.price_per_night, h.currency ?? trip.currency)}
                                 </span>
                                 <span className="text-[10px] text-[var(--ink)]/60 ml-1 font-semibold">
-                                  per room / night
+                                  {t("hm.wz.h.perRoomNight", "per room / night")}
                                 </span>
                               </div>
                             </div>
@@ -3086,7 +3222,7 @@ function BookInner({
                                   }
                                   className="w-8 h-8 flex items-center justify-center border-2 border-[var(--ink)] bg-white font-bold text-sm hover:bg-[var(--paper)] disabled:opacity-30 cursor-pointer"
                                   disabled={qty === 0}
-                                  aria-label="Decrease room quantity"
+                                  aria-label={t("hm.wz.h.decrease", "Decrease room quantity")}
                                 >
                                   -
                                 </button>
@@ -3097,7 +3233,7 @@ function BookInner({
                                   type="button"
                                   onClick={() => setRoomQty(c.city, h.hotel_id, qty + 1)}
                                   className="w-8 h-8 flex items-center justify-center border-2 border-[var(--ink)] bg-white font-bold text-sm hover:bg-[var(--paleblue)] cursor-pointer"
-                                  aria-label="Increase room quantity"
+                                  aria-label={t("hm.wz.h.increase", "Increase room quantity")}
                                 >
                                   +
                                 </button>
@@ -3107,7 +3243,10 @@ function BookInner({
                                 {qty > 0 ? (
                                   <div>
                                     <div className="text-[10px] text-[var(--ink)]/60 font-semibold">
-                                      {qty} room{qty > 1 ? "s" : ""} · {capacity * qty} beds
+                                      {tf(qty > 1 ? "hm.wz.h.roomsBedsMany" : "hm.wz.h.roomsBedsOne", {
+                                        n: qty,
+                                        beds: capacity * qty,
+                                      })}
                                     </div>
                                     <div className="font-bold text-sm text-[var(--coral)]">
                                       {money(roomCost, h.currency ?? trip.currency)}
@@ -3125,7 +3264,7 @@ function BookInner({
                                     }}
                                     className="text-[11px] font-bold uppercase underline underline-offset-2 text-[var(--coral)] hover:text-[var(--ink)] cursor-pointer"
                                   >
-                                    Select Room
+                                    {t("hm.wz.h.selectRoom", "Select Room")}
                                   </button>
                                 )}
                               </div>
@@ -3137,14 +3276,17 @@ function BookInner({
                       {!hotelResults[c.city] && (
                         <div className="p-6 bg-[var(--paper)]/40 border-2 border-dashed border-[var(--ink)]/30 text-center col-span-full space-y-2">
                           <p className="text-sm text-[var(--ink)]/60 font-medium">
-                            Click 'Find hotels' to load available room options for this destination.
+                            {t(
+                              "hm.wz.h.findHint",
+                              "Click 'Find hotels' to load available room options for this destination.",
+                            )}
                           </p>
                           <button
                             type="button"
                             onClick={() => loadHotels(c.city)}
                             className="border-2 border-[var(--ink)] px-4 py-2 text-xs uppercase font-bold bg-white shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--paleblue)] cursor-pointer"
                           >
-                            Find hotels
+                            {t("hm.wz.h.find", "Find hotels")}
                           </button>
                         </div>
                       )}
@@ -3154,7 +3296,7 @@ function BookInner({
                     {cityRooms.length > 0 && (
                       <div className="p-3 bg-[var(--paper)]/60 border border-[var(--ink)]/20 space-y-2 text-xs">
                         <div className="font-bold uppercase tracking-wider text-[10px] text-[var(--ink)]/70">
-                          Room Setup & Pricing Breakdown:
+                          {t("hm.wz.h.setupTitle", "Room Setup & Pricing Breakdown:")}
                         </div>
                         <div className="space-y-1">
                           {cityRooms.map((r, ri) => (
@@ -3163,8 +3305,10 @@ function BookInner({
                                 <strong>
                                   {r.quantity} × {r.hotel.name}
                                 </strong>{" "}
-                                ({r.hotel.room_type || "Room"}, capacity: {r.capacity * r.quantity}{" "}
-                                travelers)
+                                {tf("hm.wz.h.roomCapacity", {
+                                  type: r.hotel.room_type || t("hm.wz.h.room", "Room"),
+                                  n: r.capacity * r.quantity,
+                                })}
                               </span>
                               <span className="font-mono font-bold">
                                 {money(r.hotel.price_per_night, trip.currency)} × {r.quantity} ×{" "}
@@ -3184,11 +3328,13 @@ function BookInner({
                 <div className="space-y-1">
                   <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
                     <Building2 className="w-4 h-4 text-[var(--coral)]" />
-                    Self-Arranged Accommodation
+                    {t("hm.wz.h.selfTitle", "Self-Arranged Accommodation")}
                   </div>
                   <p className="text-xs text-[var(--ink)]/70">
-                    Use the "Book Your Hotel" radio option for any travel day above if you prefer to
-                    arrange your own lodging.
+                    {t(
+                      "hm.wz.h.selfHint",
+                      'Use the "Book Your Hotel" radio option for any travel day above if you prefer to arrange your own lodging.',
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -3207,7 +3353,7 @@ function BookInner({
                     }}
                     className="border-2 border-[var(--ink)] px-3 py-1.5 text-xs uppercase font-bold bg-white hover:bg-[var(--paleblue)] shadow-[2px_2px_0_0_var(--ink)] cursor-pointer"
                   >
-                    Book Your Hotel For All Days
+                    {t("hm.wz.h.selfAll", "Book Your Hotel For All Days")}
                   </button>
                   <button
                     type="button"
@@ -3219,7 +3365,7 @@ function BookInner({
                     }}
                     className="border-2 border-[var(--ink)] px-3 py-1.5 text-xs uppercase font-bold bg-white hover:bg-[var(--paper)] text-[var(--ink)]/70 shadow-[2px_2px_0_0_var(--ink)] cursor-pointer"
                   >
-                    Reset
+                    {t("hm.wz.h.reset", "Reset")}
                   </button>
                 </div>
               </div>
@@ -3246,7 +3392,9 @@ function BookInner({
                 <p className="text-sm text-[var(--ink)]/50 mt-1">{ADDONS_COPY.insHint}</p>
               </div>
               {trip.addons.length === 0 && (
-                <p className="text-base text-[var(--ink)]/60">No add-ons for this trip.</p>
+                <p className="text-base text-[var(--ink)]/60">
+                  {t("hm.wz.a.none", "No add-ons for this trip.")}
+                </p>
               )}
               {trip.addons.map((a) => (
                 <div
@@ -3258,7 +3406,7 @@ function BookInner({
                     <div className="text-base text-[var(--ink)]/60 mt-1">
                       {money(a.price, a.currency)}{" "}
                       <span className="text-[var(--ink)]/45">
-                        /{a.pricing_type.replace("PER_", "").toLowerCase()}
+                        /{pricingUnit(a.pricing_type)}
                       </span>
                     </div>
                     {a.description && (
@@ -3347,7 +3495,10 @@ function BookInner({
                       />
                     ) : (
                       <p id="co2-amount-help" className="mt-2 text-sm text-[var(--ink)]/60">
-                        {`Between ${money(co2Min, trip.currency)} and ${money(co2Max, trip.currency)}. Added to your trip total.`}
+                        {tf("hm.wz.a.co2Range", {
+                          min: money(co2Min, trip.currency),
+                          max: money(co2Max, trip.currency),
+                        })}
                       </p>
                     )}
                   </div>
@@ -3361,19 +3512,22 @@ function BookInner({
               <div className="space-y-3">
                 {(
                   [
-                    ["own", "I'll arrange my own flights", "Skip this step and continue."],
+                    [
+                      "own",
+                      t("hm.wz.fl.ownTitle", "I'll arrange my own flights"),
+                      t("hm.wz.fl.ownDesc", "Skip this step and continue."),
+                    ],
                     [
                       "recommended",
-                      "Select from recommended flights",
-                      `Live fares for your dates. A ${money(
-                        trip.flight_service_fee ?? 80,
-                        trip.currency,
-                      )} processing fee applies to flights booked through us.`,
+                      t("hm.wz.fl.recTitle", "Select from recommended flights"),
+                      tf("hm.wz.fl.recDesc", {
+                        fee: money(trip.flight_service_fee ?? 80, trip.currency),
+                      }),
                     ],
                     [
                       "arrange",
-                      "Please arrange flights for me",
-                      "Tell us your requirements and our team will send options.",
+                      t("hm.wz.fl.arrangeTitle", "Please arrange flights for me"),
+                      t("hm.wz.fl.arrangeDesc", "Tell us your requirements and our team will send options."),
                     ],
                   ] as const
                 ).map(([mode, title, desc]) => (
@@ -3405,7 +3559,7 @@ function BookInner({
                     {/* Trip Type Selector */}
                     <div className="flex flex-wrap items-center gap-3 border-b-2 border-[var(--ink)]/10 pb-4">
                       <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
-                        Trip Type:
+                        {t("hm.wz.fl.tripType", "Trip Type:")}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -3420,7 +3574,7 @@ function BookInner({
                               : "border-[var(--ink)]/30 bg-white text-[var(--ink)] hover:border-[var(--ink)]"
                           }`}
                         >
-                          Round Trip
+                          {t("hm.wz.fl.roundTrip", "Round Trip")}
                         </button>
                         <button
                           type="button"
@@ -3434,7 +3588,7 @@ function BookInner({
                               : "border-[var(--ink)]/30 bg-white text-[var(--ink)] hover:border-[var(--ink)]"
                           }`}
                         >
-                          One Way
+                          {t("hm.wz.fl.oneWayTab", "One Way")}
                         </button>
                         <button
                           type="button"
@@ -3448,7 +3602,7 @@ function BookInner({
                               : "border-[var(--ink)]/30 bg-white text-[var(--ink)] hover:border-[var(--ink)]"
                           }`}
                         >
-                          Multi-Destination
+                          {t("hm.wz.fl.multi", "Multi-Destination")}
                         </button>
                       </div>
                     </div>
@@ -3456,9 +3610,9 @@ function BookInner({
                     {flightTripType === "multi_city" ? (
                       <div className="space-y-4">
                         <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70 flex items-center justify-between">
-                          <span>Multi-Destination Flight Itinerary ({multiLegs.length} Legs)</span>
+                          <span>{tf("hm.wz.fl.multiTitle", { n: multiLegs.length })}</span>
                           <span className="text-[11px] text-[var(--ink)]/50 font-semibold">
-                            Max 6 legs
+                            {t("hm.wz.fl.maxLegs", "Max 6 legs")}
                           </span>
                         </div>
 
@@ -3470,7 +3624,7 @@ function BookInner({
                             <div className="flex items-center justify-between border-b border-[var(--ink)]/10 pb-2">
                               <span className="font-bold text-xs uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
                                 <Plane className="w-3.5 h-3.5 text-[var(--coral)]" />
-                                Flight Leg {idx + 1}
+                                {tf("hm.wz.fl.legN", { n: idx + 1 })}
                               </span>
                               {multiLegs.length > 2 && (
                                 <button
@@ -3478,32 +3632,32 @@ function BookInner({
                                   onClick={() => removeMultiLeg(idx)}
                                   className="text-[11px] font-bold text-red-600 hover:underline uppercase cursor-pointer"
                                 >
-                                  Remove Leg
+                                  {t("hm.wz.fl.removeLeg", "Remove Leg")}
                                 </button>
                               )}
                             </div>
 
                             <div className="grid sm:grid-cols-3 gap-3">
                               <AirportPicker
-                                label={`From (Leg ${idx + 1})`}
+                                label={tf("hm.wz.fl.fromLeg", { n: idx + 1 })}
                                 value={leg.from}
                                 onChange={(val) => updateMultiLeg(idx, "from", val)}
                                 onDraft={(val) => updateMultiLeg(idx, "fromDraft", val)}
-                                placeholder="Origin airport or city"
+                                placeholder={t("hm.wz.fl.originPh", "Origin airport or city")}
                               />
                               <AirportPicker
-                                label={`To (Leg ${idx + 1})`}
+                                label={tf("hm.wz.fl.toLeg", { n: idx + 1 })}
                                 value={leg.to}
                                 onChange={(val) => updateMultiLeg(idx, "to", val)}
                                 onDraft={(val) => updateMultiLeg(idx, "toDraft", val)}
-                                placeholder="Destination airport or city"
+                                placeholder={t("hm.wz.fl.destPh", "Destination airport or city")}
                               />
                               <div>
                                 <label
                                   htmlFor={`leg-${idx}-date`}
                                   className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
                                 >
-                                  Departure date (DD/MM/YYYY)
+                                  {t("hm.wz.fl.departDate", "Departure date (DD/MM/YYYY)")}
                                 </label>
                                 <DateInputDMY
                                   id={`leg-${idx}-date`}
@@ -3524,7 +3678,7 @@ function BookInner({
                             onClick={addMultiLeg}
                             className="w-full sm:w-auto border-2 border-dashed border-[var(--ink)]/40 px-4 py-2.5 text-xs font-bold uppercase tracking-wider bg-white hover:bg-[var(--paleblue)]/40 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            + Add Another Flight Leg
+                            {t("hm.wz.fl.addLeg", "+ Add Another Flight Leg")}
                           </button>
                         )}
 
@@ -3542,36 +3696,41 @@ function BookInner({
                               className="w-3.5 h-3.5 text-[var(--coral)] rotate-180"
                               aria-hidden
                             />
-                            Add return flight
+                            {t("hm.wz.fl.addReturn", "Add return flight")}
                             {multiReturnTo?.from?.iata || multiReturnTo?.fromDraft
-                              ? ` to ${multiReturnTo.from?.iata || multiReturnTo.fromDraft}`
-                              : " to your starting airport"}
+                              ? tf("hm.wz.fl.returnTo", {
+                                  code: multiReturnTo.from?.iata || multiReturnTo.fromDraft,
+                                })
+                              : t("hm.wz.fl.returnToStart", " to your starting airport")}
                           </label>
                           {!multiReturn && multiLegs.length >= 6 && (
                             <p className="text-[11px] text-[var(--ink)]/60">
-                              Remove a leg to add a return flight (max 6 flights in total).
+                              {t(
+                                "hm.wz.fl.removeForReturn",
+                                "Remove a leg to add a return flight (max 6 flights in total).",
+                              )}
                             </p>
                           )}
                           {multiReturn && (
                             <div className="grid sm:grid-cols-3 gap-3 items-end">
                               <div>
                                 <span className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                                  From (return)
+                                  {t("hm.wz.fl.fromReturn", "From (return)")}
                                 </span>
                                 <span className="block border-2 border-[var(--ink)]/20 bg-white px-3 py-2 text-sm font-bold">
                                   {multiReturnFrom?.to?.iata ||
                                     multiReturnFrom?.toDraft ||
-                                    "Last destination"}
+                                    t("hm.wz.fl.lastDest", "Last destination")}
                                 </span>
                               </div>
                               <div>
                                 <span className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                                  To (return)
+                                  {t("hm.wz.fl.toReturn", "To (return)")}
                                 </span>
                                 <span className="block border-2 border-[var(--ink)]/20 bg-white px-3 py-2 text-sm font-bold">
                                   {multiReturnTo?.from?.iata ||
                                     multiReturnTo?.fromDraft ||
-                                    "Starting airport"}
+                                    t("hm.wz.fl.startAirport", "Starting airport")}
                                 </span>
                               </div>
                               <div>
@@ -3579,7 +3738,7 @@ function BookInner({
                                   htmlFor="multi-return-date"
                                   className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
                                 >
-                                  Return date (DD/MM/YYYY)
+                                  {t("hm.wz.fl.returnDate", "Return date (DD/MM/YYYY)")}
                                 </label>
                                 <DateInputDMY
                                   id="multi-return-date"
@@ -3597,25 +3756,30 @@ function BookInner({
                     ) : (
                       <div className="grid sm:grid-cols-2 gap-4">
                         <AirportPicker
-                          label="From"
+                          label={t("hm.wz.fl.from", "From")}
                           value={flightFrom}
                           onChange={setFlightFrom}
                           onDraft={setFlightFromDraft}
-                          placeholder="City or 3-letter code"
+                          placeholder={t("hm.wz.fl.cityPh", "City or 3-letter code")}
                         />
                         <AirportPicker
-                          label={`To — ${trip.destination ?? trip.country ?? "destination"}`}
+                          label={tf("hm.wz.fl.toPlace", {
+                            place:
+                              trip.destination ??
+                              trip.country ??
+                              t("hm.wz.fl.destinationWord", "destination"),
+                          })}
                           value={flightTo}
                           onChange={setFlightTo}
                           onDraft={setFlightToDraft}
-                          placeholder="Destination airport"
+                          placeholder={t("hm.wz.fl.destAirportPh", "Destination airport")}
                         />
                         <div>
                           <label
                             htmlFor="flight-depart-date"
                             className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
                           >
-                            Departure date (DD/MM/YYYY)
+                            {t("hm.wz.fl.departDate", "Departure date (DD/MM/YYYY)")}
                           </label>
                           <DateInputDMY
                             id="flight-depart-date"
@@ -3631,7 +3795,7 @@ function BookInner({
                             htmlFor="flight-return-date"
                             className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
                           >
-                            Return date (DD/MM/YYYY)
+                            {t("hm.wz.fl.returnDate", "Return date (DD/MM/YYYY)")}
                           </label>
                           <DateInputDMY
                             id="flight-return-date"
@@ -3651,15 +3815,26 @@ function BookInner({
                       {numPax > 1 && (
                         <div className="bg-[var(--paleblue)]/60 border border-[var(--ink)]/20 p-2.5 mb-3 text-xs flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <span className="font-bold">Trip Party: </span>
-                            <span>{numPax} travelers total.</span>
+                            <span className="font-bold">{t("hm.wz.fl.party", "Trip Party:")} </span>
+                            <span>{tf("hm.wz.fl.partyTotal", { n: numPax })}</span>
                             <span className="text-[var(--ink)]/70 block sm:inline sm:ml-1">
                               {(flightPax.adults || 0) +
                                 (flightPax.youths || 0) +
                                 (flightPax.children || 0) ===
                               numPax
-                                ? "Booking flights for all travelers."
-                                : `Booking flights for ${(flightPax.adults || 0) + (flightPax.youths || 0) + (flightPax.children || 0)} of ${numPax} travelers (${numPax - ((flightPax.adults || 0) + (flightPax.youths || 0) + (flightPax.children || 0))} arranging own flights).`}
+                                ? t("hm.wz.fl.forAll", "Booking flights for all travelers.")
+                                : tf("hm.wz.fl.forSome", {
+                                    x:
+                                      (flightPax.adults || 0) +
+                                      (flightPax.youths || 0) +
+                                      (flightPax.children || 0),
+                                    n: numPax,
+                                    m:
+                                      numPax -
+                                      ((flightPax.adults || 0) +
+                                        (flightPax.youths || 0) +
+                                        (flightPax.children || 0)),
+                                  })}
                             </span>
                           </div>
                           <button
@@ -3675,16 +3850,16 @@ function BookInner({
                             }
                             className="text-[11px] font-bold underline hover:text-[var(--coral)] cursor-pointer"
                           >
-                            Reset to all {numPax} travelers
+                            {tf("hm.wz.fl.resetAll", { n: numPax })}
                           </button>
                         </div>
                       )}
                       <div className="text-xs font-bold uppercase mb-2 tracking-[0.12em] text-[var(--ink)]/70">
-                        Number of flight passengers
+                        {t("hm.wz.fl.paxTitle", "Number of flight passengers")}
                       </div>
                       <div className="grid sm:grid-cols-2 gap-2">
                         <PaxRow
-                          label="Adults"
+                          label={t("hm.wz.fl.adults", "Adults")}
                           count={flightPax.adults}
                           residents={flightPax.adult_residents ?? 0}
                           onCount={(v) => setPax("adults", v)}
@@ -3692,21 +3867,21 @@ function BookInner({
                           min={1}
                         />
                         <PaxRow
-                          label="Youth"
+                          label={t("hm.wz.fl.youth", "Youth")}
                           count={flightPax.youths ?? 0}
                           residents={flightPax.youth_residents ?? 0}
                           onCount={(v) => setPax("youths", v)}
                           onRes={(v) => setPax("youth_residents", v)}
                         />
                         <PaxRow
-                          label="Children"
+                          label={t("hm.wz.fl.children", "Children")}
                           count={flightPax.children ?? 0}
                           residents={flightPax.child_residents ?? 0}
                           onCount={(v) => setPax("children", v)}
                           onRes={(v) => setPax("child_residents", v)}
                         />
                         <PaxRow
-                          label="Infants"
+                          label={t("hm.wz.fl.infants", "Infants")}
                           count={flightPax.infants ?? 0}
                           residents={flightPax.infant_residents ?? 0}
                           onCount={(v) => setPax("infants", v)}
@@ -3714,26 +3889,30 @@ function BookInner({
                         />
                       </div>
                       <p className="text-[11px] text-[var(--ink)]/45 mt-1">
-                        Resident discounts are verified at booking and apply only on resident routes
-                        (Canaries, Balearics, Ceuta &amp; Melilla).
+                        {t(
+                          "hm.wz.fl.residentNote",
+                          "Resident discounts are verified at booking and apply only on resident routes (Canaries, Balearics, Ceuta & Melilla).",
+                        )}
                       </p>
                     </div>
 
                     {/* characteristics + rates */}
                     <div className="flex flex-wrap items-center gap-4 text-sm font-bold uppercase mb-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-[var(--ink)]/70">Cabin Class:</span>
+                        <span className="text-xs text-[var(--ink)]/70">
+                          {t("hm.wz.fl.cabinClass", "Cabin Class:")}
+                        </span>
                         <select
                           id="flight-cabin-pref"
                           value={flightCabinPref}
                           onChange={(e) => setFlightCabinPref(e.target.value)}
                           className="border-2 border-[var(--ink)] bg-white px-2.5 py-1 text-xs font-bold uppercase shadow-[2px_2px_0_0_var(--ink)]"
                         >
-                          <option value="ALL">Any Cabin</option>
-                          <option value="ECONOMY">Economy</option>
-                          <option value="PREMIUM_ECONOMY">Premium Economy</option>
-                          <option value="BUSINESS">Business Class</option>
-                          <option value="FIRST">First Class</option>
+                          <option value="ALL">{t("hm.wz.cabin.any", "Any Cabin")}</option>
+                          <option value="ECONOMY">{cabinLabel("Economy")}</option>
+                          <option value="PREMIUM_ECONOMY">{cabinLabel("Premium Economy")}</option>
+                          <option value="BUSINESS">{cabinLabel("Business Class")}</option>
+                          <option value="FIRST">{cabinLabel("First Class")}</option>
                         </select>
                       </div>
                     </div>
@@ -3749,7 +3928,7 @@ function BookInner({
                             setFlightTripType(e.target.checked ? "one_way" : "round_trip");
                           }}
                         />
-                        One way
+                        {t("hm.wz.fl.oneWay", "One way")}
                       </label>
                       <label className="flex items-center gap-2">
                         <input
@@ -3758,7 +3937,7 @@ function BookInner({
                           checked={flightDirectOnly}
                           onChange={(e) => setFlightDirectOnly(e.target.checked)}
                         />
-                        Only direct flights
+                        {t("hm.wz.fl.directOnly", "Only direct flights")}
                       </label>
                       <label className="flex items-center gap-2">
                         <input
@@ -3767,7 +3946,7 @@ function BookInner({
                           checked={flightLowCost}
                           onChange={(e) => setFlightLowCost(e.target.checked)}
                         />
-                        Low cost
+                        {t("hm.wz.fl.lowCost", "Low cost")}
                       </label>
                     </div>
 
@@ -3778,7 +3957,9 @@ function BookInner({
                         disabled={flightLoading}
                         className="bg-[var(--coral)] text-white border-2 border-[var(--ink)] px-6 py-3 text-base uppercase font-bold shadow-[3px_3px_0_0_var(--ink)] disabled:opacity-50"
                       >
-                        {flightLoading ? "Searching…" : "Search flights"}
+                        {flightLoading
+                          ? t("hm.wz.fl.searching", "Searching…")
+                          : t("hm.wz.fl.search", "Search flights")}
                       </button>
                     )}
 
@@ -3790,8 +3971,8 @@ function BookInner({
                       <div className="border-2 border-[var(--ink)]/30 p-3 text-sm bg-white">
                         <div className="font-bold flex items-center justify-between">
                           <span>
-                            Selected flight: {selectedFlight.airline} (
-                            {selectedFlight.flight_number || "Flight"})
+                            {t("hm.wz.fl.selected", "Selected flight:")} {selectedFlight.airline} (
+                            {selectedFlight.flight_number || t("hm.wz.fl.flight", "Flight")})
                           </span>
                           <span className="text-[var(--coral)]">
                             {money(
@@ -3807,31 +3988,36 @@ function BookInner({
                             {getOverallBaggageSummary(selectedFlight, BAGGAGE_COPY).summary}
                           </span>
                           <span>
-                            <strong>Passengers:</strong>{" "}
+                            <strong>{t("hm.wz.fl.passengers", "Passengers:")}</strong>{" "}
                             {(flightPax.adults || 0) +
                               (flightPax.youths || 0) +
                               (flightPax.children || 0)}{" "}
-                            {(flightPax.adults || 0) +
-                              (flightPax.youths || 0) +
-                              (flightPax.children || 0) ===
-                            1
-                              ? "person"
-                              : "people"}
+                            {unitWord(
+                              (flightPax.adults || 0) +
+                                (flightPax.youths || 0) +
+                                (flightPax.children || 0),
+                              "person",
+                            )}
                             {numPax >
                               (flightPax.adults || 0) +
                                 (flightPax.youths || 0) +
                                 (flightPax.children || 0) && (
                               <span className="text-amber-700 ml-1">
-                                (
-                                {numPax -
-                                  ((flightPax.adults || 0) +
-                                    (flightPax.youths || 0) +
-                                    (flightPax.children || 0))}{" "}
-                                traveler(s) without flights)
+                                {tf("hm.wz.fl.withoutFlights", {
+                                  n:
+                                    numPax -
+                                    ((flightPax.adults || 0) +
+                                      (flightPax.youths || 0) +
+                                      (flightPax.children || 0)),
+                                })}
                               </span>
                             )}
                           </span>
-                          <span>+ {money(trip.flight_service_fee ?? 80, trip.currency)} fee.</span>
+                          <span>
+                            {tf("hm.wz.fl.feeNote", {
+                              fee: money(trip.flight_service_fee ?? 80, trip.currency),
+                            })}
+                          </span>
                         </div>
                       </div>
                     )}
@@ -3843,7 +4029,7 @@ function BookInner({
                         {availableCabins.length > 1 && (
                           <div className="flex flex-wrap items-center gap-2 pb-1">
                             <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60 mr-1">
-                              Cabin:
+                              {t("hm.wz.fl.cabin", "Cabin:")}
                             </span>
                             <button
                               type="button"
@@ -3854,8 +4040,9 @@ function BookInner({
                                   : "border-[var(--ink)]/30 bg-white hover:border-[var(--ink)]"
                               }`}
                             >
-                              All Cabins (
-                              {flightSearch.flights.length + flightSearch.alternatives.length})
+                              {tf("hm.wz.fl.allCabins", {
+                                n: flightSearch.flights.length + flightSearch.alternatives.length,
+                              })}
                             </button>
                             {availableCabins.map((cabin) => {
                               const count = [
@@ -3875,7 +4062,7 @@ function BookInner({
                                       : "border-[var(--ink)]/30 bg-white hover:border-[var(--ink)]"
                                   }`}
                                 >
-                                  {cabin} ({count})
+                                  {cabinLabel(cabin)} ({count})
                                 </button>
                               );
                             })}
@@ -3885,8 +4072,12 @@ function BookInner({
                         {displayedFlights.length > 0 && (
                           <div className="space-y-3">
                             <div className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink)]/70">
-                              {displayedFlights.length} flight
-                              {displayedFlights.length > 1 ? "s" : ""} available
+                              {tf(
+                                displayedFlights.length > 1
+                                  ? "hm.wz.fl.availableMany"
+                                  : "hm.wz.fl.availableOne",
+                                { n: displayedFlights.length },
+                              )}
                             </div>
                             {displayedFlights.map((f) => {
                               const id =
@@ -3919,7 +4110,10 @@ function BookInner({
                         {displayedFlights.length === 0 && displayedAlternatives.length > 0 && (
                           <div className="space-y-3">
                             <div className="text-sm text-[var(--coral)] font-bold">
-                              No flights match your exact criteria. Alternative options:
+                              {t(
+                                "hm.wz.fl.alternatives",
+                                "No flights match your exact criteria. Alternative options:",
+                              )}
                             </div>
                             {displayedAlternatives.map((f) => {
                               const id =
@@ -3952,8 +4146,11 @@ function BookInner({
                         {displayedFlights.length === 0 && displayedAlternatives.length === 0 && (
                           <div className="border-2 border-[var(--ink)]/30 p-4 text-base text-[var(--ink)]/70">
                             {flightSearch.message ??
-                              "No flights available for the selected criteria."}{" "}
-                            Try different dates, nearby airports, or turn off “Only direct flights”.
+                              t("hm.wz.fl.noneFound", "No flights available for the selected criteria.")}{" "}
+                            {t(
+                              "hm.wz.fl.noneTip",
+                              "Try different dates, nearby airports, or turn off “Only direct flights”.",
+                            )}
                           </div>
                         )}
                       </div>
@@ -3963,8 +4160,14 @@ function BookInner({
                       rows={2}
                       placeholder={
                         flightMode === "arrange"
-                          ? "Tell us your ideal times, airports, airline preferences, baggage needs…"
-                          : "Prefer to have us book it? Tell us your ideal times / airports and we'll send options."
+                          ? t(
+                              "hm.wz.fl.notesArrange",
+                              "Tell us your ideal times, airports, airline preferences, baggage needs…",
+                            )
+                          : t(
+                              "hm.wz.fl.notesRec",
+                              "Prefer to have us book it? Tell us your ideal times / airports and we'll send options.",
+                            )
                       }
                       value={flightNotes}
                       onChange={(e) => setFlightNotes(e.target.value)}
@@ -3972,8 +4175,10 @@ function BookInner({
                     />
                     {flightMode === "arrange" && (
                       <p className="text-xs text-[var(--ink)]/50">
-                        Your flight isn't priced now — our team will confirm options and cost
-                        separately after your reservation.
+                        {t(
+                          "hm.wz.fl.notPriced",
+                          "Your flight isn't priced now — our team will confirm options and cost separately after your reservation.",
+                        )}
                       </p>
                     )}
                   </div>
@@ -3990,22 +4195,29 @@ function BookInner({
                   <div className="space-y-1">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--ink)] text-white text-[10px] font-bold uppercase tracking-[0.14em]">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399]" />
-                      Step 5 of 6 — Final Review
+                      {t("hm.wz.r.step", "Step 5 of 6 — Final Review")}
                     </div>
                     <h3 className="text-2xl font-bold uppercase tracking-wide text-[var(--ink)] pt-1">
-                      Order Summary & Final Review
+                      {t("hm.wz.r.title", "Order Summary & Final Review")}
                     </h3>
                     <p className="text-sm text-[var(--ink)]/75 max-w-2xl">
-                      Please review all your trip details, travelers, accommodations, flights, and
-                      price breakdown before proceeding to payment.
+                      {t(
+                        "hm.wz.r.intro",
+                        "Please review all your trip details, travelers, accommodations, flights, and price breakdown before proceeding to payment.",
+                      )}
                     </p>
                   </div>
                   <div className="flex flex-wrap md:flex-col items-start md:items-end gap-2 text-xs font-bold shrink-0">
                     <span className="px-3 py-1 bg-white border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] uppercase">
-                      {numPax} {numPax > 1 ? "Travelers" : "Traveler"} · {totalNights} nights total
+                      {tf(numPax > 1 ? "hm.wz.r.travNightsMany" : "hm.wz.r.travNightsOne", {
+                        n: numPax,
+                        nights: totalNights,
+                      })}
                     </span>
                     <span className="px-3 py-1 bg-[var(--coral)] text-white border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] uppercase">
-                      {paymentPlan === "full" ? "100% Full Payment" : "Deposit Plan"}
+                      {paymentPlan === "full"
+                        ? t("hm.wz.r.fullPayment", "100% Full Payment")
+                        : t("hm.wz.r.depositPlan", "Deposit Plan")}
                     </span>
                   </div>
                 </div>
@@ -4013,19 +4225,21 @@ function BookInner({
                 {/* Quick checklist pills */}
                 <div className="mt-5 pt-4 border-t border-[var(--ink)]/20 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[var(--ink)]/80">
                   <span className="inline-flex items-center gap-1 bg-white/80 px-2.5 py-1 border border-[var(--ink)]/20">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> Dates & Itinerary
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> {SUMMARY_COPY.datesAndDuration}
                   </span>
                   <span className="inline-flex items-center gap-1 bg-white/80 px-2.5 py-1 border border-[var(--ink)]/20">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> Travelers & Rooms
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />{" "}
+                    {t("hm.wz.r.travRooms", "Travelers & Rooms")}
                   </span>
                   <span className="inline-flex items-center gap-1 bg-white/80 px-2.5 py-1 border border-[var(--ink)]/20">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> Hotels
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> {SUMMARY_COPY.hotels}
                   </span>
                   <span className="inline-flex items-center gap-1 bg-white/80 px-2.5 py-1 border border-[var(--ink)]/20">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> Flights
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> {SUMMARY_COPY.flights}
                   </span>
                   <span className="inline-flex items-center gap-1 bg-white/80 px-2.5 py-1 border border-[var(--ink)]/20">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" /> Add-ons & CO₂
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />{" "}
+                    {t("hm.wz.r.addonsCo2", "Add-ons & CO₂")}
                   </span>
                 </div>
               </div>
@@ -4036,7 +4250,7 @@ function BookInner({
                   <div className="flex items-center gap-2">
                     <Calendar className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
                     <h4 className="text-base font-bold uppercase tracking-wider text-[var(--ink)]">
-                      Trip Itinerary & Travel Dates
+                      {t("hm.wz.r.itinerary", "Trip Itinerary & Travel Dates")}
                     </h4>
                   </div>
                   <button
@@ -4044,14 +4258,14 @@ function BookInner({
                     onClick={() => setStep(0)}
                     className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider underline underline-offset-4 text-[var(--coral)] hover:text-[var(--ink)]"
                   >
-                    Edit
+                    {ADDONS_COPY.edit}
                   </button>
                 </div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                   <div className="p-3 bg-[var(--paper)]/50 border border-[var(--ink)]/10 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-[var(--ink)]/60 block">
-                      Destination
+                      {t("hm.wz.r.destination", "Destination")}
                     </span>
                     <span className="font-bold text-sm text-[var(--ink)] block line-clamp-1">
                       {trip.destination || trip.title}
@@ -4061,10 +4275,10 @@ function BookInner({
 
                   <div className="p-3 bg-[var(--paper)]/50 border border-[var(--ink)]/10 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-[var(--ink)]/60 block">
-                      Package Tier
+                      {t("hm.wz.r.packageTier", "Package Tier")}
                     </span>
                     <span className="font-bold text-sm text-[var(--ink)] block line-clamp-1">
-                      {selectedPackage?.name || "Standard"}
+                      {selectedPackage?.name || t("hm.wz.r.standard", "Standard")}
                     </span>
                     {selectedPackage?.price_per_person && (
                       <span className="text-[11px] text-[var(--ink)]/70">
@@ -4072,29 +4286,29 @@ function BookInner({
                           (selectedPackage as any)?.price_per_person ?? selectedPackage?.price,
                           trip.currency,
                         )}{" "}
-                        / person
+                        {t("hm.wz.r.perPerson", "/ person")}
                       </span>
                     )}
                   </div>
 
                   <div className="p-3 bg-[var(--paper)]/50 border border-[var(--ink)]/10 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-[var(--ink)]/60 block">
-                      Dates & Total Duration
+                      {t("hm.wz.r.datesDuration", "Dates & Total Duration")}
                     </span>
                     <div className="font-bold text-sm text-[var(--ink)]">
                       {formatDateDMY(startDate) || "—"} → {formatDateDMY(standardReturnDate) || "—"}
                     </div>
                     <span className="text-[11px] text-[var(--coral)] font-semibold">
-                      {totalNights} nights total
+                      {tf("hm.wz.r.nightsTotal", { n: totalNights })}
                     </span>
                   </div>
 
                   <div className="p-3 bg-[var(--paper)]/50 border border-[var(--ink)]/10 space-y-1">
                     <span className="text-[10px] uppercase font-bold text-[var(--ink)]/60 block">
-                      Group Size
+                      {t("hm.wz.r.groupSize", "Group Size")}
                     </span>
                     <span className="font-bold text-sm text-[var(--ink)] block">
-                      {numPax} {numPax > 1 ? "Travelers" : "Traveler"}
+                      {travelerCount(numPax)}
                     </span>
                     <span className="text-[11px] text-[var(--ink)]/70">
                       {formatRoomSummary(rooms)}
@@ -4105,7 +4319,7 @@ function BookInner({
                 {/* Cities breakdown tags & notes */}
                 <div className="pt-2 border-t border-[var(--ink)]/10 flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-bold uppercase tracking-wider text-[10px] text-[var(--ink)]/60">
-                    City Stays:
+                    {t("hm.wz.r.cityStays", "City Stays:")}
                   </span>
                   {(trip.city_nights || []).map((c) => (
                     <span
@@ -4113,7 +4327,10 @@ function BookInner({
                       className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--paleblue)]/60 border border-[var(--ink)]/20 text-[11px] font-semibold"
                     >
                       <MapPin className="w-3 h-3 text-[var(--coral)]" />
-                      {c.city} ({c.nights} {c.nights > 1 ? "nights" : "night"})
+                      {tf(c.nights > 1 ? "hm.wz.r.cityNightMany" : "hm.wz.r.cityNightOne", {
+                        city: c.city,
+                        n: c.nights,
+                      })}
                     </span>
                   ))}
                 </div>
@@ -4121,16 +4338,13 @@ function BookInner({
                 {wantsPreNight && (
                   <div className="p-2.5 bg-[#fefce8] border border-[#fef08a] text-xs text-[#854d0e] font-medium flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[#ca8a04] shrink-0" />
-                    <span>
-                      Includes 1 extra pre-night on {preNightDate} prior to the start of the
-                      scheduled program.
-                    </span>
+                    <span>{tf("hm.wz.r.preNight", { date: preNightDate })}</span>
                   </div>
                 )}
                 {durationAdjust !== 0 && (
                   <div className="p-2.5 bg-[var(--paleblue)]/40 border border-[var(--ink)]/20 text-xs text-[var(--ink)]/80 font-medium flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[var(--coral)] shrink-0" />
-                    <span>Trip duration adjusted by {durationAdjust} night(s).</span>
+                    <span>{tf("hm.wz.r.durationAdjusted", { n: durationAdjust })}</span>
                   </div>
                 )}
               </div>
@@ -4141,7 +4355,7 @@ function BookInner({
                   <div className="flex items-center gap-2">
                     <Users className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
                     <h4 className="text-base font-bold uppercase tracking-wider text-[var(--ink)]">
-                      Travelers Roster & Room Allocation
+                      {t("hm.wz.r.roster", "Travelers Roster & Room Allocation")}
                     </h4>
                   </div>
                   <button
@@ -4149,7 +4363,7 @@ function BookInner({
                     onClick={() => setStep(1)}
                     className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider underline underline-offset-4 text-[var(--coral)] hover:text-[var(--ink)]"
                   >
-                    Edit
+                    {ADDONS_COPY.edit}
                   </button>
                 </div>
 
@@ -4166,15 +4380,15 @@ function BookInner({
                             {isLead ? (
                               <>
                                 <Star className="inline w-3 h-3 align-[-1px] mr-1 fill-current" aria-hidden="true" />
-                                Lead Traveler / Buyer
+                                {t("hm.wz.r.leadBuyer", "Lead Traveler / Buyer")}
                               </>
                             ) : (
-                              `Traveler ${idx + 1}:`
+                              tf("hm.wz.r.travelerN", { n: idx + 1 })
                             )}
                           </span>
                           {isLead && (
                             <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest bg-[var(--coral)] text-white">
-                              Primary Contact
+                              {t("hm.wz.r.primaryContact", "Primary Contact")}
                             </span>
                           )}
                         </div>
@@ -4183,21 +4397,25 @@ function BookInner({
                           <div className="font-bold text-sm text-[var(--ink)]">
                             {trav.first_name || trav.last_name
                               ? `${trav.first_name} ${trav.last_name}`.trim()
-                              : "Name pending"}
+                              : t("hm.wz.r.namePending", "Name pending")}
                           </div>
                           {trav.email && (
                             <div className="text-[11px] text-[var(--ink)]/70 flex items-center gap-1.5">
-                              <span className="font-semibold">Email:</span> {trav.email}
+                              <span className="font-semibold">{t("hm.wz.r.email", "Email:")}</span>{" "}
+                              {trav.email}
                             </div>
                           )}
                           {trav.phone && (
                             <div className="text-[11px] text-[var(--ink)]/70 flex items-center gap-1.5">
-                              <span className="font-semibold">Phone:</span> {trav.phone}
+                              <span className="font-semibold">{t("hm.wz.r.phone", "Phone:")}</span>{" "}
+                              {trav.phone}
                             </div>
                           )}
                           {trav.passport_number && (
                             <div className="text-[11px] text-[var(--ink)]/70 flex items-center gap-1.5">
-                              <span className="font-semibold">Passport / ID:</span>{" "}
+                              <span className="font-semibold">
+                                {t("hm.wz.r.passport", "Passport / ID:")}
+                              </span>{" "}
                               {trav.passport_number}
                             </div>
                           )}
@@ -4211,14 +4429,14 @@ function BookInner({
                   <div className="flex items-center gap-2">
                     <Bed className="w-4 h-4 text-[var(--coral)] shrink-0" />
                     <span className="font-bold uppercase tracking-wider text-[var(--ink)]">
-                      Room Setup:
+                      {t("hm.wz.r.roomSetup", "Room Setup:")}
                     </span>
                     <span className="font-medium text-[var(--ink)]/80">
                       {formatRoomSummary(rooms)}
                     </span>
                   </div>
                   <span className="text-[11px] text-[var(--ink)]/60 font-semibold">
-                    Total Beds: {bedsFor(rooms)} bed(s) assigned
+                    {tf("hm.wz.r.totalBeds", { n: bedsFor(rooms) })}
                   </span>
                 </div>
               </div>
@@ -4230,7 +4448,7 @@ function BookInner({
                     <div className="flex items-center gap-2">
                       <Building2 className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
                       <h4 className="text-base font-bold uppercase tracking-wider text-[var(--ink)]">
-                        Accommodations & Stays
+                        {t("hm.wz.r.accommodations", "Accommodations & Stays")}
                       </h4>
                     </div>
                     <button
@@ -4238,7 +4456,7 @@ function BookInner({
                       onClick={() => setStep(2)}
                       className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider underline underline-offset-4 text-[var(--coral)] hover:text-[var(--ink)]"
                     >
-                      Edit
+                      {ADDONS_COPY.edit}
                     </button>
                   </div>
 
@@ -4264,20 +4482,20 @@ function BookInner({
                                 {c.city}
                               </span>
                               <span className="px-2 py-0.5 bg-[var(--paleblue)] text-[10px] font-bold border border-[var(--ink)]/20">
-                                {nights} {nights > 1 ? "nights" : "night"}
+                                {nightsShort(nights)}
                               </span>
                               <span className="px-2 py-0.5 bg-white text-[10px] font-semibold border border-[var(--ink)]/20">
                                 {allSelfInCity
-                                  ? "Self-Arranged Lodging"
-                                  : `${beds} beds / ${numPax} pax`}
+                                  ? t("hm.wz.selfLodging", "Self-Arranged Lodging")
+                                  : tf("hm.wz.r.bedsPax", { beds, n: numPax })}
                               </span>
                             </div>
                             <span className="font-bold text-[var(--coral)] text-sm">
                               {allSelfInCity
-                                ? "Self-Arranged Lodging"
+                                ? t("hm.wz.selfLodging", "Self-Arranged Lodging")
                                 : rooms.length > 0
                                   ? money(cityTotal, trip.currency)
-                                  : "Standard program hotel included"}
+                                  : t("hm.wz.r.stdHotel", "Standard program hotel included")}
                             </span>
                           </div>
 
@@ -4285,16 +4503,22 @@ function BookInner({
                             <div className="p-2.5 bg-[#ecfdf5] border border-[#047857]/40 space-y-1">
                               <div className="flex items-center gap-1.5 text-xs font-bold text-[#047857] uppercase tracking-wider">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                Book Your Hotel (Self-Arranged Lodging)
+                                {t("hm.wz.bookYourHotelSelf", "Book Your Hotel (Self-Arranged Lodging)")}
                               </div>
                               <p className="text-[11px] text-[var(--ink)]/80">
                                 {allSelfInCity
-                                  ? `All days in this city will be arranged independently by the traveler.`
-                                  : `Customer will arrange own accommodation on: ` +
+                                  ? t(
+                                      "hm.wz.selfCityAll",
+                                      "All days in this city will be arranged independently by the traveler.",
+                                    )
+                                  : t(
+                                      "hm.wz.selfCityDays",
+                                      "Customer will arrange own accommodation on: ",
+                                    ) +
                                     selfDaysInCity
                                       .map(
                                         (d) =>
-                                          `Day ${d.dayNumber}${d.dateStr ? ` (${d.dateStr})` : ""}`,
+                                          `${tf("trip.day", { n: d.dayNumber })}${d.dateStr ? ` (${d.dateStr})` : ""}`,
                                       )
                                       .join(", ")}
                               </p>
@@ -4314,9 +4538,11 @@ function BookInner({
                                       {FORMULA_COPY.bedType(r.hotel.bed_type)}
                                     </span>
                                     <span className="text-[var(--ink)]/60 text-[11px]">
-                                      Capacity: {r.capacity} pax/room ({r.capacity * r.quantity}{" "}
-                                      beds total) · {money(r.hotel.price_per_night, trip.currency)}{" "}
-                                      / room / night
+                                      {tf("hm.wz.r.capacity", {
+                                        cap: r.capacity,
+                                        beds: r.capacity * r.quantity,
+                                        price: money(r.hotel.price_per_night, trip.currency),
+                                      })}
                                     </span>
                                   </div>
                                   <span className="font-bold text-xs text-[var(--ink)]">
@@ -4327,7 +4553,7 @@ function BookInner({
                             </div>
                           ) : (
                             <span className="text-[11px] text-[var(--ink)]/50 italic">
-                              Standard program hotel included
+                              {t("hm.wz.r.stdHotel", "Standard program hotel included")}
                             </span>
                           )}
                         </div>
@@ -4343,7 +4569,7 @@ function BookInner({
                   <div className="flex items-center gap-2">
                     <Plane className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
                     <h4 className="text-base font-bold uppercase tracking-wider text-[var(--ink)]">
-                      Flight Arrangements
+                      {t("hm.wz.r.flights", "Flight Arrangements")}
                     </h4>
                   </div>
                   <button
@@ -4351,7 +4577,7 @@ function BookInner({
                     onClick={() => setStep(4)}
                     className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider underline underline-offset-4 text-[var(--coral)] hover:text-[var(--ink)]"
                   >
-                    Edit
+                    {ADDONS_COPY.edit}
                   </button>
                 </div>
 
@@ -4359,11 +4585,10 @@ function BookInner({
                   <div className="text-xs text-[var(--ink)]/80 p-4 bg-[var(--paper)]/60 border-2 border-[var(--ink)]/20 space-y-1">
                     <div className="font-bold text-sm text-[var(--ink)] uppercase flex items-center gap-1.5">
                       <Plane className="w-4 h-4 text-[var(--coral)]" />
-                      Customer Managing Own Flights
+                      {t("hm.wz.r.ownFlights", "Customer Managing Own Flights")}
                     </div>
                     <p className="text-[11px] text-[var(--ink)]/70">
-                      No flights are booked through Artchitectours for this reservation. You will
-                      meet the group directly in the destination on {formatDateDMY(startDate)}.
+                      {tf("hm.wz.r.ownFlightsBody", { date: formatDateDMY(startDate) })}
                     </p>
                   </div>
                 )}
@@ -4382,14 +4607,18 @@ function BookInner({
                         )}
                         {selectedFlight.cabin_class && (
                           <span className="px-2 py-0.5 font-bold text-[10px] bg-[var(--ink)] text-white tracking-wider">
-                            {selectedFlight.cabin_class}
+                            {getSiteLang() === "en"
+                              ? selectedFlight.cabin_class
+                              : cabinLabel(
+                                  normalizeCabinClass(selectedFlight.cabin_class, selectedFlight.provider),
+                                )}
                           </span>
                         )}
                         {typeof selectedFlight.stops === "number" && (
                           <span className="px-1.5 py-0.5 font-bold text-[10px] bg-[var(--paleblue)] border border-[var(--ink)]/30">
                             {selectedFlight.stops === 0
-                              ? "Non-stop direct"
-                              : `${selectedFlight.stops} stop(s)`}
+                              ? t("hm.wz.nonStop", "Non-stop direct")
+                              : tf("hm.wz.stopsN", { n: selectedFlight.stops })}
                           </span>
                         )}
                       </div>
@@ -4409,9 +4638,9 @@ function BookInner({
                         >
                           <span className="text-[10px] uppercase font-bold text-[var(--ink)]/50 block">
                             {flightLegLabel(legs, i, flightTripType === "multi_city", {
-                              outbound: "Outbound Flight",
-                              returnLeg: "Return Flight",
-                              flight: "Flight",
+                              outbound: t("hm.wz.leg.outboundFlight", "Outbound Flight"),
+                              returnLeg: t("hm.wz.leg.returnFlight", "Return Flight"),
+                              flight: t("hm.wz.fl.flight", "Flight"),
                             })}
                             :
                           </span>
@@ -4423,7 +4652,7 @@ function BookInner({
                           </div>
                           {leg.duration && (
                             <div className="text-[11px] text-[var(--ink)]/60">
-                              Duration: {leg.duration}
+                              {tf("hm.wz.duration", { d: leg.duration })}
                             </div>
                           )}
                         </div>
@@ -4437,7 +4666,7 @@ function BookInner({
                         {getOverallBaggageSummary(selectedFlight, BAGGAGE_COPY).summary}
                       </span>
                       <span>
-                        <strong>Service Fee:</strong>{" "}
+                        <strong>{t("hm.wz.r.serviceFee", "Service Fee:")}</strong>{" "}
                         {money(trip.flight_service_fee ?? 80, trip.currency)}
                       </span>
                     </div>
@@ -4447,11 +4676,13 @@ function BookInner({
                 {flightMode === "arrange" && (
                   <div className="border-2 border-[var(--ink)]/20 p-4 bg-[var(--paper)]/40 text-xs space-y-2">
                     <div className="font-bold text-sm uppercase text-[var(--ink)]">
-                      Flight Booking Service Requested
+                      {t("hm.wz.r.arrangeTitle", "Flight Booking Service Requested")}
                     </div>
                     <p className="text-[11px] text-[var(--ink)]/70">
-                      Our flight concierge team will search options according to your preferences
-                      and provide a personalized quote after reservation.
+                      {t(
+                        "hm.wz.r.arrangeBody",
+                        "Our flight concierge team will search options according to your preferences and provide a personalized quote after reservation.",
+                      )}
                     </p>
                     <pre className="text-xs text-[var(--ink)]/80 whitespace-pre-wrap font-mono bg-white p-3 border border-[var(--ink)]/20">
                       {composeFlightNotes() ?? "—"}
@@ -4468,7 +4699,7 @@ function BookInner({
                     <div className="flex items-center gap-2">
                       <Leaf className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
                       <h4 className="text-base font-bold uppercase tracking-wider text-[var(--ink)]">
-                        Add-ons, Insurance & Eco-Contribution
+                        {t("hm.wz.r.addonsTitle", "Add-ons, Insurance & Eco-Contribution")}
                       </h4>
                     </div>
                     <button
@@ -4476,7 +4707,7 @@ function BookInner({
                       onClick={() => setStep(3)}
                       className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider underline underline-offset-4 text-[var(--coral)] hover:text-[var(--ink)]"
                     >
-                      Edit
+                      {ADDONS_COPY.edit}
                     </button>
                   </div>
 
@@ -4519,11 +4750,13 @@ function BookInner({
                           <Leaf className="w-4 h-4 text-[#047857] shrink-0" />
                           <div>
                             <span className="font-bold text-sm text-[#047857] block">
-                              Save Carbon CO₂ (Voluntary Climate Contribution)
+                              {t("hm.wz.r.co2Long", "Save Carbon CO₂ (Voluntary Climate Contribution)")}
                             </span>
                             <span className="text-[11px] text-[#047857]/80">
-                              Your contribution directly supports certified carbon mitigation and
-                              climate projects.
+                              {t(
+                                "hm.wz.r.co2Body",
+                                "Your contribution directly supports certified carbon mitigation and climate projects.",
+                              )}
                             </span>
                           </div>
                         </div>
@@ -4542,17 +4775,17 @@ function BookInner({
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
                     <h4 className="text-base font-bold uppercase tracking-wider text-[var(--ink)]">
-                      Itemized Price Breakdown & Cart Summary
+                      {t("hm.wz.r.cartTitle", "Itemized Price Breakdown & Cart Summary")}
                     </h4>
                   </div>
                   <span className="text-xs font-bold text-[var(--ink)]/60 uppercase">
-                    Currency: {quote?.breakdown.currency ?? trip.currency}
+                    {tf("hm.wz.r.currency", { c: quote?.breakdown.currency ?? trip.currency })}
                   </span>
                 </div>
 
                 {quoteLoading && !quote ? (
                   <div className="p-8 text-center text-sm text-[var(--ink)]/60 font-medium">
-                    Calculating final quote breakdown…
+                    {t("hm.wz.r.calculating", "Calculating final quote breakdown…")}
                   </div>
                 ) : quote ? (
                   <div className="space-y-4">
@@ -4561,9 +4794,12 @@ function BookInner({
                         [
                           {
                             label: selectedPackage
-                              ? `Land — ${selectedPackage.name}`
-                              : "Land Base Program",
-                            meta: `${numPax} ${numPax > 1 ? "Travelers" : "Traveler"} · ${totalNights} nights total`,
+                              ? tf("hm.wz.landNamed", { name: selectedPackage.name })
+                              : t("hm.wz.r.landBase", "Land Base Program"),
+                            meta: tf(numPax > 1 ? "hm.wz.r.travNightsMany" : "hm.wz.r.travNightsOne", {
+                              n: numPax,
+                              nights: totalNights,
+                            }),
                             quantity: numPax,
                             amount: quote.breakdown.land,
                             formulas: breakdownFormulas.land,
@@ -4571,8 +4807,10 @@ function BookInner({
                           ...(quote.breakdown.duration_adjust
                             ? [
                                 {
-                                  label: "Trip Duration Adjustment",
-                                  meta: `${durationAdjust > 0 ? `+${durationAdjust}` : durationAdjust} night`,
+                                  label: t("hm.wz.r.durationAdjustment", "Trip Duration Adjustment"),
+                                  meta: tf("hm.wz.r.adjustNight", {
+                                    n: durationAdjust > 0 ? `+${durationAdjust}` : durationAdjust,
+                                  }),
                                   quantity: 1,
                                   amount: quote.breakdown.duration_adjust,
                                   formulas: breakdownFormulas.duration_adjust,
@@ -4582,7 +4820,7 @@ function BookInner({
                           ...(quote.breakdown.hotels
                             ? [
                                 {
-                                  label: "Hotel Accommodations",
+                                  label: t("hm.wz.r.hotelAccommodations", "Hotel Accommodations"),
                                   meta: Object.keys(selectedHotels).length
                                     ? Object.keys(selectedHotels).join(", ")
                                     : undefined,
@@ -4601,17 +4839,23 @@ function BookInner({
                                           (flightPax.youths || 0) +
                                           (flightPax.children || 0) ===
                                         numPax
-                                          ? `All ${numPax} travelers`
-                                          : `${(flightPax.adults || 0) + (flightPax.youths || 0) + (flightPax.children || 0)} of ${numPax} travelers`
+                                          ? tf("hm.wz.r.allTravelers", { n: numPax })
+                                          : tf("hm.wz.r.someTravelers", {
+                                              x:
+                                                (flightPax.adults || 0) +
+                                                (flightPax.youths || 0) +
+                                                (flightPax.children || 0),
+                                              n: numPax,
+                                            })
                                       }`
-                                    : "Flight Arrangements",
+                                    : t("hm.wz.r.flights", "Flight Arrangements"),
                                   meta: selectedFlight
-                                    ? `${normalizeCabinClass(selectedFlight.cabin_class, selectedFlight.provider)} · ${flightRoute(selectedFlight)}`
+                                    ? `${cabinLabel(normalizeCabinClass(selectedFlight.cabin_class, selectedFlight.provider))} · ${flightRoute(selectedFlight)}`
                                     : undefined,
                                   details: [
                                     ...flightLegs(selectedFlight).map((leg, i, legs) =>
                                       [
-                                        `${flightLegLabel(legs, i, flightTripType === "multi_city", { outbound: "Outbound", returnLeg: "Return", flight: "Flight" })}: ${leg.origin} → ${leg.destination}`,
+                                        `${flightLegLabel(legs, i, flightTripType === "multi_city", { outbound: t("hm.wz.leg.outbound", "Outbound"), returnLeg: t("hm.wz.leg.return", "Return"), flight: t("hm.wz.fl.flight", "Flight") })}: ${leg.origin} → ${leg.destination}`,
                                         leg.dep
                                           ? `${fmtDT(leg.dep)}${leg.arr ? ` → ${fmtDT(leg.arr)}` : ""}`
                                           : "",
@@ -4672,7 +4916,7 @@ function BookInner({
                           ...(quote.breakdown.co2_offset
                             ? [
                                 {
-                                  label: "Save Carbon CO₂ (Voluntary Climate Contribution)",
+                                  label: t("hm.wz.r.co2Long", "Save Carbon CO₂ (Voluntary Climate Contribution)"),
                                   meta: undefined,
                                   quantity: 1,
                                   amount: quote.breakdown.co2_offset,
@@ -4682,7 +4926,7 @@ function BookInner({
                           ...(quote.breakdown.pre_night
                             ? [
                                 {
-                                  label: "Extra Pre-Departure Night",
+                                  label: t("hm.wz.r.extraPreNight", "Extra Pre-Departure Night"),
                                   meta: preNightDate || undefined,
                                   quantity: 1,
                                   amount: quote.breakdown.pre_night,
@@ -4705,9 +4949,9 @@ function BookInner({
                           <table className="w-full text-left text-xs sm:text-sm min-w-[360px]">
                             <thead className="bg-[var(--ink)] text-white text-[11px] uppercase tracking-wider">
                               <tr>
-                                <th className="p-3">Description / Service</th>
-                                <th className="p-3 text-center">Qty / Pax</th>
-                                <th className="p-3 text-right">Amount</th>
+                                <th className="p-3">{t("hm.wz.r.colDescription", "Description / Service")}</th>
+                                <th className="p-3 text-center">{t("hm.wz.r.colQty", "Qty / Pax")}</th>
+                                <th className="p-3 text-right">{t("hm.wz.r.colAmount", "Amount")}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[var(--ink)]/10 bg-white">
@@ -4846,7 +5090,7 @@ function BookInner({
                         </span>
                         <div className="text-right">
                           <span className="text-[10px] uppercase font-bold text-[var(--ink)]/60 block">
-                            Due Today to Confirm Booking:
+                            {t("hm.wz.r.dueToday", "Due Today to Confirm Booking:")}
                           </span>
                           <span className="font-bold text-lg text-[var(--coral)]">
                             {money(
@@ -4932,7 +5176,7 @@ function BookInner({
                       {paymentPlan === "deposit" && (quote.breakdown.pending_balance ?? 0) > 0 && (
                         <div className="space-y-1 pt-1">
                           <div className="flex justify-between text-xs text-[var(--ink)]/90 font-semibold">
-                            <span>Remaining Balance (Due before departure):</span>
+                            <span>{t("hm.wz.r.remaining", "Remaining Balance (Due before departure):")}</span>
                             <span className="text-sm font-bold text-[var(--ink)]">
                               {money(
                                 quote.breakdown.pending_balance ?? 0,
@@ -4941,8 +5185,10 @@ function BookInner({
                             </span>
                           </div>
                           <p className="text-[11px] text-[var(--ink)]/60">
-                            We will send payment reminders with detailed instructions before each
-                            installment deadline.
+                            {t(
+                              "hm.wz.r.reminders",
+                              "We will send payment reminders with detailed instructions before each installment deadline.",
+                            )}
                           </p>
                         </div>
                       )}
@@ -4955,30 +5201,32 @@ function BookInner({
               <div className="border-2 border-[var(--ink)] bg-white p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-3">
                 <div className="flex items-center gap-2 text-base font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
                   <Tag className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
-                  Discount Code / Voucher
+                  {t("hm.wz.r.discountTitle", "Discount Code / Voucher")}
                 </div>
                 <p className="text-xs text-[var(--ink)]/70">
-                  If you have a promotional discount voucher, seasonal campaign coupon, or gift
-                  code, enter it below.
+                  {t(
+                    "hm.wz.r.discountIntro",
+                    "If you have a promotional discount voucher, seasonal campaign coupon, or gift code, enter it below.",
+                  )}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                   <input
                     value={discountCode}
-                    placeholder="DISCOUNT / VOUCHER CODE"
+                    placeholder={t("hm.wz.r.discountPh", "DISCOUNT / VOUCHER CODE")}
                     onChange={(e) => setDiscountCode(e.target.value)}
                     className={FIELD + " w-full sm:w-80 uppercase font-bold tracking-wider"}
                   />
                   {discountCode.trim() && quoteLoading && (
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]/70 bg-[var(--paleblue)]/40 px-3 py-2 border border-[var(--ink)]/20">
                       <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[var(--ink)]/60" />
-                      Verifying discount code…
+                      {t("hm.wz.r.discountChecking", "Verifying discount code…")}
                     </span>
                   )}
                   {discountCode.trim() && !quoteLoading && quote?.discount_code_valid === true && (
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] bg-[#ecfdf5] px-3 py-2 border border-[#a7f3d0]">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       {quote.discount_code_message ||
-                        "Discount code verified and applied to your total"}
+                        t("hm.wz.r.discountOk", "Discount code verified and applied to your total")}
                     </span>
                   )}
                   {discountCode.trim() &&
@@ -4987,7 +5235,8 @@ function BookInner({
                     quote.discount_code_valid === false && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b91c1c] bg-[#fef2f2] px-3 py-2 border border-[#fecaca]">
                         <AlertCircle className="w-4 h-4 shrink-0" />
-                        {quote.discount_code_message || "Invalid discount code"}
+                        {quote.discount_code_message ||
+                          t("hm.wz.r.discountBad", "Invalid discount code")}
                       </span>
                     )}
                 </div>
@@ -4997,24 +5246,25 @@ function BookInner({
               <div className="border-2 border-[var(--ink)] bg-white p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-3">
                 <div className="flex items-center gap-2 text-base font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
                   <ShieldCheck className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
-                  Promotion Passport – Artchitectours
+                  {t("hm.wz.r.passportTitle", "Promotion Passport – Artchitectours")}
                 </div>
                 <p className="text-xs text-[var(--ink)]/70">
-                  If you are booking as part of an institutional group, architect college /
-                  association, university delegation, or private corporate program, enter your
-                  private Artchitectours promotion passport here.
+                  {t(
+                    "hm.wz.r.passportIntro",
+                    "If you are booking as part of an institutional group, architect college / association, university delegation, or private corporate program, enter your private Artchitectours promotion passport here.",
+                  )}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                   <input
                     value={promotionPassword}
-                    placeholder="PROMOTION PASSPORT"
+                    placeholder={t("hm.wz.r.passportPh", "PROMOTION PASSPORT")}
                     onChange={(e) => setPromotionPassword(e.target.value)}
                     className={FIELD + " w-full sm:w-80 uppercase font-bold tracking-wider"}
                   />
                   {promotionPassword.trim() && quoteLoading && (
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]/70 bg-[var(--paleblue)]/40 px-3 py-2 border border-[var(--ink)]/20">
                       <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[var(--ink)]/60" />
-                      Verifying promotion passport…
+                      {t("hm.wz.r.passportChecking", "Verifying promotion passport…")}
                     </span>
                   )}
                   {promotionPassword.trim() &&
@@ -5023,7 +5273,10 @@ function BookInner({
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] bg-[#ecfdf5] px-3 py-2 border border-[#a7f3d0]">
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         {quote.promotion_password_message ||
-                          "Promotion passport verified for private / institutional access"}
+                          t(
+                            "hm.wz.r.passportOk",
+                            "Promotion passport verified for private / institutional access",
+                          )}
                       </span>
                     )}
                   {promotionPassword.trim() &&
@@ -5032,7 +5285,8 @@ function BookInner({
                     quote.promotion_password_valid === false && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b91c1c] bg-[#fef2f2] px-3 py-2 border border-[#fecaca]">
                         <AlertCircle className="w-4 h-4 shrink-0" />
-                        {quote.promotion_password_message || "Invalid promotion passport"}
+                        {quote.promotion_password_message ||
+                          t("hm.wz.r.passportBad", "Invalid promotion passport")}
                       </span>
                     )}
                 </div>
@@ -5042,7 +5296,7 @@ function BookInner({
               <div className="border-2 border-[var(--ink)] bg-white p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-3">
                 <div className="flex items-center gap-2 text-base font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
                   <Mail className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
-                  Artchitectours Newsletter
+                  {t("hm.wz.r.newsletterTitle", "Artchitectours Newsletter")}
                 </div>
                 <label className="flex items-start gap-3.5 cursor-pointer p-3 bg-[var(--paper)]/40 border border-[var(--ink)]/15 hover:bg-[var(--paleblue)]/20 transition-colors">
                   <input
@@ -5053,11 +5307,16 @@ function BookInner({
                   />
                   <div className="space-y-1">
                     <span className="text-sm font-semibold text-[var(--ink)] leading-snug block">
-                      Subscribe to the Artchitectours newsletter to receive curated architectural
-                      itineraries, private tour invitations, and seasonal subscriber offers.
+                      {t(
+                        "hm.wz.r.newsletterBody",
+                        "Subscribe to the Artchitectours newsletter to receive curated architectural itineraries, private tour invitations, and seasonal subscriber offers.",
+                      )}
                     </span>
                     <span className="text-[11px] text-[var(--ink)]/60 block">
-                      You can unsubscribe at any time with one click in the footer of any email.
+                      {t(
+                        "hm.wz.r.newsletterNote",
+                        "You can unsubscribe at any time with one click in the footer of any email.",
+                      )}
                     </span>
                   </div>
                 </label>
@@ -5070,10 +5329,10 @@ function BookInner({
                 <div className="flex items-center justify-between gap-2 border-b border-[var(--ink)]/10 pb-2">
                   <div className="flex items-center gap-2 text-base font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
                     <ShieldCheck className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
-                    Personal Data Protection & Booking Terms
+                    {t("hm.wz.r.privacyTitle", "Personal Data Protection & Booking Terms")}
                   </div>
                   <span className="px-2 py-0.5 bg-[var(--coral)] text-white text-[10px] font-bold uppercase tracking-wider">
-                    Required
+                    {t("hm.wz.r.required", "Required")}
                   </span>
                 </div>
 
@@ -5089,12 +5348,16 @@ function BookInner({
                   />
                   <div className="space-y-1">
                     <span className="text-sm font-bold text-[var(--ink)] leading-snug block">
-                      I agree to the processing of my personal data in accordance with the Privacy
-                      Policy and General Booking Conditions of Artchitectours.
+                      {t(
+                        "hm.wz.r.privacyConsent",
+                        "I agree to the processing of my personal data in accordance with the Privacy Policy and General Booking Conditions of Artchitectours.",
+                      )}
                     </span>
                     <span className="text-[11px] text-[var(--ink)]/60 block">
-                      Your data is stored securely and used solely for the fulfillment of your
-                      travel reservation.
+                      {t(
+                        "hm.wz.r.privacyNote",
+                        "Your data is stored securely and used solely for the fulfillment of your travel reservation.",
+                      )}
                     </span>
                   </div>
                 </label>
@@ -5106,8 +5369,10 @@ function BookInner({
                   >
                     <TriangleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>
-                      Please accept the Personal Data processing consent and Booking Terms to
-                      proceed to Payment.
+                      {t(
+                        "hm.wz.r.privacyError",
+                        "Please accept the Personal Data processing consent and Booking Terms to proceed to Payment.",
+                      )}
                     </span>
                   </p>
                 )}
@@ -5116,20 +5381,24 @@ function BookInner({
               {/* 10. Trust & Safe Checkout Guarantee Banner */}
               <div className="border-2 border-[var(--ink)]/30 bg-[var(--paper)]/50 p-4 text-xs space-y-2">
                 <span className="text-[10px] uppercase font-bold text-[var(--ink)]/60 tracking-wider block">
-                  Booking Guarantees & Safe Checkout
+                  {t("hm.wz.r.guarantees", "Booking Guarantees & Safe Checkout")}
                 </span>
                 <div className="grid sm:grid-cols-3 gap-3 text-[11px] text-[var(--ink)]/80">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0" />
-                    <span>256-Bit SSL Encrypted & Secure Checkout</span>
+                    <span>{t("hm.wz.r.ssl", "256-Bit SSL Encrypted & Secure Checkout")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-[var(--coral)] shrink-0" />
-                    <span>Official Registered Tour Operator & Travel Agency Guarantee</span>
+                    <span>
+                      {t("hm.wz.r.registered", "Official Registered Tour Operator & Travel Agency Guarantee")}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-[var(--ink)] shrink-0" />
-                    <span>Dedicated Travel Concierge Assigned Upon Confirmation</span>
+                    <span>
+                      {t("hm.wz.r.concierge", "Dedicated Travel Concierge Assigned Upon Confirmation")}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -5215,7 +5484,10 @@ function BookInner({
                         }
                         onCancel={() => setSubmitting(false)}
                         onError={() => {
-                          setSubmitError((prev) => prev ?? "Payment failed. Please try again.");
+                          setSubmitError(
+                            (prev) =>
+                              prev ?? t("hm.wz.err.paymentFailed", "Payment failed. Please try again."),
+                          );
                           setSubmitting(false);
                         }}
                       />
@@ -5251,7 +5523,10 @@ function BookInner({
                         }
                         onCancel={() => setSubmitting(false)}
                         onError={() => {
-                          setSubmitError((prev) => prev ?? "Payment failed. Please try again.");
+                          setSubmitError(
+                            (prev) =>
+                              prev ?? t("hm.wz.err.paymentFailed", "Payment failed. Please try again."),
+                          );
                           setSubmitting(false);
                         }}
                       />
@@ -5389,7 +5664,7 @@ function BookInner({
               }}
               className="border-2 border-[var(--ink)] px-6 py-3 uppercase text-base font-bold shadow-[3px_3px_0_0_var(--ink)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_var(--ink)] transition-all cursor-pointer"
             >
-              Back
+              {t("back", "Back")}
             </button>
             {step < STEPS.length - 1 && (
               <button
@@ -5398,7 +5673,7 @@ function BookInner({
                 onClick={goNext}
                 className="border-2 border-[var(--ink)] px-6 py-3 uppercase text-base font-bold shadow-[3px_3px_0_0_var(--ink)] disabled:opacity-30 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_var(--ink)] transition-all"
               >
-                Next
+                {t("hm.wz.next", "Next")}
               </button>
             )}
           </div>
@@ -5458,7 +5733,7 @@ function BookInner({
             <div className="border border-[var(--ink)]/20 p-3 bg-white/40">
               <div className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70 mb-1 flex items-center justify-between">
                 <span>
-                  {SUMMARY_COPY.package} &amp; {SUMMARY_COPY.travellersAndRooms}
+                  {t("hm.wz.sum.packageHeading", "Package & Travellers & Rooms")}
                 </span>
                 <span className="text-[var(--ink)]">{SUMMARY_COPY.peopleCount(numPax)}</span>
               </div>
@@ -5468,12 +5743,12 @@ function BookInner({
                   <span className="font-medium">{selectedPackage?.name || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--ink)]/70">Rooms:</span>
+                  <span className="text-[var(--ink)]/70">{t("hm.wz.rooms", "Rooms:")}</span>
                   <span className="font-medium">{formatRoomSummary(rooms)}</span>
                 </div>
                 {leadName && (
                   <div className="flex justify-between">
-                    <span className="text-[var(--ink)]/70">Lead:</span>
+                    <span className="text-[var(--ink)]/70">{t("hm.wz.lead", "Lead:")}</span>
                     <span className="font-medium truncate max-w-[180px]">{leadName}</span>
                   </div>
                 )}
@@ -5493,7 +5768,7 @@ function BookInner({
                       <div key={c.name} className="flex justify-between items-start gap-2">
                         <span className="text-[var(--ink)]/70 shrink-0">{c.name}:</span>
                         <span className="font-medium text-right line-clamp-1">
-                          {h ? h.name : "Selection pending"}
+                          {h ? h.name : t("hm.wz.selectionPending", "Selection pending")}
                         </span>
                       </div>
                     );
@@ -5595,7 +5870,7 @@ function BookInner({
           {quoteError && <div className="text-[var(--coral)] font-bold mb-3">{quoteError}</div>}
           {quoteLoading && !quote && (
             <div className="text-xs text-[var(--ink)]/60 italic py-2 animate-pulse">
-              Calculating pricing...
+              {t("hm.wz.calculatingPricing", "Calculating pricing...")}
             </div>
           )}
           {quote && (
@@ -5606,17 +5881,19 @@ function BookInner({
               {(
                 [
                   [
-                    selectedPackage ? `Land — ${selectedPackage.name}` : "Land",
+                    selectedPackage
+                      ? tf("hm.wz.landNamed", { name: selectedPackage.name })
+                      : t("hm.wz.land", "Land"),
                     quote.breakdown.land,
                     "land",
                   ],
-                  ["Duration change", quote.breakdown.duration_adjust, "duration_adjust"],
-                  ["Hotels", quote.breakdown.hotels, "hotels"],
-                  ["Flights", quote.breakdown.flights, "flights"],
+                  [t("hm.wz.durationChange", "Duration change"), quote.breakdown.duration_adjust, "duration_adjust"],
+                  [SUMMARY_COPY.hotels, quote.breakdown.hotels, "hotels"],
+                  [SUMMARY_COPY.flights, quote.breakdown.flights, "flights"],
                   [FORMULA_COPY.flightServiceFee, quote.breakdown.flight_fees, "flight_fees"],
-                  ["Add-ons", quote.breakdown.addons, "addons"],
+                  [STEP_LABELS[3], quote.breakdown.addons, "addons"],
                   [ADDONS_COPY.co2Title, quote.breakdown.co2_offset ?? 0, "co2_offset"],
-                  ["Extra night", quote.breakdown.pre_night, "pre_night"],
+                  [t("hm.wz.extraNight", "Extra night"), quote.breakdown.pre_night, "pre_night"],
                 ] as const
               )
                 .filter(([, v, key]) =>
@@ -5835,7 +6112,7 @@ function PaxRow({
             disabled={count <= min}
             onClick={() => onCount(Math.max(min, count - 1))}
             className="w-8 h-8 flex items-center justify-center border-2 border-[var(--ink)] bg-[var(--paleblue)] font-bold text-lg disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--coral)] hover:text-white transition-colors"
-            aria-label={`Decrease ${label}`}
+            aria-label={tf("hm.wz.decrease", { label })}
           >
             -
           </button>
@@ -5852,7 +6129,7 @@ function PaxRow({
             disabled={count >= max}
             onClick={() => onCount(Math.min(max, count + 1))}
             className="w-8 h-8 flex items-center justify-center border-2 border-[var(--ink)] bg-[var(--paleblue)] font-bold text-lg disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--coral)] hover:text-white transition-colors"
-            aria-label={`Increase ${label}`}
+            aria-label={tf("hm.wz.increase", { label })}
           >
             +
           </button>
@@ -5860,7 +6137,7 @@ function PaxRow({
       </div>
       <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--ink)]/10">
         <span className="text-[11px] uppercase tracking-wider text-[var(--ink)]/60">
-          {labels?.residents ?? "Residents"}
+          {labels?.residents ?? t("hm.wz.residents", "Residents")}
         </span>
         <div className="flex items-center">
           <button
@@ -5868,7 +6145,7 @@ function PaxRow({
             disabled={residents <= 0}
             onClick={() => onRes(Math.max(0, residents - 1))}
             className="w-7 h-7 flex items-center justify-center border-2 border-[var(--ink)] bg-[var(--paleblue)] font-bold text-base disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--coral)] hover:text-white transition-colors"
-            aria-label={`Decrease ${label} residents`}
+            aria-label={tf("hm.wz.decreaseResidents", { label })}
           >
             -
           </button>
@@ -5885,7 +6162,7 @@ function PaxRow({
             disabled={residents >= count}
             onClick={() => onRes(Math.min(count, residents + 1))}
             className="w-7 h-7 flex items-center justify-center border-2 border-[var(--ink)] bg-[var(--paleblue)] font-bold text-base disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[var(--coral)] hover:text-white transition-colors"
-            aria-label={`Increase ${label} residents`}
+            aria-label={tf("hm.wz.increaseResidents", { label })}
           >
             +
           </button>
@@ -5989,13 +6266,13 @@ function AirportPicker({
               <span className="text-[var(--ink)]/60"> · {value.name}</span>
             ) : null}
           </span>
-          <span className="text-[var(--ink)]/40 text-xs">change</span>
+          <span className="text-[var(--ink)]/40 text-xs">{t("hm.wz.ap.change", "change")}</span>
         </button>
       ) : (
         <input
           autoFocus={open}
           value={q}
-          placeholder={placeholder ?? "City or 3-letter code"}
+          placeholder={placeholder ?? t("hm.wz.fl.cityPh", "City or 3-letter code")}
           onChange={(e) => setText(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
@@ -6015,12 +6292,16 @@ function AirportPicker({
       )}
       {open && q.trim().length >= 2 && (
         <ul className="absolute z-20 left-0 right-0 mt-1 max-h-64 overflow-auto bg-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)]">
-          {loading && <li className="px-3 py-2 text-sm text-[var(--ink)]/50">Searching…</li>}
+          {loading && (
+            <li className="px-3 py-2 text-sm text-[var(--ink)]/50">
+              {t("hm.wz.fl.searching", "Searching…")}
+            </li>
+          )}
           {!loading && opts.length === 0 && (
             <li className="px-3 py-2 text-sm text-[var(--ink)]/50">
               {/^[a-z]{3}$/i.test(q.trim())
-                ? `Press Enter to use “${q.trim().toUpperCase()}”`
-                : "No matches — try a 3-letter airport code (e.g. MAD)"}
+                ? tf("hm.wz.ap.pressEnter", { code: q.trim().toUpperCase() })
+                : t("hm.wz.ap.noMatches", "No matches — try a 3-letter airport code (e.g. MAD)")}
             </li>
           )}
           {opts.map((a) => (
@@ -6038,7 +6319,7 @@ function AirportPicker({
                 <span className="text-[var(--ink)]/70">{(a as any).name || a.title}</span>
                 {a.country ? <span className="text-[var(--ink)]/40"> · {a.country}</span> : null}
                 {a.is_train_or_bus ? (
-                  <span className="text-[var(--ink)]/40"> · rail/bus</span>
+                  <span className="text-[var(--ink)]/40">{t("hm.wz.ap.railBus", " · rail/bus")}</span>
                 ) : null}
               </button>
             </li>
@@ -6170,12 +6451,13 @@ function flightLegsProblem(
   const today = todayISO();
   for (let i = 0; i < legs.length; i++) {
     const leg = legs[i];
-    const label = legs.length > 1 ? `Flight Leg ${i + 1}: ` : "";
-    if (leg.departure_date < today) return `${label}The departure date is in the past.`;
+    const label = legs.length > 1 ? tf("hm.wz.err.legPrefix", { n: i + 1 }) : "";
+    if (leg.departure_date < today)
+      return `${label}${t("hm.wz.err.datePast", "The departure date is in the past.")}`;
     if (leg.origin && leg.destination && leg.origin === leg.destination)
-      return `${label}From and To are the same airport.`;
+      return `${label}${t("hm.wz.err.sameAirport", "From and To are the same airport.")}`;
     if (i > 0 && leg.departure_date < legs[i - 1].departure_date)
-      return `Flight Leg ${i + 1} departs before Flight Leg ${i}.`;
+      return tf("hm.wz.err.legOrder", { n: i + 1, prev: i });
   }
   return null;
 }
@@ -6236,21 +6518,23 @@ function JourneyDetails({
           {title} {origin && destination ? `· ${origin} → ${destination}` : ""}
         </span>
         {duration && (
-          <span className="text-[11px] text-[var(--ink)]/60 font-medium">Duration: {duration}</span>
+          <span className="text-[11px] text-[var(--ink)]/60 font-medium">
+            {tf("hm.wz.duration", { d: duration })}
+          </span>
         )}
       </div>
 
       <div className="grid sm:grid-cols-2 gap-2 text-xs pt-1">
         <div>
           <span className="text-[var(--ink)]/50 block text-[10px] uppercase font-bold">
-            Departure
+            {t("hm.wz.j.departure", "Departure")}
           </span>
           <span className="font-semibold text-sm">{fmtDT(dep)}</span>
           {origin && <span className="block text-[var(--ink)]/70">{origin}</span>}
         </div>
         <div>
           <span className="text-[var(--ink)]/50 block text-[10px] uppercase font-bold">
-            Arrival
+            {t("hm.wz.j.arrival", "Arrival")}
           </span>
           <span className="font-semibold text-sm">{fmtDT(arr)}</span>
           {destination && <span className="block text-[var(--ink)]/70">{destination}</span>}
@@ -6260,22 +6544,23 @@ function JourneyDetails({
       <div className="pt-2 border-t border-[var(--ink)]/10 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--ink)]/70">
         {carrier && (
           <span>
-            <strong>Airline:</strong> {carrier}
+            <strong>{t("hm.wz.j.airline", "Airline:")}</strong> {carrier}
           </span>
         )}
         {fltNum && (
           <span>
-            <strong>Flight Number:</strong> {fltNum}
+            <strong>{t("hm.wz.j.flightNumber", "Flight Number:")}</strong> {fltNum}
           </span>
         )}
         {operating && operating !== carrier && (
           <span>
-            <strong>Operated by:</strong> {operating}
+            <strong>{t("hm.wz.j.operatedBy", "Operated by:")}</strong> {operating}
           </span>
         )}
         {stops !== undefined && !isNaN(stops) && (
           <span>
-            <strong>Stops:</strong> {stops === 0 ? "Non-stop direct" : `${stops} stop(s)`}
+            <strong>{t("hm.wz.j.stops", "Stops:")}</strong>{" "}
+            {stops === 0 ? t("hm.wz.nonStop", "Non-stop direct") : tf("hm.wz.stopsN", { n: stops })}
           </span>
         )}
         {(() => {
@@ -6300,7 +6585,7 @@ function JourneyDetails({
       {subLegs.length > 0 && (
         <div className="mt-2 pt-2 border-t border-[var(--ink)]/10 space-y-1">
           <span className="font-bold text-[10px] uppercase tracking-wider text-[var(--ink)]/60 block">
-            Segment Breakdown:
+            {t("hm.wz.j.segments", "Segment Breakdown:")}
           </span>
           {subLegs.map((sub, sIdx) => {
             const subCarrier = str(sub.marketing_carrier) || carrier;
@@ -6313,12 +6598,12 @@ function JourneyDetails({
                 className="pl-2 border-l-2 border-[var(--coral)] text-[11px] py-0.5 space-y-0.5"
               >
                 <div>
-                  Segment {sIdx + 1}: {str(sub.origin)} (
+                  {tf("hm.wz.j.segmentN", { n: sIdx + 1 })} {str(sub.origin)} (
                   {fmtDT(str(sub.departure_dt ?? sub.departure_time))}) → {str(sub.destination)} (
                   {fmtDT(str(sub.arrival_dt ?? sub.arrival_time))}) · {subCarrier}{" "}
                   {str(sub.flight_number)}
                   {subOperating && subOperating !== subCarrier
-                    ? ` · operated by ${subOperating}`
+                    ? tf("hm.wz.j.operatedByName", { name: subOperating })
                     : ""}
                 </div>
                 {subBaggage && (
@@ -6395,17 +6680,17 @@ function FlightCard({
               )}
               {isLowCost && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 border border-[var(--ink)] bg-[var(--ink)] text-white tracking-wider">
-                  LOW COST
+                  {t("hm.wz.fc.lowCost", "LOW COST")}
                 </span>
               )}
               {isBusiness && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 border border-[var(--coral)] bg-[var(--coral)] text-white tracking-wider">
-                  BUSINESS
+                  {t("hm.wz.fc.business", "BUSINESS")}
                 </span>
               )}
               {isPremium && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 border border-[#2563eb] bg-[#2563eb] text-white tracking-wider">
-                  PREMIUM ECONOMY
+                  {t("hm.wz.fc.premium", "PREMIUM ECONOMY")}
                 </span>
               )}
 
@@ -6423,28 +6708,33 @@ function FlightCard({
                 {isSoldOut ? (
                   <>
                     <X className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
-                    Sold Out
+                    {t("hm.wz.fc.soldOut", "Sold Out")}
                   </>
                 ) : notEnoughSeats ? (
                   <>
                     <TriangleAlert className="w-3 h-3" aria-hidden="true" />
-                    {`Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left (Need ${numPax})`}
+                    {tf(seatsAvailable === 1 ? "hm.wz.fc.onlyNeedOne" : "hm.wz.fc.onlyNeedMany", {
+                      n: seatsAvailable,
+                      m: numPax,
+                    })}
                   </>
                 ) : seatsAvailable <= 3 ? (
                   <>
                     <Zap className="w-3 h-3" aria-hidden="true" />
-                    {`Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left`}
+                    {tf(seatsAvailable === 1 ? "hm.wz.fc.onlyOne" : "hm.wz.fc.onlyMany", {
+                      n: seatsAvailable,
+                    })}
                   </>
                 ) : (
                   <>
                     <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
-                    {`${seatsAvailable} seats available`}
+                    {tf("hm.wz.fc.seatsAvailable", { n: seatsAvailable })}
                   </>
                 )}
               </span>
               {f.is_fare_families && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 border border-indigo-300 bg-indigo-50 text-indigo-800 tracking-wider">
-                  Fare Upgrades Available
+                  {t("hm.wz.fc.fareUpgrades", "Fare Upgrades Available")}
                 </span>
               )}
             </div>
@@ -6479,7 +6769,7 @@ function FlightCard({
                       className="text-xs font-medium text-[var(--ink)]/90 flex flex-wrap items-center gap-x-2"
                     >
                       <span className="font-bold text-[var(--coral)] text-[11px] uppercase tracking-wide">
-                        Leg {idx + 1}:
+                        {tf("hm.wz.fc.legN", { n: idx + 1 })}
                       </span>
                       {orig && dest && (
                         <span className="font-bold">
@@ -6499,7 +6789,9 @@ function FlightCard({
                               : "bg-[#fffbeb] text-[#b45309] border border-[#fde68a]"
                           }`}
                         >
-                          {stops === 0 ? "Direct" : `${stops} stop${stops > 1 ? "s" : ""}`}
+                          {stops === 0
+                            ? t("hm.wz.fc.direct", "Direct")
+                            : tf(stops > 1 ? "hm.wz.fc.stopMany" : "hm.wz.fc.stopOne", { n: stops })}
                         </span>
                       )}
                     </div>
@@ -6523,7 +6815,9 @@ function FlightCard({
                           : "bg-[#fffbeb] text-[#b45309] border border-[#fde68a]"
                       }`}
                     >
-                      {f.stops === 0 ? "Direct" : `${f.stops} stop${f.stops > 1 ? "s" : ""}`}
+                      {f.stops === 0
+                        ? t("hm.wz.fc.direct", "Direct")
+                        : tf(f.stops > 1 ? "hm.wz.fc.stopMany" : "hm.wz.fc.stopOne", { n: f.stops })}
                     </span>
                   )}
                 </div>
@@ -6536,7 +6830,7 @@ function FlightCard({
                       aria-hidden
                     />
                     <span>
-                      Return {fmtDT(f.return_departure_time)}
+                      {t("hm.wz.fc.return", "Return")} {fmtDT(f.return_departure_time)}
                       {f.return_arrival_time ? ` → ${fmtDT(f.return_arrival_time)}` : ""}
                     </span>
                   </div>
@@ -6546,7 +6840,7 @@ function FlightCard({
 
             {/* Cabin & Baggage summary */}
             <div className="text-xs text-[var(--ink)]/70 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold">{cabinNormalized}</span>
+              <span className="font-semibold">{cabinLabel(cabinNormalized)}</span>
               <span className="flex items-center gap-1">
                 <Luggage className="w-3.5 h-3.5 text-[var(--coral)] shrink-0 inline" aria-hidden />
                 <span className="font-medium text-[var(--ink)]/90">
@@ -6563,7 +6857,8 @@ function FlightCard({
               </div>
               {f.price_per_passenger ? (
                 <div className="text-[11px] text-[var(--ink)]/50">
-                  {money(Number(f.price_per_passenger), f.currency ?? ccy)}/pax
+                  {money(Number(f.price_per_passenger), f.currency ?? ccy)}
+                  {t("hm.wz.fc.perPax", "/pax")}
                 </div>
               ) : null}
             </div>
@@ -6581,12 +6876,12 @@ function FlightCard({
               }`}
             >
               {isSoldOut
-                ? "Sold Out"
+                ? t("hm.wz.fc.soldOut", "Sold Out")
                 : notEnoughSeats
-                  ? "No Seats"
+                  ? t("hm.wz.fc.noSeats", "No Seats")
                   : selected
-                    ? "Selected"
-                    : "Select"}
+                    ? t("hm.wz.fc.selected", "Selected")
+                    : t("hm.wz.fc.select", "Select")}
             </button>
           </div>
         </div>
@@ -6600,12 +6895,12 @@ function FlightCard({
           >
             {isExpanded ? (
               <>
-                <span>Hide flight details</span>
+                <span>{t("hm.wz.fc.hideDetails", "Hide flight details")}</span>
                 <ChevronUp className="w-3.5 h-3.5" aria-hidden />
               </>
             ) : (
               <>
-                <span>View flight details</span>
+                <span>{t("hm.wz.fc.viewDetails", "View flight details")}</span>
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden />
               </>
             )}
@@ -6630,7 +6925,11 @@ function FlightCard({
                 returning={isReturn}
                 flightRaw={f}
                 title={
-                  isMultiLeg ? `Leg ${idx + 1}` : isReturn ? "Return Journey" : "Outbound Journey"
+                  isMultiLeg
+                    ? tf("hm.wz.j.legN", { n: idx + 1 })
+                    : isReturn
+                      ? t("hm.wz.j.returnJourney", "Return Journey")
+                      : t("hm.wz.j.outboundJourney", "Outbound Journey")
                 }
                 fallback={
                   idx === 0
@@ -6663,8 +6962,10 @@ function FlightCard({
             <div className="flex items-center justify-between border-b border-[var(--ink)]/10 pb-2">
               <span className="font-bold uppercase text-[11px] text-[var(--ink)] flex items-center gap-1.5">
                 <Armchair className="w-3.5 h-3.5" aria-hidden="true" />
-                Seat Availability & Cabin Map ({seatsAvailable} seat
-                {seatsAvailable === 1 ? "" : "s"} remaining in {cabinNormalized})
+                {tf(seatsAvailable === 1 ? "hm.wz.fc.seatMapOne" : "hm.wz.fc.seatMapMany", {
+                  n: seatsAvailable,
+                  cabin: cabinLabel(cabinNormalized),
+                })}
               </span>
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 border ${
@@ -6674,10 +6975,10 @@ function FlightCard({
                 }`}
               >
                 {isSoldOut
-                  ? "Flight Fully Booked"
+                  ? t("hm.wz.fc.fullyBooked", "Flight Fully Booked")
                   : notEnoughSeats
-                    ? `Insufficient Seats for ${numPax} Pax`
-                    : "Guaranteed Adjacent Seating"}
+                    ? tf("hm.wz.fc.insufficient", { n: numPax })
+                    : t("hm.wz.fc.adjacent", "Guaranteed Adjacent Seating")}
               </span>
             </div>
 
@@ -6685,15 +6986,15 @@ function FlightCard({
               <div className="text-[11px] text-[var(--ink)]/70 mb-2 flex flex-wrap items-center gap-4">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3.5 h-3.5 bg-emerald-500 rounded-sm border border-[var(--ink)] inline-block"></span>{" "}
-                  Available ({seatsAvailable})
+                  {tf("hm.wz.fc.available", { n: seatsAvailable })}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3.5 h-3.5 bg-[var(--coral)] rounded-sm border border-[var(--ink)] inline-block"></span>{" "}
-                  Your Group ({notEnoughSeats ? 0 : numPax})
+                  {tf("hm.wz.fc.yourGroup", { n: notEnoughSeats ? 0 : numPax })}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3.5 h-3.5 bg-gray-300 rounded-sm border border-gray-400 inline-block"></span>{" "}
-                  Occupied / Booked
+                  {t("hm.wz.fc.occupied", "Occupied / Booked")}
                 </span>
               </div>
 
@@ -6717,17 +7018,28 @@ function FlightCard({
                             ? "bg-emerald-100 text-emerald-900 border-emerald-500 hover:bg-emerald-200"
                             : "bg-gray-200 text-gray-400 border-gray-300 opacity-60"
                       }`}
-                      title={`Seat 12${seatLetter} - ${isPaxSelected ? "Assigned to your party" : isFree ? "Available" : "Occupied / Booked"}`}
+                      title={tf("hm.wz.fc.seatTitle", {
+                        seat: `12${seatLetter}`,
+                        state: isPaxSelected
+                          ? t("hm.wz.fc.assigned", "Assigned to your party")
+                          : isFree
+                            ? t("hm.wz.fc.availableState", "Available")
+                            : t("hm.wz.fc.occupied", "Occupied / Booked"),
+                      })}
                     >
                       <span>12{seatLetter}</span>
                       <span className="text-[8px] opacity-80">
-                        {isPaxSelected ? "Pax" : isFree ? "Free" : "Occ."}
+                        {isPaxSelected
+                          ? t("hm.wz.fc.seatPax", "Pax")
+                          : isFree
+                            ? t("hm.wz.fc.seatFree", "Free")
+                            : t("hm.wz.fc.seatOcc", "Occ.")}
                       </span>
                     </div>
                   );
                 })}
                 <div className="w-4 sm:w-6 text-center text-[9px] font-mono font-bold text-[var(--ink)]/40 uppercase">
-                  Aisle
+                  {t("hm.wz.fc.aisle", "Aisle")}
                 </div>
                 {["D", "E", "F"].map((seatLetter, idx) => {
                   const globalIdx = idx + 3;
@@ -6748,11 +7060,22 @@ function FlightCard({
                             ? "bg-emerald-100 text-emerald-900 border-emerald-500 hover:bg-emerald-200"
                             : "bg-gray-200 text-gray-400 border-gray-300 opacity-60"
                       }`}
-                      title={`Seat 12${seatLetter} - ${isPaxSelected ? "Assigned to your party" : isFree ? "Available" : "Occupied / Booked"}`}
+                      title={tf("hm.wz.fc.seatTitle", {
+                        seat: `12${seatLetter}`,
+                        state: isPaxSelected
+                          ? t("hm.wz.fc.assigned", "Assigned to your party")
+                          : isFree
+                            ? t("hm.wz.fc.availableState", "Available")
+                            : t("hm.wz.fc.occupied", "Occupied / Booked"),
+                      })}
                     >
                       <span>12{seatLetter}</span>
                       <span className="text-[8px] opacity-80">
-                        {isPaxSelected ? "Pax" : isFree ? "Free" : "Occ."}
+                        {isPaxSelected
+                          ? t("hm.wz.fc.seatPax", "Pax")
+                          : isFree
+                            ? t("hm.wz.fc.seatFree", "Free")
+                            : t("hm.wz.fc.seatOcc", "Occ.")}
                       </span>
                     </div>
                   );
@@ -6760,8 +7083,8 @@ function FlightCard({
               </div>
               <p className="text-[10px] text-[var(--ink)]/60 text-center mt-2">
                 {notEnoughSeats
-                  ? `This flight has only ${seatsAvailable} seat(s) left, which is less than your group size of ${numPax}.`
-                  : `Adjacent seats are automatically assigned together for all ${numPax} travelers upon ticket issuance.`}
+                  ? tf("hm.wz.fc.notEnough", { n: seatsAvailable, m: numPax })
+                  : tf("hm.wz.fc.adjacentNote", { n: numPax })}
               </p>
             </div>
           </div>
@@ -6780,25 +7103,25 @@ function FlightCard({
 
             <div className="p-2.5 bg-white border border-[var(--ink)]/20">
               <span className="font-bold uppercase text-[10px] text-[var(--ink)]/60 block mb-1">
-                Fare & Cabin Class
+                {t("hm.wz.fc.fareCabin", "Fare & Cabin Class")}
               </span>
               <div className="font-medium text-[var(--ink)]/90">
-                <span>{cabinNormalized}</span>
+                <span>{cabinLabel(cabinNormalized)}</span>
                 {f.provider && (
                   <span className="text-[var(--ink)]/50 ml-1.5">
                     (
                     {f.provider === "lowcost"
-                      ? "Low Cost Carrier"
+                      ? t("hm.wz.fc.lowCostCarrier", "Low Cost Carrier")
                       : f.provider === "ndc"
-                        ? "NDC Direct Connect"
-                        : "Standard GDS"}
+                        ? t("hm.wz.fc.ndc", "NDC Direct Connect")
+                        : t("hm.wz.fc.gds", "Standard GDS")}
                     )
                   </span>
                 )}
               </div>
               {f.ticket_issue_date_limit && (
                 <div className="text-[10px] text-[var(--ink)]/50 mt-1">
-                  Ticket issue limit: {fmtDT(f.ticket_issue_date_limit)}
+                  {tf("hm.wz.fc.ticketLimit", { d: fmtDT(f.ticket_issue_date_limit) })}
                 </div>
               )}
             </div>
@@ -6833,7 +7156,7 @@ function downloadTicketAsPdf(elementId: string, title: string) {
 
   printWindow.document.open();
   printWindow.document.write(`<!DOCTYPE html>
-<html lang="en">
+<html lang="${getSiteLang()}">
 <head>
   <meta charset="utf-8" />
   <title>${title}</title>
@@ -6887,8 +7210,8 @@ function downloadTicketAsPdf(elementId: string, title: string) {
 </head>
 <body>
   <div class="no-print max-w-[800px] mx-auto mb-4 flex justify-between items-center bg-blue-50 p-3 border-2 border-[#185983] text-sm text-[#185983] font-mono">
-    <span><strong>Print Dialog Opening…</strong> Select "Save as PDF" to download this document.</span>
-    <button onclick="window.print()" style="padding: 6px 16px; background: #185983; color: white; font-weight: bold; border: 2px solid #111827; cursor: pointer;">Print / Save as PDF</button>
+    <span><strong>${t("hm.wz.print.opening", "Print Dialog Opening…")}</strong> ${t("hm.wz.print.hint", 'Select "Save as PDF" to download this document.')}</span>
+    <button onclick="window.print()" style="padding: 6px 16px; background: #185983; color: white; font-weight: bold; border: 2px solid #111827; cursor: pointer;">${t("hm.wz.print.button", "Print / Save as PDF")}</button>
   </div>
   <div class="ticket-wrapper font-mono">
     ${clone.innerHTML}
@@ -6950,7 +7273,7 @@ function FlightTicketModal({
   const flightFeesTotal = quote?.breakdown?.flight_fees ?? 0;
   const totalFlightPaid = Math.round((flightPrice + flightFeesTotal) * 100) / 100;
 
-  const t = {
+  const copy = {
     en: {
       title: "Flight Itinerary & Booking Summary",
       iataNotice: "Servivuelo / Aramix flight reservation",
@@ -7044,7 +7367,7 @@ function FlightTicketModal({
       arrive: "Llegada",
       cabin: "Clase de Cabina",
       disclaimer:
-        "Este es su itinerario de vuelo, no una tarjeta de embarque. La aerolínea confirma la referencia (PNR) y emite los billetes electrónicos cuando se emite la reserva; los asientos se asignan en el check-in.",
+        "Este es tu itinerario de vuelo, no una tarjeta de embarque. La aerolínea confirma la referencia (PNR) y emite los billetes electrónicos cuando se emite la reserva; los asientos se asignan en el check-in.",
       passengersTitle: "Pasajeros",
       paxName: "Nombre del Pasajero",
       docId: "Pasaporte / DNI",
@@ -7062,7 +7385,7 @@ function FlightTicketModal({
       checkinTitle: "Instrucciones Importantes de Facturación y Aeropuerto",
       checkin1: "La facturación online se abre 24 a 48 horas antes de la salida programada.",
       checkin2:
-        "Preséntese en el aeropuerto al menos 3 horas antes de la salida internacional con pasaporte en regla.",
+        "Preséntate en el aeropuerto al menos 3 horas antes de la salida internacional con pasaporte en regla.",
       checkin3:
         "La aerolínea asigna asientos y tarjetas de embarque en el check-in online o en el aeropuerto.",
       downloadPdfBtn: "Descargar Itinerario (PDF)",
@@ -7071,7 +7394,7 @@ function FlightTicketModal({
   }[lang === "fr" ? "fr" : lang === "es" ? "es" : "en"];
 
   const handleDownloadPdf = () => {
-    downloadTicketAsPdf("flight-ticket-print-area", t.title);
+    downloadTicketAsPdf("flight-ticket-print-area", copy.title);
   };
 
   return (
@@ -7083,15 +7406,15 @@ function FlightTicketModal({
           <div className="bg-[var(--ink)] text-white p-5 flex flex-wrap items-center justify-between gap-3 border-b-4 border-[var(--ink)]">
             <div>
               <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-300">
-                {t.iataNotice}
+                {copy.iataNotice}
               </div>
               <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wide mt-1 text-white flex items-center gap-2">
                 <Plane className="w-5 h-5 shrink-0" aria-hidden="true" />
-                {t.title}
+                {copy.title}
               </h2>
             </div>
             <div className="bg-black text-white px-3 py-1.5 text-xs font-bold uppercase tracking-wider border-2 border-white shadow-[2px_2px_0_0_#000]">
-              {t.status}
+              {copy.status}
             </div>
           </div>
 
@@ -7099,27 +7422,27 @@ function FlightTicketModal({
           <div className="grid grid-cols-2 sm:grid-cols-4 bg-[#f8fafc] border-b-2 border-[var(--ink)] text-center divide-x-2 divide-[var(--ink)]">
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.pnrLabel}
+                {copy.pnrLabel}
               </span>
-              <span className="text-xs font-bold text-[var(--ink)]">{t.pnrPending}</span>
+              <span className="text-xs font-bold text-[var(--ink)]">{copy.pnrPending}</span>
             </div>
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.tktRef}
+                {copy.tktRef}
               </span>
               <span className="text-sm font-bold truncate">#{result.reference || result.id}</span>
             </div>
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.cabin}
+                {copy.cabin}
               </span>
               <span className="text-sm font-bold text-[var(--ink)]">
-                {normalizeCabinClass(selectedFlight?.cabin_class, selectedFlight?.provider)}
+                {cabinLabel(normalizeCabinClass(selectedFlight?.cabin_class, selectedFlight?.provider))}
               </span>
             </div>
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.paxCount}
+                {copy.paxCount}
               </span>
               <span className="text-sm font-bold">{numPax}</span>
             </div>
@@ -7127,7 +7450,7 @@ function FlightTicketModal({
 
           <div className="p-5 sm:p-6 space-y-6 max-h-[68vh] overflow-y-auto">
             <p className="p-3 bg-gray-50 border-2 border-[var(--ink)] text-xs text-[var(--ink)] font-medium">
-              {t.disclaimer}
+              {copy.disclaimer}
             </p>
 
             {/* Flight legs — every leg of a multi-destination itinerary */}
@@ -7140,9 +7463,9 @@ function FlightTicketModal({
                   <div className="flex justify-between items-center border-b border-[var(--ink)]/15 pb-2 mb-3 text-xs font-bold uppercase text-[var(--ink)] gap-2">
                     <span>
                       {flightLegLabel(legs, i, isMultiLeg, {
-                        outbound: t.outbound,
-                        returnLeg: t.returnLeg,
-                        flight: t.flightWord,
+                        outbound: copy.outbound,
+                        returnLeg: copy.returnLeg,
+                        flight: copy.flightWord,
                       })}{" "}
                       · {selectedFlight?.airline}
                       {leg.flightNumber ? ` (${leg.flightNumber})` : ""}
@@ -7153,7 +7476,7 @@ function FlightTicketModal({
                     <div className="text-left">
                       <span className="text-2xl font-bold text-[var(--ink)]">{leg.origin}</span>
                       <span className="block text-xs text-[var(--ink)]/70">
-                        {t.depart}: {fmtDT(leg.dep)}
+                        {copy.depart}: {fmtDT(leg.dep)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 text-[var(--ink)]/50" aria-hidden="true">
@@ -7166,7 +7489,7 @@ function FlightTicketModal({
                         {leg.destination}
                       </span>
                       <span className="block text-xs text-[var(--ink)]/70">
-                        {t.arrive}: {fmtDT(leg.arr)}
+                        {copy.arrive}: {fmtDT(leg.arr)}
                       </span>
                     </div>
                   </div>
@@ -7177,16 +7500,16 @@ function FlightTicketModal({
             {/* Passengers — seats and ticket numbers come from the airline, never invented here */}
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink)] mb-2 flex items-center gap-2">
-                <Users className="w-4 h-4" /> {t.passengersTitle}
+                <Users className="w-4 h-4" /> {copy.passengersTitle}
               </h3>
               <div className="border-2 border-[var(--ink)] overflow-x-auto bg-white shadow-[3px_3px_0_0_var(--ink)]">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-[var(--ink)] text-white uppercase text-[10px] tracking-wider border-b-2 border-[var(--ink)]">
-                      <th className="p-2.5">{t.paxName}</th>
-                      <th className="p-2.5">{t.docId}</th>
-                      <th className="p-2.5 text-center">{t.seat}</th>
-                      <th className="p-2.5 text-right">{t.tktNum}</th>
+                      <th className="p-2.5">{copy.paxName}</th>
+                      <th className="p-2.5">{copy.docId}</th>
+                      <th className="p-2.5 text-center">{copy.seat}</th>
+                      <th className="p-2.5 text-right">{copy.tktNum}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--ink)]/15">
@@ -7194,8 +7517,8 @@ function FlightTicketModal({
                       const trav = travellers[i];
                       const pName = trav
                         ? `${trav.first_name || ""} ${trav.last_name || ""}`.trim() ||
-                          `${t.paxName} ${i + 1}`
-                        : `${t.paxName} ${i + 1}`;
+                          `${copy.paxName} ${i + 1}`
+                        : `${copy.paxName} ${i + 1}`;
                       return (
                         <tr key={i} className="hover:bg-[#f8fafc]">
                           <td className="p-2.5 font-bold">{pName}</td>
@@ -7203,9 +7526,9 @@ function FlightTicketModal({
                             {trav?.passport_number || "—"}
                           </td>
                           <td className="p-2.5 text-center text-[var(--ink)] font-bold">
-                            {t.seatPending}
+                            {copy.seatPending}
                           </td>
-                          <td className="p-2.5 text-right text-[var(--ink)]/60">{t.tktPending}</td>
+                          <td className="p-2.5 text-right text-[var(--ink)]/60">{copy.tktPending}</td>
                         </tr>
                       );
                     })}
@@ -7217,7 +7540,7 @@ function FlightTicketModal({
             {/* Baggage Info — the fare's own rule */}
             <div className="p-3 bg-gray-100 border-2 border-[var(--ink)] text-xs flex items-center justify-between">
               <div>
-                <span className="font-bold uppercase text-[var(--ink)] block">{t.baggage}:</span>
+                <span className="font-bold uppercase text-[var(--ink)] block">{copy.baggage}:</span>
                 <span className="text-[var(--ink)] font-semibold">
                   {getOverallBaggageSummary(selectedFlight, BAGGAGE_COPY).summary}
                 </span>
@@ -7228,30 +7551,30 @@ function FlightTicketModal({
             {/* Fare Summary — mirrors the quote (fees already include the card commission) */}
             <div className="border-2 border-[var(--ink)] p-4 bg-[#f8fafc] text-xs space-y-1.5">
               <div className="font-bold uppercase tracking-wider text-[var(--ink)]/70 mb-2">
-                {t.fareBreakdown}
+                {copy.fareBreakdown}
               </div>
               <div className="flex justify-between">
-                <span>{t.baseFare}</span>
+                <span>{copy.baseFare}</span>
                 <span className="font-bold">{money(flightPrice, currency)}</span>
               </div>
               {flightFeesTotal > 0 && (
                 <div className="flex justify-between">
-                  <span>{t.serviceFee}</span>
+                  <span>{copy.serviceFee}</span>
                   <span className="font-bold">{money(flightFeesTotal, currency)}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm font-bold border-t-2 border-[var(--ink)] pt-2 text-[var(--ink)]">
-                <span>{t.totalPaid}</span>
+                <span>{copy.totalPaid}</span>
                 <span>{money(totalFlightPaid, currency)}</span>
               </div>
             </div>
 
             {/* Check-in Instructions */}
             <div className="p-3 bg-gray-50 border-2 border-[var(--ink)] text-xs text-[var(--ink)] font-medium space-y-1">
-              <div className="font-bold uppercase">{t.checkinTitle}</div>
-              <p>• {t.checkin1}</p>
-              <p>• {t.checkin2}</p>
-              <p>• {t.checkin3}</p>
+              <div className="font-bold uppercase">{copy.checkinTitle}</div>
+              <p>• {copy.checkin1}</p>
+              <p>• {copy.checkin2}</p>
+              <p>• {copy.checkin3}</p>
             </div>
           </div>
         </div>
@@ -7264,14 +7587,14 @@ function FlightTicketModal({
             className="px-6 py-3 bg-[var(--ink)] text-white font-bold uppercase text-xs md:text-sm tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-black cursor-pointer flex items-center gap-2"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
-            {t.downloadPdfBtn}
+            {copy.downloadPdfBtn}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="px-5 py-2.5 bg-white text-[var(--ink)] font-bold uppercase text-xs tracking-wider border-2 border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[#f8fafc] cursor-pointer"
           >
-            {t.closeBtn}
+            {copy.closeBtn}
           </button>
         </div>
       </div>
@@ -7324,13 +7647,13 @@ function TripTicketModal({
 
   const leadName = travellers[0]
     ? `${travellers[0].first_name || ""} ${travellers[0].last_name || ""}`.trim()
-    : "Lead Traveler";
+    : t("hm.wz.v.leadFallback", "Lead Traveler");
   const breakdown = quote?.breakdown;
   const scheduleItems = result.schedule?.length ? result.schedule : (quote?.schedule ?? []);
   const paidNow = (result.grand_total || 0) - (result.pending_balance || 0);
   const refCode = result.reference || result.id;
 
-  const t = {
+  const copy = {
     en: {
       title: "Official Trip Ticket & Tour Voucher",
       agencyNotice: "Artchitectours Official Architectural Travel Voucher",
@@ -7402,14 +7725,14 @@ function TripTicketModal({
       scheduleTitle: "Calendario de Pagos",
       contactTitle: "Conserjería y Asistencia 24/7 Artchitectours",
       contactDesc:
-        "Nuestra conserjería especializada está a su disposición 24/7 durante el viaje: info@artchitectours.com | +34 932 720 000",
+        "Nuestra conserjería especializada está a tu disposición 24/7 durante el viaje: info@artchitectours.com | +34 932 720 000",
       downloadPdfBtn: "Descargar Bono de Viaje (PDF)",
       closeBtn: "Cerrar",
     },
   }[lang === "fr" ? "fr" : lang === "es" ? "es" : "en"];
 
   const handleDownloadPdf = () => {
-    downloadTicketAsPdf("trip-voucher-print-area", t.title);
+    downloadTicketAsPdf("trip-voucher-print-area", copy.title);
   };
 
   return (
@@ -7421,16 +7744,16 @@ function TripTicketModal({
           <div className="bg-[var(--ink)] text-white p-5 flex flex-wrap items-center justify-between gap-3 border-b-4 border-[var(--ink)]">
             <div>
               <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-300">
-                {t.agencyNotice}
+                {copy.agencyNotice}
               </div>
               <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wide mt-1 text-white flex items-center gap-2">
                 <MapIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
-                {t.title}
+                {copy.title}
               </h2>
             </div>
             <div className="bg-black text-white px-3 py-1.5 text-xs font-bold uppercase tracking-wider border-2 border-white shadow-[2px_2px_0_0_#000]">
               <Check className="inline w-3.5 h-3.5 align-[-2px] mr-1" strokeWidth={3} aria-hidden="true" />
-              {t.status}
+              {copy.status}
             </div>
           </div>
 
@@ -7438,7 +7761,7 @@ function TripTicketModal({
           <div className="grid grid-cols-2 sm:grid-cols-4 bg-[#f1f5f9] border-b-2 border-[var(--ink)] text-center divide-x-2 divide-[var(--ink)]">
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.refLabel}
+                {copy.refLabel}
               </span>
               <span className="text-base font-bold text-[var(--ink)] tracking-wider">
                 #{result.reference || result.id}
@@ -7446,7 +7769,7 @@ function TripTicketModal({
             </div>
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.destination}
+                {copy.destination}
               </span>
               <span className="text-sm font-bold truncate">
                 {trip.destination || "Artchitectours"}
@@ -7454,15 +7777,15 @@ function TripTicketModal({
             </div>
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.partySize}
+                {copy.partySize}
               </span>
               <span className="text-sm font-bold">
-                {numPax} {numPax > 1 ? "Travelers" : "Traveler"}
+                {travelerCount(numPax)}
               </span>
             </div>
             <div className="p-3">
               <span className="block text-[10px] uppercase font-bold text-[var(--ink)]/60">
-                {t.leadPax}
+                {copy.leadPax}
               </span>
               <span className="text-sm font-bold truncate">{leadName}</span>
             </div>
@@ -7474,13 +7797,13 @@ function TripTicketModal({
               <div className="text-base font-bold uppercase text-[var(--ink)]">{trip.title}</div>
               <div className="grid sm:grid-cols-2 gap-2 text-[var(--ink)]/80">
                 <div>
-                  <strong>{t.dates}:</strong> {formatDateDMY(startDate)}{" "}
-                  <ArrowRight className="inline w-3.5 h-3.5 align-[-2px]" aria-label="to" />{" "}
+                  <strong>{copy.dates}:</strong> {formatDateDMY(startDate)}{" "}
+                  <ArrowRight className="inline w-3.5 h-3.5 align-[-2px]" aria-label={t("hm.wz.v.to", "to")} />{" "}
                   {formatDateDMY(standardReturnDate)}
                 </div>
                 <div>
-                  <strong>{t.roomConfig}:</strong> Single: {rooms.single}, Double: {rooms.double},
-                  Twin: {rooms.twin}
+                  <strong>{copy.roomConfig}:</strong>{" "}
+                  {tf("hm.wz.v.roomConfig", { s: rooms.single, d: rooms.double, t: rooms.twin })}
                 </div>
               </div>
             </div>
@@ -7489,7 +7812,7 @@ function TripTicketModal({
             {trip.city_nights && trip.city_nights.length > 0 && (
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink)] mb-2 flex items-center gap-2">
-                  <Building2 className="w-4 h-4" /> {t.hotelSection}
+                  <Building2 className="w-4 h-4" /> {copy.hotelSection}
                 </h3>
                 <div className="border-2 border-[var(--ink)] bg-white p-4 shadow-[3px_3px_0_0_var(--ink)] space-y-3">
                   {trip.city_nights.map((c) => {
@@ -7501,15 +7824,20 @@ function TripTicketModal({
                       >
                         <div className="flex justify-between items-center font-bold text-sm">
                           <span>
-                            {c.city} ({c.nights || 1} nights)
+                            {tf("hm.wz.v.cityNights", {
+                              city: c.city,
+                              n: c.nights || 1,
+                              nights: unitWord(c.nights || 1, "night"),
+                            })}
                           </span>
                           <span className="text-[var(--ink)]">
-                            {h ? h.name : "Curated Hotel Partner"}
+                            {h ? h.name : t("hm.wz.v.hotelPartner", "Curated Hotel Partner")}
                           </span>
                         </div>
                         <div className="text-[var(--ink)]/70 mt-0.5">
-                          Room: {h?.room_type || "Standard Architectural Room"} · Daily Breakfast
-                          Included · Voucher Validated
+                          {tf("hm.wz.v.roomLine", {
+                            room: h?.room_type || t("hm.wz.v.stdRoom", "Standard Architectural Room"),
+                          })}
                         </div>
                       </div>
                     );
@@ -7522,7 +7850,7 @@ function TripTicketModal({
             {trip.addons && trip.addons.some((a) => (addonQty[a.id] ?? 0) > 0) && (
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink)] mb-2 flex items-center gap-2">
-                  <Tag className="w-4 h-4" /> {t.addonsSection}
+                  <Tag className="w-4 h-4" /> {copy.addonsSection}
                 </h3>
                 <div className="border-2 border-[var(--ink)] bg-white p-4 shadow-[3px_3px_0_0_var(--ink)] space-y-1.5 text-xs">
                   {trip.addons
@@ -7533,7 +7861,7 @@ function TripTicketModal({
                         className="flex justify-between py-1 border-b border-[var(--ink)]/10 last:border-b-0"
                       >
                         <span className="font-semibold">• {(a as any).name || a.title}</span>
-                        <span className="font-bold">Qty: {addonQty[a.id]}</span>
+                        <span className="font-bold">{tf("hm.wz.v.qty", { n: addonQty[a.id] })}</span>
                       </div>
                     ))}
                 </div>
@@ -7543,22 +7871,22 @@ function TripTicketModal({
             {/* Financial Breakdown */}
             <div className="border-2 border-[var(--ink)] p-4 bg-[#f8fafc] text-xs space-y-2">
               <div className="font-bold uppercase tracking-wider text-[var(--ink)]/70 mb-2">
-                {t.financialSection}
+                {copy.financialSection}
               </div>
               <div className="flex justify-between">
-                <span>{t.grandTotal}</span>
+                <span>{copy.grandTotal}</span>
                 <span className="font-bold">
                   {result.grand_total.toFixed(2)} {result.currency || currency}
                 </span>
               </div>
               <div className="flex justify-between text-[var(--ink)] font-bold">
-                <span>{t.paidAmount}</span>
+                <span>{copy.paidAmount}</span>
                 <span>
                   {paidNow.toFixed(2)} {result.currency || currency}
                 </span>
               </div>
               <div className="flex justify-between text-[var(--ink)]/70">
-                <span>{t.balanceDue}</span>
+                <span>{copy.balanceDue}</span>
                 <span className="font-bold">
                   {result.pending_balance.toFixed(2)} {result.currency || currency}
                 </span>
@@ -7567,7 +7895,7 @@ function TripTicketModal({
               {scheduleItems.length > 0 && (
                 <div className="border-t border-[var(--ink)]/15 pt-2 mt-2 space-y-1">
                   <span className="font-bold uppercase text-[10px] text-[var(--ink)]/60 block">
-                    {t.scheduleTitle}
+                    {copy.scheduleTitle}
                   </span>
                   {scheduleItems.map((s, idx) => (
                     <div key={idx} className="flex justify-between text-[11px]">
@@ -7586,19 +7914,18 @@ function TripTicketModal({
             {/* Concierge & Support Contact */}
             <div className="p-3 bg-gray-50 border-2 border-[var(--ink)] text-xs text-[var(--ink)] space-y-1">
               <div className="font-bold uppercase flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" /> {t.contactTitle}
+                <ShieldCheck className="w-4 h-4" /> {copy.contactTitle}
               </div>
-              <p>{t.contactDesc}</p>
+              <p>{copy.contactDesc}</p>
             </div>
 
             {/* QR Code / Security Stamp */}
             <div className="flex items-center justify-between border-2 border-dashed border-[var(--ink)] p-3 bg-white">
               <div className="text-[10px] text-[var(--ink)]/70 uppercase">
                 <span className="font-bold block text-xs text-[var(--ink)]">
-                  Artchitectours Voucher Stamp
+                  {t("hm.wz.v.stamp", "Artchitectours Voucher Stamp")}
                 </span>
-                Verified Architectural Tour Voucher · Secure Reservation Code #
-                {result.reference || result.id}
+                {tf("hm.wz.v.stampLine", { ref: result.reference || result.id })}
               </div>
               <div className="w-12 h-12 bg-[var(--paleblue)] border-2 border-[var(--ink)] flex items-center justify-center font-bold text-[10px]">
                 QR
@@ -7615,14 +7942,14 @@ function TripTicketModal({
             className="px-6 py-3 bg-[var(--ink)] text-white font-bold uppercase text-xs md:text-sm tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-black cursor-pointer flex items-center gap-2"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
-            {t.downloadPdfBtn}
+            {copy.downloadPdfBtn}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="px-5 py-2.5 bg-white text-[var(--ink)] font-bold uppercase text-xs tracking-wider border-2 border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[#f8fafc] cursor-pointer"
           >
-            {t.closeBtn}
+            {copy.closeBtn}
           </button>
         </div>
       </div>

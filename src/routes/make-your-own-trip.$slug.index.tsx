@@ -15,6 +15,8 @@ import {
   type MotTrip,
 } from "@/lib/api";
 import { MotBookingWizard } from "@/components/site/MotBookingWizard";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { localizeDuration } from "@/lib/localize";
 
 export const Route = createFileRoute("/make-your-own-trip/$slug/")({
   staleTime: 0,
@@ -34,12 +36,11 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/")({
     return { trip, availableDates, bankSettings };
   },
   head: ({ loaderData, params }) => {
-    if (!loaderData) return privateHead("Trip not found");
+    if (!loaderData) return privateHead(t("hm.mot.notFound", "Trip not found"));
     const { trip } = loaderData;
     return buildHead({
-      title: `${trip.title}: Make Your Own Trip`,
-      description:
-        trip.summary || `Customise and book ${trip.title}, an architecture trip designed by architects.`,
+      title: tf("hm.mot.headTitle", { title: trip.title }),
+      description: trip.summary || tf("hm.mot.headDescription", { title: trip.title }),
       path: `/make-your-own-trip/${params.slug}`,
       image: trip.hero_image,
     });
@@ -47,7 +48,9 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/")({
   component: MotLanding,
   notFoundComponent: () => (
     <PageFrame>
-      <div className="p-10 uppercase tracking-[0.22em] font-mono">Trip not found</div>
+      <div className="p-10 uppercase tracking-[0.22em] font-mono">
+        {t("hm.mot.notFound", "Trip not found")}
+      </div>
     </PageFrame>
   ),
 });
@@ -55,12 +58,20 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/")({
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function seasonLabel(months: string[]): string {
-  if (!months.length) return "Year round";
+  if (!months.length) return t("hm.mot.yearRoundLower", "Year round");
   const idx = (m: string) => MON.indexOf(m.slice(0, 3));
   const sorted = [...months].sort((a, b) => idx(a) - idx(b));
+  // Short month in the site language ("Apr" / "abr" / "avr."); English unchanged.
+  const short = (m: string) => {
+    const lang = getSiteLang();
+    if (lang === "en" || idx(m) < 0) return m.slice(0, 3);
+    return new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2000, idx(m), 1)),
+    );
+  };
   return sorted.length === 1
-    ? sorted[0].slice(0, 3)
-    : `${sorted[0].slice(0, 3)} – ${sorted[sorted.length - 1].slice(0, 3)}`;
+    ? short(sorted[0])
+    : `${short(sorted[0])} – ${short(sorted[sorted.length - 1])}`;
 }
 
 function toTripShape(m: MotTrip): Trip {
@@ -79,11 +90,11 @@ function toTripShape(m: MotTrip): Trip {
     dates: seasonLabel(m.season_months),
     price,
     status: "Open",
-    duration: `${m.min_days}+ days`,
+    duration: localizeDuration(`${m.min_days}+ days`),
     participants: `${m.min_pax}-${m.max_pax}`,
     intro: m.summary ?? undefined,
     program: m.itinerary.map((d) => ({
-      date: `Day ${d.day_number}`,
+      date: tf("trip.day", { n: d.day_number }),
       title: d.title ?? "",
       body: d.body ?? "",
       images: d.image_url ? [d.image_url] : undefined,
@@ -91,7 +102,9 @@ function toTripShape(m: MotTrip): Trip {
     highlights: m.highlights.map((h) =>
       [h.title, h.description].filter(Boolean).join(" — "),
     ),
-    hotels: m.city_nights.map((c) => `${c.nights} ${c.nights === 1 ? "night" : "nights"} in ${c.city}`),
+    hotels: m.city_nights.map((c) =>
+      tf(c.nights === 1 ? "hm.mot.nightInOne" : "hm.mot.nightInMany", { n: c.nights, city: c.city }),
+    ),
     included: m.included ?? [],
     notIncluded: m.not_included ?? [],
     transport: m.transportation ? [{ mode: m.transportation, departureCity: m.destination ?? "" }] : [],
@@ -144,6 +157,7 @@ function MotLanding() {
   };
 
   const mapped = toTripShape(trip);
+  const marquee = t("hm.mot.tripMarquee", "MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · ");
   const pkgPrices = (trip.packages ?? []).map((p) => p.price).filter((n) => n > 0);
   const headerStartingPrice = pkgPrices.length ? Math.min(...pkgPrices) : trip.starting_price;
   const highlightsDetailed: DetailedItem[] = trip.highlights.map((h) => ({
@@ -159,15 +173,19 @@ function MotLanding() {
     <PageFrame showBackButton backButtonFallback="/make-your-own-trip">
       <div className="bg-[var(--coral)] text-[var(--paper)] border-b border-[var(--ink)] overflow-hidden h-[36px] md:h-[42px] flex items-center">
         <div className="marquee-fast text-[12px] md:text-[13px] tracking-[0.22em] uppercase font-bold px-3">
-          <span>{trip.title.toUpperCase()} · MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · </span>
-          <span aria-hidden>{trip.title.toUpperCase()} · MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · </span>
+          <span>
+            {trip.title.toUpperCase()} · {marquee}
+          </span>
+          <span aria-hidden>
+            {trip.title.toUpperCase()} · {marquee}
+          </span>
         </div>
       </div>
 
       <header className="px-4 md:px-8 pt-6 md:pt-8 bg-[var(--paper)]">
         <Breadcrumbs
           items={[
-            { name: "Make your own trip", path: "/make-your-own-trip" },
+            { name: t("hm.mot.breadcrumb", "Make your own trip"), path: "/make-your-own-trip" },
             { name: trip.title },
           ]}
         />

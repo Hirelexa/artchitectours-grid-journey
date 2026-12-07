@@ -1,4 +1,4 @@
-import { cmsLang } from "@/lib/i18n";
+import { cmsLang, t } from "@/lib/i18n";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead, privateHead } from "@/lib/seo";
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/pages/$slug")({
     return { page, slug };
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return privateHead("Page not found");
+    if (!loaderData) return privateHead(t("pg.notFound.title", "Page not found"));
     const { page, slug } = loaderData;
     const hero = getCmsSection(page, "hero");
     const main = getCmsSection(page, "main_content");
@@ -70,9 +70,9 @@ function CmsPageNotFound() {
       <div className="flex-1 flex items-center justify-center min-h-[60vh] p-8">
         <div className="max-w-md w-full text-center space-y-6 border-2 border-[var(--ink)] bg-[var(--paper)] p-8 shadow-[4px_4px_0_0_var(--ink)]">
           <h1 className="text-4xl font-black uppercase tracking-tight">404</h1>
-          <p className="text-lg font-bold">Page Not Found</p>
+          <p className="text-lg font-bold">{t("pg.cmsPage.notFound", "Page Not Found")}</p>
           <p className="text-sm text-neutral-600">
-            This page could not be found or is no longer published.
+            {t("pg.cmsPage.notFoundText", "This page could not be found or is no longer published.")}
           </p>
           <div className="pt-2">
             <Link
@@ -80,7 +80,7 @@ function CmsPageNotFound() {
               className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--coral)] text-[var(--paper)] font-extrabold uppercase text-sm border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:-translate-y-0.5 transition-transform"
             >
               <ArrowLeft className="w-4 h-4" />
-              Return to Home
+              {t("pg.cmsPage.returnHome", "Return to Home")}
             </Link>
           </div>
         </div>
@@ -108,7 +108,7 @@ function DynamicCmsPage() {
       <section className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-12 py-12 md:py-16 border-b border-[var(--ink)]">
         <div className="max-w-5xl mx-auto space-y-4">
           <div className="text-xs md:text-sm font-bold uppercase tracking-widest text-[var(--coral)]">
-            Artchitectours · Special Pages
+            {t("pg.cmsPage.eyebrow", "Artchitectours · Special Pages")}
           </div>
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tight leading-tight">
             {heroSec?.title || page.title || slug}
@@ -127,7 +127,7 @@ function DynamicCmsPage() {
           <div className="max-w-5xl mx-auto p-4 md:p-8">
             <img
               src={heroSec.imageUrl}
-              alt={heroSec.title || page.title || "Hero banner"}
+              alt={heroSec.title || page.title || t("pg.cmsPage.heroAlt", "Hero banner")}
               className="w-full max-h-[500px] object-cover border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)]"
             />
           </div>
@@ -152,7 +152,7 @@ function DynamicCmsPage() {
               <div className="my-6">
                 <img
                   src={mainSec.imageUrl}
-                  alt={mainSec.title || "Content visual"}
+                  alt={mainSec.title || t("pg.cmsPage.contentAlt", "Content visual")}
                   className="w-full max-h-[420px] object-cover border border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)]"
                 />
               </div>
@@ -190,7 +190,7 @@ function DynamicCmsPage() {
                   {card.imageUrl && (
                     <img
                       src={card.imageUrl}
-                      alt={card.title || "Highlight"}
+                      alt={card.title || t("pg.cmsPage.highlightAlt", "Highlight")}
                       className="w-full h-44 object-cover border border-[var(--ink)] mb-2"
                     />
                   )}
@@ -215,7 +215,7 @@ function DynamicCmsPage() {
                         to={card.linkUrl}
                         className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--ink)] hover:text-[var(--coral)] transition-colors"
                       >
-                        Explore <ArrowUpRight className="w-4 h-4" />
+                        {t("pg.cmsPage.explore", "Explore")} <ArrowUpRight className="w-4 h-4" />
                       </Link>
                     </div>
                   )}

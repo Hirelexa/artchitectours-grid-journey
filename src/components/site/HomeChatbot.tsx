@@ -5,6 +5,8 @@ import type { Trip, HotelItem, TripPackage } from "./TripCard";
 import { isCatalogueTrip } from "./TripCard";
 import { formatDateDMY } from "@/lib/dates";
 import { upcomingDepartures } from "@/lib/nextDepartures";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { localizeCountry, localizeDuration, monthLong } from "@/lib/localize";
 
 type BotLink = { label: string; href: string; isLeadAction?: boolean };
 type ChatMessage = { role: "user" | "bot"; text: string; links?: BotLink[] };
@@ -81,6 +83,17 @@ const ALIASES: Record<string, string> = {
   milan: "milan",
 };
 
+const MOT_NAME_KEYS: Record<string, string> = {
+  "Southern France — Marseille to Firminy": "pg.chat.motSouthernFrance",
+  "Lyon & Basel — Le Corbusier and the Rhine": "pg.chat.motLyonBasel",
+};
+
+/** A trip / route name as shown in the chat (built-in route names translated). */
+function shownName(name: string): string {
+  const key = MOT_NAME_KEYS[name];
+  return key ? t(key, name) : name;
+}
+
 function norm(s: string): string {
   return s.toLowerCase().trim();
 }
@@ -114,7 +127,7 @@ function tripSummaryLine(trip: Trip): string {
   if (hasPrice(trip)) tail.push(trip.price);
   const country =
     trip.country && !trip.destination.toLowerCase().includes(trip.country.toLowerCase())
-      ? ` (${trip.country})`
+      ? ` (${localizeCountry(trip.country)})`
       : "";
   return `• ${trip.destination}${country}${tail.length ? " — " + tail.join(", ") : ""}`;
 }
@@ -125,8 +138,8 @@ function hotelLine(h: HotelItem | string): string {
 }
 
 function packageLine(p: TripPackage): string {
-  const price = p.price ? `${p.currency || "EUR"} ${p.price}` : "price on request";
-  return `• ${p.name || "Package"} — ${price}${p.type ? ` (${p.type})` : ""}`;
+  const price = p.price ? `${p.currency || "EUR"} ${p.price}` : t("pg.chat.priceOnRequest", "price on request");
+  return `• ${p.name || t("pg.chat.package", "Package")} — ${price}${p.type ? ` (${p.type})` : ""}`;
 }
 
 function clip(s: string, n = 320): string {
@@ -177,9 +190,12 @@ async function respond(
   const scheduled = trips.filter(isScheduled);
   const bot = (text: string, links?: BotLink[]): ChatMessage => ({ role: "bot", text, links });
 
-  if (!q) return bot("Ask me about destinations, dates, custom trips, flight assistance, or how to book.");
+  if (!q)
+    return bot(
+      t("pg.chat.askMe", "Ask me about destinations, dates, custom trips, flight assistance, or how to book."),
+    );
 
-  const firstName = lead.name.trim().split(/\s+/)[0] || "Traveler";
+  const firstName = lead.name.trim().split(/\s+/)[0] || t("pg.chat.traveler", "Traveler");
 
   // 1. LEAD GENERATION REQUESTS ("book", "quote", "advisor", "contact me", "interested", "reserve")
   if (
@@ -222,17 +238,32 @@ async function respond(
 
     const links: BotLink[] = [];
     if (trip) {
-      links.push({ label: `View ${trip.destination} Itinerary`, href: `/trips/${trip.slug}` });
-      links.push({ label: `Book ${trip.destination}`, href: `/book/${trip.slug}` });
+      links.push({ label: tf("pg.chat.viewItinerary", { name: trip.destination }), href: `/trips/${trip.slug}` });
+      links.push({ label: tf("pg.chat.bookTrip", { name: trip.destination }), href: `/book/${trip.slug}` });
     } else if (motMatch) {
-      links.push({ label: `Open ${motMatch.title} Builder`, href: `/make-your-own-trip/${motMatch.slug}` });
+      links.push({
+        label: tf("pg.chat.openBuilder", { name: motMatch.title }),
+        href: `/make-your-own-trip/${motMatch.slug}`,
+      });
     } else {
-      links.push({ label: "Explore All Scheduled Tours", href: "/trips" });
-      links.push({ label: "Make Your Own Trip Builder", href: "/make-your-own-trip" });
+      links.push({ label: t("pg.chat.exploreScheduled", "Explore All Scheduled Tours"), href: "/trips" });
+      links.push({ label: t("pg.chat.builder", "Make Your Own Trip Builder"), href: "/make-your-own-trip" });
     }
 
+    const shownDestination =
+      trip?.destination ||
+      motMatch?.title ||
+      (ctx.lastName ? shownName(ctx.lastName) : "") ||
+      t("pg.chat.tripInquiry", "Architectural Trip Inquiry");
     return bot(
-      `Excellent choice, ${firstName}!\n\nI have created a priority travel lead for **${destination}** with your contact information:\n• Name: ${lead.name}\n• Email: ${lead.email}${lead.phone ? `\n• Phone: ${lead.phone}` : ""}\n\nOur architectural travel advisors in Barcelona will review your request and contact you within 24–48 hours with itinerary details and pricing.\n\nIn the meantime, you can explore the trip or continue asking questions:`,
+      tf("pg.chat.leadIntro", {
+        firstName,
+        destination: shownDestination,
+        name: lead.name,
+        email: lead.email,
+      }) +
+        (lead.phone ? tf("pg.chat.leadPhone", { phone: lead.phone }) : "") +
+        tf("pg.chat.leadOutro"),
       links,
     );
   }
@@ -246,87 +277,80 @@ async function respond(
     if (/southern france|marseille|firminy|ronchamp/.test(q)) {
       ctx.lastSlug = "southern-france";
       ctx.lastName = "Southern France — Marseille to Firminy";
-      return bot(
-        `**Southern France — Marseille to Firminy** (Make Your Own Trip)\n\n• Highlights: Le Corbusier's Cité Radieuse in Marseille, the Firminy-Vert complex, and the iconic Notre Dame du Haut in Ronchamp.\n• Duration: Flexible (4+ days)\n• Starting Price: From €1,490 per person\n• Inclusions: 4-star boutique design hotels, private transfers, expert architectural guide, and museum entrances.\n\nYou can select your custom departure dates, choose room arrangements, and package flights:`,
-        [
-          { label: "Customize Southern France Trip", href: "/make-your-own-trip/southern-france" },
-          { label: "Book Southern France Now", href: "/make-your-own-trip/southern-france/book" },
-          { label: "Connect with Advisor for this Route", href: "#lead" },
-        ],
-      );
+      return bot(tf("pg.chat.southernFrance"), [
+        {
+          label: t("pg.chat.customizeSouthernFrance", "Customize Southern France Trip"),
+          href: "/make-your-own-trip/southern-france",
+        },
+        {
+          label: t("pg.chat.bookSouthernFrance", "Book Southern France Now"),
+          href: "/make-your-own-trip/southern-france/book",
+        },
+        { label: t("pg.chat.advisorRoute", "Connect with Advisor for this Route"), href: "#lead" },
+      ]);
     }
     if (/lyon|basel|rhine|tourette/.test(q)) {
       ctx.lastSlug = "lyon-and-basel";
       ctx.lastName = "Lyon & Basel — Le Corbusier and the Rhine";
-      return bot(
-        `**Lyon & Basel — Le Corbusier and the Rhine** (Make Your Own Trip)\n\n• Highlights: Sainte Marie de La Tourette Dominican convent, Lyon's Confluence district by Coop Himmelb(l)au, Basel's Vitra Design Museum & Campus by Herzog & de Meuron, Zaha Hadid, and Frank Gehry.\n• Duration: Flexible (5+ days)\n• Starting Price: From €1,850 per person\n• Inclusions: Curated design hotels, private transport along the Rhine corridor, and private architectural guides.\n\nYou can customize your itinerary, add extra nights, and arrange flights:`,
-        [
-          { label: "Customize Lyon & Basel Trip", href: "/make-your-own-trip/lyon-and-basel" },
-          { label: "Book Lyon & Basel Route", href: "/make-your-own-trip/lyon-and-basel/book" },
-          { label: "Connect with Advisor for this Route", href: "#lead" },
-        ],
-      );
+      return bot(tf("pg.chat.lyonBasel"), [
+        {
+          label: t("pg.chat.customizeLyonBasel", "Customize Lyon & Basel Trip"),
+          href: "/make-your-own-trip/lyon-and-basel",
+        },
+        {
+          label: t("pg.chat.bookLyonBasel", "Book Lyon & Basel Route"),
+          href: "/make-your-own-trip/lyon-and-basel/book",
+        },
+        { label: t("pg.chat.advisorRoute", "Connect with Advisor for this Route"), href: "#lead" },
+      ]);
     }
 
-    return bot(
-      `We offer flexible **Make Your Own Trip (Customize & Book)** architectural journeys where you choose your dates, hotel tier, flight preferences, and route pacing.\n\nOur current featured custom trips include:\n• **Southern France — Marseille to Firminy** (from €1,490)\n• **Lyon & Basel — Le Corbusier and the Rhine** (from €1,850)\n\nWould you like more details on either of these, or would you like to build a custom private trip for your group?`,
-      [
-        { label: "Southern France Builder", href: "/make-your-own-trip/southern-france" },
-        { label: "Lyon & Basel Builder", href: "/make-your-own-trip/lyon-and-basel" },
-        { label: "Request Custom Group Itinerary", href: "/contact" },
-      ],
-    );
+    return bot(tf("pg.chat.motOverview"), [
+      {
+        label: t("pg.chat.southernFranceBuilder", "Southern France Builder"),
+        href: "/make-your-own-trip/southern-france",
+      },
+      {
+        label: t("pg.chat.lyonBaselBuilder", "Lyon & Basel Builder"),
+        href: "/make-your-own-trip/lyon-and-basel",
+      },
+      { label: t("pg.chat.customGroup", "Request Custom Group Itinerary"), href: "/contact" },
+    ]);
   }
 
   // 3. FLIGHT ASSISTANCE & QUESTIONS
   if (/flight|airline|plane|fly|airfare|airport/.test(q)) {
-    return bot(
-      `**Flight Assistance & Policies at Artchitectours**:\n\n• **Internal / Domestic Flights**: Included automatically in tours that cover multiple regions (e.g. Rio de Janeiro to Brasília and Brasília to São Paulo in Brazil, or Doha to Abu Dhabi in the UAE).\n• **International Flights**: You can fly into the destination on your own miles/airline, or our licensed travel agency can arrange coordinating international flights from your home airport.\n• **Make Your Own Trip Builder**: Includes an integrated flight search engine to select and package airline tickets directly with your accommodations.\n\nWould you like an advisor to provide a comprehensive quote including flights?`,
-      [
-        { label: "Request Flight & Trip Quote", href: "#lead" },
-        { label: "Contact Customer Support", href: "/contact" },
-      ],
-    );
+    return bot(tf("pg.chat.flights"), [
+      { label: t("pg.chat.flightQuote", "Request Flight & Trip Quote"), href: "#lead" },
+      { label: t("pg.chat.support", "Contact Customer Support"), href: "/contact" },
+    ]);
   }
 
   // 4. RECOMMENDATIONS / SUGGESTIONS
   if (/recommend|suggest|what trip|where should|which trip should|help me (choose|find)|best trip/.test(q)) {
-    return bot(
-      `Here are our top recommended architecture journeys by interest:\n\n` +
-        `• **Classic Modernism & Le Corbusier**: Southern France (Marseille/Ronchamp) & Lyon & Basel\n` +
-        `• **High-Rise Modernism & Prairie Style**: Chicago (Frank Lloyd Wright & Mies van der Rohe)\n` +
-        `• **Nordic & Organic Architecture**: Finland (Alvar Aalto) & Copenhagen Green Architecture\n` +
-        `• **Utopian Urbanism**: Brazil (Oscar Niemeyer in Brasília & Inhotim Art Pavilion)\n` +
-        `• **Avant-Garde & Contemporary**: Japan (Tadao Ando, SANAA & Kengo Kuma in Tokyo/Kyoto)\n` +
-        `• **Catalan Modernism & Mediterranean**: Barcelona, Gaudí & Contemporary Catalonia\n\n` +
-        `Which style or destination excites you most? Tell me and I'll pull up the full details!`,
-      [
-        { label: "Chicago Architecture Trip", href: "/trips/architecture-trip-to-chicago" },
-        { label: "Finland — Alvar Aalto", href: "/trips/architecture-trip-to-helsinki-alvar-aalto" },
-        { label: "Southern France — Le Corbusier", href: "/make-your-own-trip/southern-france" },
-        { label: "Brazil — Niemeyer & Inhotim", href: "/trips/architectural-trip-to-brazil" },
-      ],
-    );
+    return bot(tf("pg.chat.recommendations"), [
+      { label: t("pg.chat.recChicago", "Chicago Architecture Trip"), href: "/trips/architecture-trip-to-chicago" },
+      {
+        label: t("pg.chat.recFinland", "Finland — Alvar Aalto"),
+        href: "/trips/architecture-trip-to-helsinki-alvar-aalto",
+      },
+      {
+        label: t("pg.chat.recSouthernFrance", "Southern France — Le Corbusier"),
+        href: "/make-your-own-trip/southern-france",
+      },
+      { label: t("pg.chat.recBrazil", "Brazil — Niemeyer & Inhotim"), href: "/trips/architectural-trip-to-brazil" },
+    ]);
   }
 
   // 5. GREETINGS & HELP
   if (/^(hi|hello|hey|hola|good (morning|afternoon|evening))\b/.test(q) && q.length < 24) {
-    return bot(
-      `Hello ${firstName}! I can help you explore our ${scheduled.length} scheduled tours, our Customize & Book routes, flight options, or answer questions about pricing and itineraries.\n\nTry asking: "Recommend a trip", "Tell me about Southern France", "Are flights included?", or "Next departures".`,
-    );
+    return bot(tf("pg.chat.hello", { firstName, count: scheduled.length }));
   }
   if (/^(thanks|thank you|thx|cheers|great|perfect|nice)\b/.test(q)) {
-    return bot(`You're very welcome, ${firstName}! Is there any other destination or detail I can assist you with?`);
+    return bot(tf("pg.chat.youreWelcome", { firstName }));
   }
   if (/what can you do|help|how does this work/.test(q)) {
-    return bot(
-      `I can assist you with live travel data for Artchitectours:\n` +
-        `• Detailed itineraries, hotels, and included visits for any tour\n` +
-        `• Customize & Book / Make Your Own Trip builder routes\n` +
-        `• Upcoming scheduled departures & seat availability\n` +
-        `• Pricing, packages, installment options, and flight arrangements\n` +
-        `• Creating a priority lead so an architect advisor can tailor an itinerary for you`,
-    );
+    return bot(tf("pg.chat.capabilities"));
   }
 
   // 6. SPECIFIC TRIP QUESTIONS
@@ -339,26 +363,23 @@ async function respond(
     ctx.lastName = trip.destination;
     const detail = await getDetail(trip.slug, trip);
     const links: BotLink[] = [
-      { label: `Open ${detail.destination} page`, href: `/trips/${detail.slug}` },
+      { label: tf("pg.chat.openPage", { name: detail.destination }), href: `/trips/${detail.slug}` },
     ];
     if (!isCatalogueTrip(detail) && (isScheduled(detail) || hasPrice(detail))) {
-      links.push({ label: "Book this trip", href: `/book/${detail.slug}` });
+      links.push({ label: t("pg.chat.bookThisTrip", "Book this trip"), href: `/book/${detail.slug}` });
     }
-    links.push({ label: `Request Advisor Quote for ${detail.destination}`, href: "#lead" });
+    links.push({ label: tf("pg.chat.advisorQuote", { name: detail.destination }), href: "#lead" });
 
     if (/itinerar|program|schedule|day.?by.?day|what will we do|plan/.test(q)) {
       const prog = detail.program ?? [];
       if (!prog.length)
-        return bot(
-          `I don't have a day-by-day itinerary for ${detail.destination} yet — the trip page has the latest.`,
-          links,
-        );
+        return bot(tf("pg.chat.noItinerary", { name: detail.destination }), links);
       const body = prog
         .slice(0, 10)
-        .map((d, i) => `${d.date || `Day ${i + 1}`} — ${clip(d.title || d.body || "", 90)}`)
+        .map((d, i) => `${d.date || tf("trip.day", { n: i + 1 })} — ${clip(d.title || d.body || "", 90)}`)
         .join("\n");
       return bot(
-        `Itinerary for ${detail.destination}:\n${body}${prog.length > 10 ? `\n…and ${prog.length - 10} more days` : ""}`,
+        `${tf("pg.chat.itineraryFor", { name: detail.destination })}\n${body}${prog.length > 10 ? tf("pg.chat.moreDays", { n: prog.length - 10 }) : ""}`,
         links,
       );
     }
@@ -366,8 +387,8 @@ async function respond(
       const inc = detail.included ?? [];
       return bot(
         inc.length
-          ? `Included in ${detail.destination}:\n${inc.map((x) => `• ${x}`).join("\n")}`
-          : `The trip page lists what's included for ${detail.destination}.`,
+          ? `${tf("pg.chat.includedIn", { name: detail.destination })}\n${inc.map((x) => `• ${x}`).join("\n")}`
+          : tf("pg.chat.includedOnPage", { name: detail.destination }),
         links,
       );
     }
@@ -375,8 +396,8 @@ async function respond(
       const ex = detail.notIncluded ?? [];
       return bot(
         ex.length
-          ? `Not included in ${detail.destination}:\n${ex.map((x) => `• ${x}`).join("\n")}`
-          : `See the trip page for exclusions on ${detail.destination}.`,
+          ? `${tf("pg.chat.notIncludedIn", { name: detail.destination })}\n${ex.map((x) => `• ${x}`).join("\n")}`
+          : tf("pg.chat.exclusionsOnPage", { name: detail.destination }),
         links,
       );
     }
@@ -384,8 +405,8 @@ async function respond(
       const h = detail.hotels ?? [];
       return bot(
         h.length
-          ? `Hotels for ${detail.destination}:\n${h.map((x) => `• ${hotelLine(x)}`).join("\n")}`
-          : `Accommodation details for ${detail.destination} are on the trip page.`,
+          ? `${tf("pg.chat.hotelsFor", { name: detail.destination })}\n${h.map((x) => `• ${hotelLine(x)}`).join("\n")}`
+          : tf("pg.chat.hotelsOnPage", { name: detail.destination }),
         links,
       );
     }
@@ -393,31 +414,31 @@ async function respond(
       const hl = detail.highlights ?? [];
       return bot(
         hl.length
-          ? `Highlights of ${detail.destination}:\n${hl.map((x) => `• ${x}`).join("\n")}`
-          : `The ${detail.destination} page covers the highlights in detail.`,
+          ? `${tf("pg.chat.highlightsOf", { name: detail.destination })}\n${hl.map((x) => `• ${x}`).join("\n")}`
+          : tf("pg.chat.highlightsOnPage", { name: detail.destination }),
         links,
       );
     }
     if (/price|cost|how much|fee|package|deposit/.test(q)) {
       if (isCatalogueTrip(detail)) {
-        return bot(
-          `${detail.destination} is organised on request for your group and dates. Ask an advisor for a tailor-made programme and budget.`,
-          links,
-        );
+        return bot(tf("pg.chat.onRequest", { name: detail.destination }), links);
       }
       const pk = detail.packages ?? [];
       if (pk.length)
-        return bot(`Pricing for ${detail.destination}:\n${pk.map(packageLine).join("\n")}`, links);
+        return bot(
+          `${tf("pg.chat.pricingFor", { name: detail.destination })}\n${pk.map(packageLine).join("\n")}`,
+          links,
+        );
       return bot(
-        `${detail.destination}: ${hasPrice(detail) ? detail.price : "price on request"}${detail.dates && detail.dates !== "Dates on request" ? ` · ${detail.dates}` : ""}`,
+        `${detail.destination}: ${hasPrice(detail) ? detail.price : t("pg.chat.priceOnRequest", "price on request")}${detail.dates && detail.dates !== "Dates on request" ? ` · ${detail.dates}` : ""}`,
         links,
       );
     }
     if (/how long|duration|how many days|number of days/.test(q)) {
       return bot(
         detail.duration
-          ? `${detail.destination} is ${detail.duration}.`
-          : `Duration for ${detail.destination} is on the trip page.`,
+          ? tf("pg.chat.durationIs", { name: detail.destination, duration: localizeDuration(detail.duration) })
+          : tf("pg.chat.durationOnPage", { name: detail.destination }),
         links,
       );
     }
@@ -428,13 +449,13 @@ async function respond(
           .slice(0, 6)
           .map(
             (d) =>
-              `• ${formatDateDMY(d.date) || d.date}${d.availableSlots ? ` — ${d.availableSlots} places` : ""}`,
+              `• ${formatDateDMY(d.date) || d.date}${d.availableSlots ? ` — ${tf("pg.chat.places", { n: d.availableSlots })}` : ""}`,
           )
           .join("\n");
-        return bot(`Departures for ${detail.destination}:\n${rows}`, links);
+        return bot(`${tf("pg.chat.departuresFor", { name: detail.destination })}\n${rows}`, links);
       }
       return bot(
-        `${detail.destination}: ${detail.dates && detail.dates !== "Dates on request" ? detail.dates : "dates on request — contact us and we'll tell you when new dates open."}`,
+        `${detail.destination}: ${detail.dates && detail.dates !== "Dates on request" ? detail.dates : t("pg.chat.datesOnRequest", "dates on request — contact us and we'll tell you when new dates open.")}`,
         links,
       );
     }
@@ -442,8 +463,8 @@ async function respond(
       const slots = (detail.departures ?? []).reduce((s, d) => s + (d.availableSlots || 0), 0);
       return bot(
         slots > 0
-          ? `${detail.destination} has about ${slots} place${slots === 1 ? "" : "s"} across its scheduled departures.`
-          : `No open places listed for ${detail.destination} right now — contact us to check.`,
+          ? tf(slots === 1 ? "pg.chat.placesLeftOne" : "pg.chat.placesLeft", { name: detail.destination, n: slots })
+          : tf("pg.chat.noPlaces", { name: detail.destination }),
         links,
       );
     }
@@ -451,34 +472,37 @@ async function respond(
       return bot(
         detail.participants
           ? `${detail.destination}: ${detail.participants}.`
-          : `Group size for ${detail.destination} is shown on the trip page.`,
+          : tf("pg.chat.groupSizeOnPage", { name: detail.destination }),
         links,
       );
     }
 
-    const facts: string[] = [`${detail.destination}${detail.country ? `, ${detail.country}` : ""}`];
-    if (detail.dates && detail.dates !== "Dates on request") facts.push(`Dates: ${detail.dates}`);
-    if (detail.duration) facts.push(`Duration: ${detail.duration}`);
-    if (hasPrice(detail)) facts.push(`Price: ${detail.price}`);
-    if (detail.status) facts.push(`Status: ${detail.status}`);
+    const facts: string[] = [
+      `${detail.destination}${detail.country ? `, ${localizeCountry(detail.country)}` : ""}`,
+    ];
+    if (detail.dates && detail.dates !== "Dates on request")
+      facts.push(tf("pg.chat.factDates", { value: detail.dates }));
+    if (detail.duration) facts.push(tf("pg.chat.factDuration", { value: localizeDuration(detail.duration) }));
+    if (hasPrice(detail)) facts.push(tf("pg.chat.factPrice", { value: detail.price }));
+    if (detail.status) facts.push(tf("pg.chat.factStatus", { value: detail.status }));
     const intro = detail.intro ? `\n\n${clip(detail.intro, 300)}` : "";
-    return bot(
-      `${facts.join("\n")}${intro}\n\nAsk me about its itinerary, hotels, what's included, flight options, or ask to book!`,
-      links,
-    );
+    return bot(`${facts.join("\n")}${intro}\n\n${t("pg.chat.askAboutTrip", "Ask me about its itinerary, hotels, what's included, flight options, or ask to book!")}`, links);
   }
 
   // 7. CATALOGUE-WIDE QUERIES
   if (/how many|number of|count/.test(q) && /trip|tour|depart/.test(q)) {
     return bot(
-      `There ${scheduled.length === 1 ? "is 1 trip" : `are ${scheduled.length} trips`} with scheduled departures, plus custom Make Your Own Trip builder routes, out of ${trips.length} in our architectural catalogue.`,
+      tf(scheduled.length === 1 ? "pg.chat.countOne" : "pg.chat.countMany", {
+        n: scheduled.length,
+        total: trips.length,
+      }),
     );
   }
 
   const month = MONTH_NAMES.find((m) => q.includes(m));
   if (month) {
     const idx = MONTH_NAMES.indexOf(month);
-    const cap = month[0].toUpperCase() + month.slice(1);
+    const cap = getSiteLang() === "en" ? month[0].toUpperCase() + month.slice(1) : monthLong(idx);
     const matches = scheduled.filter((t) => {
       const ds = [...(t.departures ?? []).map((d) => d.date), t.departureDate].filter(
         Boolean,
@@ -489,9 +513,9 @@ async function respond(
       );
     });
     return matches.length
-      ? bot(`Scheduled architecture trips departing in ${cap}:\n${matches.map(tripSummaryLine).join("\n")}`)
-      : bot(`I don't see scheduled departures in ${cap} right now. Would you like to build a custom trip for ${cap}?`, [
-          { label: "Customize a Trip for " + cap, href: "/make-your-own-trip" },
+      ? bot(`${tf("pg.chat.departingIn", { month: cap })}\n${matches.map(tripSummaryLine).join("\n")}`)
+      : bot(tf("pg.chat.noneIn", { month: cap }), [
+          { label: tf("pg.chat.customizeFor", { month: cap }), href: "/make-your-own-trip" },
         ]);
   }
 
@@ -501,10 +525,10 @@ async function respond(
       .sort((a, b) => priceNumber(a)! - priceNumber(b)!);
     return priced.length
       ? bot(
-          `Most affordable scheduled architecture trips:\n${priced.slice(0, 4).map(tripSummaryLine).join("\n")}\n\nOur custom Make Your Own Trips start from €1,490 per person.`,
-          [{ label: "View Custom Trips", href: "/make-your-own-trip" }],
+          `${t("pg.chat.cheapest", "Most affordable scheduled architecture trips:")}\n${priced.slice(0, 4).map(tripSummaryLine).join("\n")}\n\n${t("pg.chat.motFrom", "Our custom Make Your Own Trips start from €1,490 per person.")}`,
+          [{ label: t("pg.chat.viewCustom", "View Custom Trips"), href: "/make-your-own-trip" }],
         )
-      : bot("Contact us for current tour pricing and installment schedules.");
+      : bot(t("pg.chat.pricingContact", "Contact us for current tour pricing and installment schedules."));
   }
 
   if (/next|upcoming|soon|soonest|when.*(next|leav|go)/.test(q)) {
@@ -513,38 +537,30 @@ async function respond(
     const upcoming = upcomingDepartures(trips);
     return upcoming.length
       ? bot(
-          `Next upcoming departures:\n${upcoming
+          `${t("pg.chat.nextDepartures", "Next upcoming departures:")}\n${upcoming
             .slice(0, 5)
             .map((t) => tripSummaryLine({ ...t, dates: formatDateDMY(t.nextDepartureDate) }))
             .join("\n")}`,
-          [{ label: "See all next departures", href: "/trips/next-departures" }],
+          [{ label: t("pg.chat.seeNextDepartures", "See all next departures"), href: "/trips/next-departures" }],
         )
-      : bot("Contact our team to get notified as soon as new tour dates open.");
+      : bot(t("pg.chat.notifyDates", "Contact our team to get notified as soon as new tour dates open."));
   }
 
   if (/list|show me|all trips?|what trips?|which trips?|destinations?/.test(q)) {
     return scheduled.length
       ? bot(
-          `Scheduled architecture trips:\n${scheduled.map(tripSummaryLine).join("\n")}\n\nPlus Customize & Book routes: Southern France, Lyon & Basel.\n\nAsk me about any destination to see the itinerary, hotels, or request a quote!`,
+          `${t("pg.chat.scheduledList", "Scheduled architecture trips:")}\n${scheduled.map(tripSummaryLine).join("\n")}\n\n${tf("pg.chat.listOutro")}`,
         )
-      : bot("No trips have scheduled departures right now — ask about our custom trips!", [
-          { label: "Make Your Own Trip", href: "/make-your-own-trip" },
+      : bot(t("pg.chat.noScheduled", "No trips have scheduled departures right now — ask about our custom trips!"), [
+          { label: t("pg.chat.makeYourOwn", "Make Your Own Trip"), href: "/make-your-own-trip" },
         ]);
   }
 
-  return bot(
-    `I can help you explore any of our architecture tours, ${firstName}! You can ask:\n` +
-      `• "Recommend a trip" / "Where should I go?"\n` +
-      `• "Tell me about Southern France" or "Chicago"\n` +
-      `• "Are flights included?" / "How does booking work?"\n` +
-      `• "Cheapest trip" / "Trips in October"\n` +
-      `• "I'd like to book" to connect directly with an advisor`,
-    [
-      { label: "Recommend a Trip", href: "#recommend" },
-      { label: "Make Your Own Trip", href: "/make-your-own-trip" },
-      { label: "All Scheduled Tours", href: "/trips" },
-    ],
-  );
+  return bot(tf("pg.chat.fallback", { firstName }), [
+    { label: t("pg.chat.recommendLink", "Recommend a Trip"), href: "#recommend" },
+    { label: t("pg.chat.makeYourOwn", "Make Your Own Trip"), href: "/make-your-own-trip" },
+    { label: t("pg.chat.allScheduled", "All Scheduled Tours"), href: "/trips" },
+  ]);
 }
 
 const CHATBOT_CSS = `
@@ -585,20 +601,10 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (lead.isCaptured) {
-      const fName = lead.name.trim().split(/\s+/)[0] || "Traveler";
-      return [
-        {
-          role: "bot",
-          text: `Welcome back, ${fName}!\nI'm your Artchitectours travel advisor. How can I help you today? You can ask about our scheduled tours, custom Make Your Own Trips, flight arrangements, or let me recommend a trip for you!`,
-        },
-      ];
+      const fName = lead.name.trim().split(/\s+/)[0] || t("pg.chat.traveler", "Traveler");
+      return [{ role: "bot", text: tf("pg.chat.welcomeBack", { name: fName }) }];
     }
-    return [
-      {
-        role: "bot",
-        text: "Welcome to Artchitectours!\nI'm your architectural travel assistant.\n\nBefore we begin exploring trips and destinations, could you please tell me your full name?",
-      },
-    ];
+    return [{ role: "bot", text: tf("pg.chat.welcomeNew") }];
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -622,8 +628,10 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
     }
   };
 
-  // Handle lead capture & conversation turn
-  const handleSend = async (raw: string) => {
+  // Handle lead capture & conversation turn. `shown` is what the visitor's
+  // bubble shows when it differs from the (English) question the bot reads —
+  // translated suggestion chips and link actions.
+  const handleSend = async (raw: string, shown?: string) => {
     const text = raw.trim();
     if (!text || busy) return;
     setInput("");
@@ -656,7 +664,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
           ...m,
           {
             role: "bot",
-            text: `Thank you, ${cleanName}! You're all set.\n\nHow can I help you today? You can ask about our scheduled architecture tours, custom Make Your Own Trips, flight arrangements, or let me recommend a trip matching your interests!`,
+            text: tf("pg.chat.allSetArchitecture", { name: cleanName }),
           },
         ]);
         return;
@@ -669,7 +677,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
         ...m,
         {
           role: "bot",
-          text: `Nice to meet you, ${fName}!\n\nPlease provide your email address (and optionally your phone number) so our team can follow up with your travel options and itinerary quotes:`,
+          text: tf("pg.chat.niceToMeet", { name: fName }),
         },
       ]);
       return;
@@ -684,7 +692,10 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
           ...m,
           {
             role: "bot",
-            text: "Please provide a valid email address (e.g. name@example.com) so our architectural travel advisors can reach you.",
+            text: t(
+              "pg.chat.invalidEmail",
+              "Please provide a valid email address (e.g. name@example.com) so our architectural travel advisors can reach you.",
+            ),
           },
         ]);
         return;
@@ -718,19 +729,13 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
         }).catch((err) => console.warn("[chatbot] initial lead sync:", err));
       } catch {}
 
-      const fName = cleanLead.name.split(/\s+/)[0] || "Traveler";
-      setMessages((m) => [
-        ...m,
-        {
-          role: "bot",
-          text: `Thank you, ${fName}! You're all set.\n\nHow can I help you today? You can ask about our scheduled tours, custom Make Your Own Trips (like Southern France or Lyon & Basel), flight arrangements, or let me recommend a trip matching your interests!`,
-        },
-      ]);
+      const fName = cleanLead.name.split(/\s+/)[0] || t("pg.chat.traveler", "Traveler");
+      setMessages((m) => [...m, { role: "bot", text: tf("pg.chat.allSet", { name: fName }) }]);
       return;
     }
 
     // 3. MAIN CONVERSATION TURN
-    setMessages((m) => [...m, { role: "user", text }]);
+    setMessages((m) => [...m, { role: "user", text: shown ?? text }]);
     setBusy(true);
     try {
       const reply = await respond(text, safeTrips, ctxRef.current, getDetail, lead);
@@ -738,7 +743,10 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
     } catch {
       setMessages((m) => [
         ...m,
-        { role: "bot", text: "Something went wrong reading the trip data. Please try again." },
+        {
+          role: "bot",
+          text: t("pg.chat.error", "Something went wrong reading the trip data. Please try again."),
+        },
       ]);
     } finally {
       setBusy(false);
@@ -748,10 +756,17 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
   const handleLinkClick = (e: React.MouseEvent, link: BotLink) => {
     if (link.href === "#lead") {
       e.preventDefault();
-      handleSend(`I would like an advisor to contact me with a quote for ${ctxRef.current.lastName || "this trip"}`);
+      const name = ctxRef.current.lastName;
+      handleSend(
+        `I would like an advisor to contact me with a quote for ${name || "this trip"}`,
+        tf("pg.chat.leadRequest", { name: name ? shownName(name) : t("pg.chat.thisTrip", "this trip") }),
+      );
     } else if (link.href === "#recommend") {
       e.preventDefault();
-      handleSend("Can you recommend a trip for me?");
+      handleSend(
+        "Can you recommend a trip for me?",
+        t("pg.chat.recommendRequest", "Can you recommend a trip for me?"),
+      );
     }
   };
 
@@ -764,34 +779,43 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
     setMessages([
       {
         role: "bot",
-        text: "Please enter your name to begin:",
+        text: t("pg.chat.enterName", "Please enter your name to begin:"),
       },
     ]);
   };
 
-  const suggestions =
+  // Chips: the label is shown (and becomes the visitor's bubble); the bot reads
+  // the English question, which its keyword matching understands.
+  const lastName = ctxRef.current.lastName;
+  const suggestions: { label: string; query: string }[] =
     leadStep !== "ready"
       ? []
-      : ctxRef.current.lastName
+      : lastName
       ? [
-          `Itinerary for ${ctxRef.current.lastName}`,
-          "What's included?",
-          "How much is it?",
-          `Request quote for ${ctxRef.current.lastName}`,
+          {
+            label: tf("pg.chat.sugItinerary", { name: shownName(lastName) }),
+            query: `Itinerary for ${lastName}`,
+          },
+          { label: t("pg.chat.sugIncluded", "What's included?"), query: "What's included?" },
+          { label: t("pg.chat.sugPrice", "How much is it?"), query: "How much is it?" },
+          {
+            label: tf("pg.chat.sugQuote", { name: shownName(lastName) }),
+            query: `Request quote for ${lastName}`,
+          },
         ]
       : [
-          "Recommend a trip",
-          "Customize & Book trips",
-          "Are flights included?",
-          "Next upcoming departures",
+          { label: t("pg.chat.sugRecommend", "Recommend a trip"), query: "Recommend a trip" },
+          { label: t("pg.chat.sugCustomize", "Customize & Book trips"), query: "Customize & Book trips" },
+          { label: t("pg.chat.sugFlights", "Are flights included?"), query: "Are flights included?" },
+          { label: t("pg.chat.sugNext", "Next upcoming departures"), query: "Next upcoming departures" },
         ];
 
   const inputPlaceholder =
     leadStep === "name"
-      ? "Please enter your full name…"
+      ? t("pg.chat.placeholderName", "Please enter your full name…")
       : leadStep === "contact"
-      ? "Please enter your email (e.g. alex@example.com)…"
-      : "Ask about trips, custom tours, flights…";
+      ? t("pg.chat.placeholderEmail", "Please enter your email (e.g. alex@example.com)…")
+      : t("pg.chat.placeholderAsk", "Ask about trips, custom tours, flights…");
 
   return (
     <>
@@ -800,7 +824,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
       {!open && (
         <button
           type="button"
-          aria-label="Open trip assistant"
+          aria-label={t("pg.chat.open", "Open trip assistant")}
           onClick={() => setOpen(true)}
           className="atc-chat fixed bottom-[4.5rem] md:bottom-[5rem] right-4 md:right-6 z-[60] flex h-16 w-16 items-center justify-center rounded-full bg-[var(--coral)] text-white shadow-[4px_4px_0_0_var(--ink)] ring-2 ring-[var(--paper)] transition hover:-translate-y-0.5 active:translate-y-0"
         >
@@ -817,11 +841,13 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <p className="text-[16px] font-black uppercase tracking-[0.12em] text-white">Trip Assistant</p>
+                <p className="text-[16px] font-black uppercase tracking-[0.12em] text-white">
+                  {t("pg.chat.title", "Trip Assistant")}
+                </p>
                 {lead.isCaptured && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded border border-emerald-700">
                     <CheckCircle2 className="w-3 h-3" />
-                    <span>Verified Lead</span>
+                    <span>{t("pg.chat.verified", "Verified Lead")}</span>
                   </span>
                 )}
               </div>
@@ -834,21 +860,21 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
                     <button
                       type="button"
                       onClick={resetLead}
-                      title="Edit contact details"
+                      title={t("pg.chat.editDetails", "Edit contact details")}
                       className="text-[var(--coral)] hover:underline ml-1 font-bold inline-flex items-center gap-0.5"
                     >
                       <Edit2 className="w-2.5 h-2.5" />
-                      <span>Edit</span>
+                      <span>{t("pg.chat.edit", "Edit")}</span>
                     </button>
                   </span>
                 ) : (
-                  <span>Official Artchitectours Travel Advisor</span>
+                  <span>{t("pg.chat.subtitle", "Official Artchitectours Travel Advisor")}</span>
                 )}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Close"
+              aria-label={t("pg.chat.close", "Close")}
               onClick={() => setOpen(false)}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-neutral-400 transition hover:bg-white/10 hover:text-white"
             >
@@ -913,13 +939,13 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
             <div className="atc-scroll flex gap-2 overflow-x-auto border-t border-[var(--ink)]/10 px-4 py-2.5 bg-[var(--paper)]">
               {suggestions.map((s) => (
                 <button
-                  key={s}
+                  key={s.query}
                   type="button"
-                  onClick={() => handleSend(s)}
+                  onClick={() => handleSend(s.query, s.label)}
                   disabled={busy}
                   className="shrink-0 whitespace-nowrap rounded-full border border-[var(--ink)]/25 px-3.5 py-1 text-[13px] font-semibold text-[var(--ink)]/80 transition hover:border-[var(--coral)] hover:bg-[var(--coral)] hover:text-white disabled:opacity-40 cursor-pointer"
                 >
-                  {s}
+                  {s.label}
                 </button>
               ))}
             </div>
@@ -952,7 +978,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
 
             <button
               type="submit"
-              aria-label="Send"
+              aria-label={t("pg.chat.send", "Send")}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--coral)] text-white transition hover:bg-[#d84e2e] disabled:opacity-40 shadow-sm cursor-pointer"
               disabled={!input.trim() || busy}
             >

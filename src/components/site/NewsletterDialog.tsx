@@ -19,6 +19,12 @@ import { Mail } from "lucide-react";
 import type { Trip } from "./TripCard";
 import { friendlyError } from "@/lib/friendlyError";
 import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
+import { isYes, languageValue } from "@/lib/formValues";
+
+// The CMS button text of the newsletter form is the word "Newsletter" (machine
+// translated to "Hoja informativa" / "Bulletin…" in ES/FR): not a submit
+// label, so the dialog shows "Subscribe" in the site language instead.
+const NEWSLETTER_WORD = /^(newsletter|hoja informativa|bolet[ií]n( informativo)?|bulletin( d'information)?|lettre d'information)$/i;
 
 const fieldLabelClass = "text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
@@ -37,41 +43,93 @@ const KNOWN_FIELDS = [
   "language",
 ];
 
-const FALLBACK_FIELDS: CmsFormField[] = [
-  { name: "firstName", label: "First name", fieldType: "text", required: true, options: null },
-  { name: "lastName", label: "Last name", fieldType: "text", required: true, options: null },
-  { name: "email", label: "Email", fieldType: "email", required: true, options: null },
-  { name: "phone", label: "Phone", fieldType: "tel", required: false, options: null },
-  { name: "destination", label: "Destination", fieldType: "text", required: true, options: null },
-  { name: "groupSize", label: "Group size", fieldType: "number", required: true, options: null },
+// Used only when the CMS newsletter form can't be loaded. Labels in the site
+// language; option values ("value::label") stay the English values the backend expects.
+const fallbackFields = (): CmsFormField[] => [
+  {
+    name: "firstName",
+    label: t("fm.f.firstName", "First name"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "lastName",
+    label: t("fm.f.lastName", "Last name"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "email",
+    label: t("fm.f.email", "Email"),
+    fieldType: "email",
+    required: true,
+    options: null,
+  },
+  {
+    name: "phone",
+    label: t("fm.f.phone", "Phone"),
+    fieldType: "tel",
+    required: false,
+    options: null,
+  },
+  {
+    name: "destination",
+    label: t("fm.f.destination", "Destination"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "groupSize",
+    label: t("fm.f.groupSize", "Group size"),
+    fieldType: "number",
+    required: true,
+    options: null,
+  },
   {
     name: "inquiryType",
-    label: "Inquiry type",
+    label: t("fm.f.inquiryType", "Inquiry type"),
     fieldType: "select",
     required: true,
     options: [
-      "Newsletter Subscription",
-      "Tour Package",
-      "Tailor Made Tour",
-      "Architecture Workshop",
-      "Architecture Talk",
-      "Other",
+      `Newsletter Subscription::${t("fm.opt.newsletterSub", "Newsletter Subscription")}`,
+      `Tour Package::${t("fm.opt.tourPackage", "Tour Package")}`,
+      `Tailor Made Tour::${t("fm.opt.tailorMade", "Tailor Made Tour")}`,
+      `Architecture Workshop::${t("fm.opt.workshop", "Architecture Workshop")}`,
+      `Architecture Talk::${t("fm.opt.talk", "Architecture Talk")}`,
+      `Other::${t("fm.opt.other", "Other")}`,
     ],
   },
-  { name: "message", label: "Message", fieldType: "textarea", required: false, options: null },
+  {
+    name: "message",
+    label: t("fm.f.message", "Message"),
+    fieldType: "textarea",
+    required: false,
+    options: null,
+  },
   {
     name: "subscribeNewsletter",
-    label: "Subscribe to newsletter",
+    label: t("fm.f.subscribeNewsletter", "Subscribe to newsletter"),
     fieldType: "select",
     required: true,
-    options: ["true::Yes, subscribe me", "false::No"],
+    options: [
+      `true::${t("fm.opt.yesSubscribe", "Yes, subscribe me")}`,
+      `false::${t("fm.opt.no", "No")}`,
+    ],
   },
   {
     name: "language",
-    label: "Preferred language",
+    label: t("fm.f.preferredLanguage", "Preferred language"),
     fieldType: "select",
     required: true,
-    options: ["English", "Spanish", "French", "Portuguese"],
+    options: [
+      `English::${t("fm.opt.english", "English")}`,
+      `Spanish::${t("fm.opt.spanish", "Spanish")}`,
+      `French::${t("fm.opt.french", "French")}`,
+      `Portuguese::${t("fm.opt.portuguese", "Portuguese")}`,
+    ],
   },
 ];
 
@@ -154,7 +212,7 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
     }
   }, [open, formData, langQuery]);
 
-  const activeFields = formData?.fields?.length ? formData.fields : FALLBACK_FIELDS;
+  const activeFields = formData?.fields?.length ? formData.fields : fallbackFields();
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -188,12 +246,12 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
     const destination = String(form.get("destination") ?? "").trim() || defaultDestination;
     const groupSize = Number(form.get("groupSize") ?? "1") || 1;
     const inquiryType = String(form.get("inquiryType") ?? "").trim() || "Newsletter Subscription";
-    const subscribeVal = String(form.get("subscribeNewsletter") ?? "true");
-    const subscribeNewsletterChoice = subscribeVal === "true" || subscribeVal === "on";
+    // No field = subscribe; CMS values may be translated ("verdadero", "vrai").
+    const subscribeVal = form.get("subscribeNewsletter");
+    const subscribeNewsletterChoice = subscribeVal == null ? true : isYes(subscribeVal);
 
-    const defaultLanguageName =
-      siteLang === "es" ? "Spanish" : siteLang === "fr" ? "French" : "English";
-    const languageChoice = String(form.get("language") ?? "").trim() || defaultLanguageName;
+    // "Español" / "Français" from the translated CMS form → "Spanish" / "French".
+    const languageChoice = languageValue(form.get("language"));
 
     try {
       await subscribeNewsletter({
@@ -280,7 +338,7 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
       } else if (f.name === "subscribeNewsletter") {
         const yesOpt = opts.find(
           (o) =>
-            o.value === "true" ||
+            isYes(o.value) ||
             o.label.toLowerCase().includes("yes") ||
             o.label.toLowerCase().includes("sí") ||
             o.label.toLowerCase().includes("oui"),
@@ -404,7 +462,7 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
             >
               {submitting
                 ? t("newsletter.submitting", "Subscribing…")
-                : formData?.buttonText && formData.buttonText !== "Newsletter"
+                : formData?.buttonText && !NEWSLETTER_WORD.test(formData.buttonText.trim())
                   ? formData.buttonText
                   : t("newsletter.submit", "Subscribe")}
             </button>

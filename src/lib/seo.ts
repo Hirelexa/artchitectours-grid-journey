@@ -17,7 +17,7 @@ import {
   SITE_NAME,
   SITE_URL,
 } from "./site";
-import { getSiteLang } from "./i18n";
+import { getSiteLang, t } from "./i18n";
 import { getSeoOverride } from "./seoOverrides";
 
 export { SITE_URL } from "./site";
@@ -194,7 +194,7 @@ export interface Crumb {
 }
 
 export function breadcrumbJsonLd(crumbs: Crumb[]): JsonLd {
-  const items = [{ name: "Home", path: "/" }, ...crumbs];
+  const items = [{ name: t("nav.home", "Home"), path: "/" }, ...crumbs];
   return {
     "@type": "BreadcrumbList",
     itemListElement: items.map((crumb, index) => ({

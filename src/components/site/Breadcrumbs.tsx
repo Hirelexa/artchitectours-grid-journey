@@ -1,14 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import type { Crumb } from "@/lib/seo";
+import { t } from "@/lib/i18n";
 
 /**
  * Visible breadcrumb trail (SEO-16). Mirrors the BreadcrumbList JSON-LD of the
  * page; every ancestor is a real crawlable link, the current page is plain text.
  */
 export function Breadcrumbs({ items, className = "" }: { items: Crumb[]; className?: string }) {
-  const all: Crumb[] = [{ name: "Home", path: "/" }, ...items];
+  const all: Crumb[] = [{ name: t("nav.home", "Home"), path: "/" }, ...items];
   return (
-    <nav aria-label="Breadcrumb" className={className}>
+    <nav aria-label={t("pg.a11y.breadcrumb", "Breadcrumb")} className={className}>
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]">
         {all.map((c, i) => {
           const last = i === all.length - 1;
