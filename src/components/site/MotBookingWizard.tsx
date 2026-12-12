@@ -128,13 +128,6 @@ import {
 
 export const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
-// Insurance Clauses PDF. Drop the file at public/documents/insurance-clauses.pdf, or set
-// VITE_INSURANCE_CLAUSES_URL to a hosted URL. It opens in a new tab (see the Add-ons step)
-// so the in-progress booking held in this page's state is never lost.
-const INSURANCE_CLAUSES_URL =
-  (import.meta.env.VITE_INSURANCE_CLAUSES_URL as string | undefined) ||
-  "/documents/insurance-clauses.pdf";
-
 // Add-ons step / review copy in this site's language (06/12: t() keys hm.wz.*
 // in lib/labels/home.ts; the English texts are unchanged).
 const ADDONS_COPY = {
@@ -145,6 +138,7 @@ const ADDONS_COPY = {
   ),
   insLink: t("hm.wz.insLink", "Insurance Clauses (PDF)"),
   insHint: t("hm.wz.insHint", "Opens in a new tab — your booking progress stays here."),
+  insOnRequest: t("hm.wz.insOnRequest", "Insurance clauses available on request."),
   opensNewTab: t("hm.wz.opensNewTab", "(opens in a new tab)"),
   co2Title: t("hm.wz.co2Title", "Save Carbon CO₂"),
   co2Promo: t(
@@ -685,6 +679,41 @@ export interface MotBookingWizardProps {
   embedded?: boolean;
 }
 
+/**
+ * Insurance clauses link (QA 12/12 #3). The PDF is uploaded in Admin → Site
+ * settings → Booking defaults and comes with the trip (insurance_clauses_url);
+ * the link used to point at a blank placeholder file. Without a PDF: "available
+ * on request" instead of a dead link. Opens in a new tab so the booking in
+ * progress is never lost.
+ */
+function InsuranceClauses({ url }: { url?: string | null }) {
+  if (!url) {
+    return (
+      <p className="text-sm text-[var(--ink)]/55 mt-2" data-testid="insurance-clauses-on-request">
+        {ADDONS_COPY.insOnRequest}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2">
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        type="application/pdf"
+        data-testid="insurance-clauses-link"
+        className="inline-flex items-center gap-2 text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--coral)]"
+      >
+        <FileText className="w-5 h-5 shrink-0" aria-hidden />
+        {ADDONS_COPY.insLink}
+        <ExternalLink className="w-4 h-4 shrink-0" aria-hidden />
+        <span className="sr-only">{ADDONS_COPY.opensNewTab}</span>
+      </a>
+      <p className="text-sm text-[var(--ink)]/50 mt-1">{ADDONS_COPY.insHint}</p>
+    </div>
+  );
+}
+
 export function MotBookingWizard({
   trip,
   availableDates = [],
@@ -897,6 +926,10 @@ function BookInner({
   const [addonQtyState, setAddonQty] = useState<Record<string, number>>(() =>
     Object.fromEntries(trip.addons.filter((a) => a.is_default).map((a) => [a.id, 1])),
   );
+  // The add-on that carries the insurance clauses link (category INSURANCE in
+  // Admin → Make Your Own Trip → Add-ons; QA 12/12 #3).
+  const insuranceAddonId =
+    trip.addons.find((a) => String(a.category || "").toUpperCase() === "INSURANCE")?.id ?? null;
   const allTravellerIndexes = () => Array.from({ length: numPax }, (_, i) => i);
   // How many of each add-on: every traveller for a ticked PER_PERSON add-on, 1 otherwise.
   const addonQty = useMemo<Record<string, number>>(() => {
@@ -3374,23 +3407,16 @@ function BookInner({
 
           {step === 3 && (
             <div className="space-y-4">
-              <div className="border-2 border-[var(--ink)] p-4 shadow-[4px_4px_0_0_var(--ink)]">
-                <div className="text-base font-bold uppercase">{ADDONS_COPY.insTitle}</div>
-                <p className="text-base text-[var(--ink)]/60 mt-1">{ADDONS_COPY.insBody}</p>
-                <a
-                  href={INSURANCE_CLAUSES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  type="application/pdf"
-                  className="mt-3 inline-flex items-center gap-2 text-base font-bold underline decoration-2 underline-offset-4 hover:text-[var(--coral)]"
-                >
-                  <FileText className="w-5 h-5 shrink-0" aria-hidden />
-                  {ADDONS_COPY.insLink}
-                  <ExternalLink className="w-4 h-4 shrink-0" aria-hidden />
-                  <span className="sr-only">{ADDONS_COPY.opensNewTab}</span>
-                </a>
-                <p className="text-sm text-[var(--ink)]/50 mt-1">{ADDONS_COPY.insHint}</p>
-              </div>
+              {/* QA 12/12 #3: one Travel Insurance card — the clauses sit in
+                  the insurance add-on. A separate card only when a PDF exists
+                  but this trip sells no insurance add-on. */}
+              {!insuranceAddonId && trip.insurance_clauses_url && (
+                <div className="border-2 border-[var(--ink)] p-4 shadow-[4px_4px_0_0_var(--ink)]">
+                  <div className="text-base font-bold uppercase">{ADDONS_COPY.insTitle}</div>
+                  <p className="text-base text-[var(--ink)]/60 mt-1">{ADDONS_COPY.insBody}</p>
+                  <InsuranceClauses url={trip.insurance_clauses_url} />
+                </div>
+              )}
               {trip.addons.length === 0 && (
                 <p className="text-base text-[var(--ink)]/60">
                   {t("hm.wz.a.none", "No add-ons for this trip.")}
@@ -3411,6 +3437,12 @@ function BookInner({
                     </div>
                     {a.description && (
                       <div className="text-base text-[var(--ink)]/55 mt-1">{a.description}</div>
+                    )}
+                    {a.id === insuranceAddonId && (
+                      <div data-testid="insurance-addon-clauses">
+                        <p className="text-sm text-[var(--ink)]/60 mt-2">{ADDONS_COPY.insBody}</p>
+                        <InsuranceClauses url={trip.insurance_clauses_url} />
+                      </div>
                     )}
                   </div>
                   <label className="shrink-0 flex items-center gap-2 text-sm font-bold uppercase cursor-pointer max-w-[14rem]">

@@ -14,7 +14,8 @@ import {
 } from "@/components/site/TripCard";
 import { frameStyle, type ImageFrame } from "@/lib/frame";
 import { formatDateDMY } from "@/lib/dates";
-import { useNavigate } from "@tanstack/react-router";
+import { isBookingClosed } from "@/lib/bookingWindow";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
 import type { Trip, HotelItem, GalleryItem } from "@/components/site/TripCard";
 
@@ -510,6 +511,31 @@ function PriceTermsPanel({
           <SectionTitle>{t("tp.availableDepartures", "Available departures")}</SectionTitle>
           <div className="space-y-2">
             {departures.map((d) => {
+              // QA 12/12 #4: past its booking deadline (departure − lead days,
+              // lib/bookingWindow — the API's rule) a departure is no longer
+              // offered as bookable: no spots count, a contact link instead.
+              if (isBookingClosed(d, trip.bookingLeadDays)) {
+                return (
+                  <div
+                    key={d.tourId ?? d.date}
+                    data-testid="departure-closed"
+                    className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-2.5 text-sm font-bold uppercase border border-neutral-300 bg-neutral-100 text-[var(--ink)]/70"
+                  >
+                    <span>{formatDateDMY(d.date) || cleanRawMarkup(d.date)}</span>
+                    <span className="text-xs font-semibold normal-case">
+                      {t("tp.departureClosed", "Online booking closed")}
+                      {" – "}
+                      <Link
+                        to="/contact"
+                        hash="form"
+                        className="underline decoration-2 underline-offset-2 text-[var(--coral-ink)] hover:text-[var(--ink)]"
+                      >
+                        {t("tp.departureClosedCta", "contact us")}
+                      </Link>
+                    </span>
+                  </div>
+                );
+              }
               const isFull = (d.availableSlots ?? 0) <= 0;
               return (
                 <button
@@ -901,6 +927,11 @@ export function TripGridDetail({
     return true;
   });
   const departures = trip.departures ?? [];
+  // QA 12/12 #4: the main button books the first departure still open online;
+  // when every dated departure is past its booking deadline it becomes "Contact us".
+  const firstOpenDeparture = departures.find((d) => !isBookingClosed(d, trip.bookingLeadDays));
+  const allDeparturesClosed =
+    tripKind(trip) === "open" && departures.length > 0 && !firstOpenDeparture;
 
   const dayImageFor = (i: number): Slide | undefined => {
     const idx = dayPhoto(i);
@@ -1134,10 +1165,18 @@ export function TripGridDetail({
             </>
           )}
           <button
-            onClick={() => handleProceedToBudget(departures[0]?.date)}
+            onClick={() =>
+              allDeparturesClosed
+                ? navigate({ to: "/contact", hash: "form" })
+                : handleProceedToBudget((firstOpenDeparture ?? departures[0])?.date)
+            }
             className="absolute bottom-4 right-4 bg-[var(--coral)] hover:opacity-90 text-[var(--ink)] font-mono font-extrabold text-sm md:text-base uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
           >
-            • {bookingCtaText(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()} •
+            •{" "}
+            {allDeparturesClosed
+              ? t("tp.contactUs", "Contact us").toUpperCase()
+              : bookingCtaText(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()}{" "}
+            •
           </button>
         </div>
 

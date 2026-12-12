@@ -5,6 +5,7 @@ import { responsiveImg, SIZES } from "@/lib/images";
 import { getSiteLang, t, tf } from "@/lib/i18n";
 import { localizeCountry } from "@/lib/localize";
 import { formatDateDMY } from "@/lib/dates";
+import { isBookingClosed } from "@/lib/bookingWindow";
 import { isPastTrip } from "@/lib/tripTypes";
 import { frameStyle, type ImageFrame } from "@/lib/frame";
 
@@ -112,7 +113,16 @@ export type Trip = {
   lat?: number | null;
   lng?: number | null;
   map?: { x: number; y: number };
-  departures?: { tourId: string; date: string; returnDate?: string; availableSlots: number }[];
+  departures?: {
+    tourId: string;
+    date: string;
+    returnDate?: string;
+    availableSlots: number;
+    /** Last day online booking is open (QA 12/12 #4, lib/bookingWindow). */
+    bookingClosesOn?: string;
+  }[];
+  /** Untranslated map region: europe | americas | asia-me | other (QA 12/12 #5). */
+  regionCode?: string;
   // Rough next-occurrence estimate for trips with no real scheduled departure yet --
   // see crud._estimated_next_date on the backend. Never a real bookable date.
   estimatedNextDate?: string | null;
@@ -142,6 +152,10 @@ export type Trip = {
   discountInfo?: string | null;
   /** Lead time + cancellation table (the trip's own or Site settings defaults, #2.15). */
   bookingLeadDays?: number | null;
+  /** Deposit bookings: balance due this many days before departure (QA 12/12 #4). */
+  balanceDueDays?: number | null;
+  /** Deposit per traveller charged for packages without their own (API fallback). */
+  defaultDepositPerTraveler?: number | null;
   cancellationTerms?: { period: string; charge: string }[];
   cancellationNote?: string | null;
   /** Shown through a signed admin preview link (unpublished trip). */
@@ -344,22 +358,35 @@ function DatePickerButton({ trip }: { trip: Trip }) {
             {t("tp.card.selectDate", "Select a date")}
           </div>
           <div className="max-h-52 overflow-y-auto">
-            {departures.map((d) => (
-              <Link
-                key={d.tourId}
-                to="/book/$slug"
-                params={{ slug: trip.slug }}
-                search={{ date: d.date, tourId: d.tourId }}
-                className="flex items-center justify-between px-3.5 py-2.5 text-xs md:text-sm border-b border-[var(--ink)]/20 last:border-b-0 hover:bg-[var(--paleblue)] transition-colors"
-              >
-                <span className="font-bold">{formatShortDate(d.date)}</span>
-                <span className="text-xs uppercase tracking-[0.1em] text-[var(--ink)]/75 font-medium">
-                  {tf(d.availableSlots === 1 ? "tp.card.leftOne" : "tp.card.left", {
-                    n: d.availableSlots,
-                  })}
-                </span>
-              </Link>
-            ))}
+            {departures.map((d) =>
+              // QA 12/12 #4: past its online booking deadline — listed, not bookable.
+              isBookingClosed(d, trip.bookingLeadDays) ? (
+                <div
+                  key={d.tourId ?? d.date}
+                  className="flex items-center justify-between px-3.5 py-2.5 text-xs md:text-sm border-b border-[var(--ink)]/20 last:border-b-0 text-[var(--ink)]/55"
+                >
+                  <span className="font-bold">{formatShortDate(d.date)}</span>
+                  <span className="text-xs uppercase tracking-[0.1em] font-medium">
+                    {t("tp.departureClosed", "Online booking closed")}
+                  </span>
+                </div>
+              ) : (
+                <Link
+                  key={d.tourId}
+                  to="/book/$slug"
+                  params={{ slug: trip.slug }}
+                  search={{ date: d.date, tourId: d.tourId }}
+                  className="flex items-center justify-between px-3.5 py-2.5 text-xs md:text-sm border-b border-[var(--ink)]/20 last:border-b-0 hover:bg-[var(--paleblue)] transition-colors"
+                >
+                  <span className="font-bold">{formatShortDate(d.date)}</span>
+                  <span className="text-xs uppercase tracking-[0.1em] text-[var(--ink)]/75 font-medium">
+                    {tf(d.availableSlots === 1 ? "tp.card.leftOne" : "tp.card.left", {
+                      n: d.availableSlots,
+                    })}
+                  </span>
+                </Link>
+              ),
+            )}
           </div>
         </div>
       )}

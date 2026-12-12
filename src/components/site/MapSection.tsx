@@ -13,6 +13,8 @@ import { usePalette } from "@/lib/palette";
 import { t, tf } from "@/lib/i18n";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { CATALOG_TRIPS_BY_REGION } from "@/lib/api";
+import { regionGroup as regionGroupOf } from "@/lib/regions";
+import { MarqueeTrack } from "./MarqueeTrack";
 
 // Headings for the catalog list under the map, keyed by CATALOG_TRIPS_BY_REGION.region
 // (site language, 06/12).
@@ -258,21 +260,6 @@ export function mapPinTrips(trips: Trip[]): (Trip & { statusCategory: MapTripSta
   );
 }
 
-function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "other" {
-  const continent = (trip.continent ?? "").toLowerCase();
-  if (continent.includes("europe")) return "europe";
-  if (continent.includes("america")) return "americas";
-  if (
-    continent.includes("asia") ||
-    continent.includes("middle east") ||
-    continent.includes("africa") ||
-    continent.includes("oceania")
-  ) {
-    return "asia-me";
-  }
-  return "other";
-}
-
 export function MapSection({
   trips,
   labels,
@@ -333,7 +320,8 @@ export function MapSection({
     const withPercent = mapPinTrips(trips).map((t) => {
       const coords: LatLng = { lat: t.lat as number, lng: t.lng as number };
       const percent = latLngToMapPercent(coords.lat, coords.lng);
-      const regionGroup = categorizeRegion(t);
+      // Untranslated region code (QA 12/12 #5): same counts in EN / ES / FR.
+      const regionGroup = regionGroupOf(t);
       return {
         ...t,
         coords,
@@ -563,26 +551,20 @@ export function MapSection({
         (topLink ? (
           <a href={topLink} className="block no-underline">
             <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden cursor-pointer hover:opacity-95">
-              <div
-                className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-                style={
-                  isTopPaused ? { animation: "none", animationPlayState: "paused" } : undefined
-                }
-              >
-                <span>{effectiveTop} · </span>
-                <span aria-hidden>{effectiveTop} · </span>
-              </div>
+              <MarqueeTrack
+                text={effectiveTop}
+                paused={isTopPaused}
+                className="uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+              />
             </div>
           </a>
         ) : (
           <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
-            <div
-              className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-              style={isTopPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
-            >
-              <span>{effectiveTop} · </span>
-              <span aria-hidden>{effectiveTop} · </span>
-            </div>
+            <MarqueeTrack
+              text={effectiveTop}
+              paused={isTopPaused}
+              className="uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+            />
           </div>
         ))}
 
@@ -596,7 +578,7 @@ export function MapSection({
 
           <button
             onClick={() => handleFilterClick("all")}
-            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
+            className={`px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm ${
               selectedFilter === "all"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -612,7 +594,7 @@ export function MapSection({
                 ? { backgroundColor: openColor, borderColor: openColor, color: "#ffffff" }
                 : { backgroundColor: "#ffffff", borderColor: `${openColor}80`, color: openColor }
             }
-            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+            className="px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
             <span
               className="w-2.5 h-2.5 rounded-full animate-pulse"
@@ -632,7 +614,7 @@ export function MapSection({
                     color: completedColor,
                   }
             }
-            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+            className="px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
             <span
               className="w-2.5 h-2.5 rounded-full"
@@ -652,7 +634,7 @@ export function MapSection({
                     color: catalogColor,
                   }
             }
-            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+            className="px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: catalogColor }} />
             {tagLabel(labels?.otherTrips, t("map.catalogue"))} ({catalogCount})
@@ -669,7 +651,7 @@ export function MapSection({
                     color: customizeColor,
                   }
             }
-            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+            className="px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
             <span
               className="w-2.5 h-2.5 rounded-full"
@@ -678,40 +660,44 @@ export function MapSection({
             {labels?.customizeBook || t("map.customize")} ({customizeCount})
           </button>
 
-          <div className="h-5 w-[1px] bg-[var(--ink)]/20 mx-1 hidden md:block" />
+          {/* Region chips wrap together as one group (QA 12/12 #5: on the
+              Spanish site only "Asia y OM" used to drop to a second line). */}
+          <div className="flex items-center gap-2">
+            <div className="h-5 w-[1px] bg-[var(--ink)]/20 mx-1 hidden md:block" />
 
-          <button
-            onClick={() => handleFilterClick("europe")}
-            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
-              selectedFilter === "europe"
-                ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
-                : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
-            }`}
-          >
-            {t("hm.map.europe", "Europe")} ({europeCount})
-          </button>
+            <button
+              onClick={() => handleFilterClick("europe")}
+              className={`px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm ${
+                selectedFilter === "europe"
+                  ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
+                  : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
+              }`}
+            >
+              {t("hm.map.europe", "Europe")} ({europeCount})
+            </button>
 
-          <button
-            onClick={() => handleFilterClick("americas")}
-            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
-              selectedFilter === "americas"
-                ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
-                : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
-            }`}
-          >
-            {t("hm.map.americas", "Americas")} ({americasCount})
-          </button>
+            <button
+              onClick={() => handleFilterClick("americas")}
+              className={`px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm ${
+                selectedFilter === "americas"
+                  ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
+                  : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
+              }`}
+            >
+              {t("hm.map.americas", "Americas")} ({americasCount})
+            </button>
 
-          <button
-            onClick={() => handleFilterClick("asia-me")}
-            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
-              selectedFilter === "asia-me"
-                ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
-                : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
-            }`}
-          >
-            {t("hm.map.asiaMe", "Asia & ME")} ({asiaCount})
-          </button>
+            <button
+              onClick={() => handleFilterClick("asia-me")}
+              className={`px-2.5 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all border rounded-sm ${
+                selectedFilter === "asia-me"
+                  ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
+                  : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
+              }`}
+            >
+              {t("hm.map.asiaMe", "Asia & ME")} ({asiaCount})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1198,28 +1184,20 @@ export function MapSection({
         (bottomLink ? (
           <a href={bottomLink} className="block no-underline">
             <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden cursor-pointer hover:opacity-95">
-              <div
-                className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-                style={
-                  isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined
-                }
-              >
-                <span>{effectiveBottom} </span>
-                <span aria-hidden>{effectiveBottom} </span>
-              </div>
+              <MarqueeTrack
+                text={effectiveBottom}
+                paused={isBottomPaused}
+                className="uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+              />
             </div>
           </a>
         ) : (
           <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
-            <div
-              className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-              style={
-                isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined
-              }
-            >
-              <span>{effectiveBottom} </span>
-              <span aria-hidden>{effectiveBottom} </span>
-            </div>
+            <MarqueeTrack
+              text={effectiveBottom}
+              paused={isBottomPaused}
+              className="uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+            />
           </div>
         ))}
     </section>

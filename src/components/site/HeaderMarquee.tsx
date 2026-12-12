@@ -1,14 +1,74 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { fetchCmsPage, getCmsSection } from "@/lib/api";
+import type { ReactNode } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import type { CmsSection } from "@/lib/api";
 import { t } from "@/lib/i18n";
+import { MarqueeTrack } from "./MarqueeTrack";
 
+export type MarqueeMode = "animated" | "paused" | "disabled";
 
+/** Admin → Content → Global Header → Header Marquee, as the root loader reads it. */
+export type HeaderMarqueeConfig = {
+  /** This site's text; "" = hidden (the admin field: "leave blank to hide"),
+   *  null = not written for this language → the built-in text. */
+  text: string | null;
+  mode: MarqueeMode;
+  link: string;
+};
+
+/**
+ * The admin's "Animation mode" select (animated / paused / disabled), or null
+ * when the value is empty or unknown. The English record is the reference: the
+ * Spanish / French records of the same section were machine-translated,
+ * control value included ("desactivado", "désactivé" — stored garbled as
+ * "dÃ©sactivÃ©"), so word stems are matched, not exact values.
+ */
+export function marqueeMode(value: string | null | undefined): MarqueeMode | null {
+  const v = String(value ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z]/g, "");
+  if (!v) return null;
+  if (/disab|sactiv|hidden|oculto|masqu|^off$/.test(v)) return "disabled";
+  if (/paus|static|statiq|estatic|fixe/.test(v)) return "paused";
+  if (/anim/.test(v)) return "animated";
+  return null;
+}
+
+/**
+ * Root-loader parsing (server side, so the first HTML is final — QA 12/12 #6).
+ * `en` = the English section (mode, default link); `own` = this language's
+ * section (its text), undefined on the English site or when not written.
+ * null when the CMS could not be read: the built-in text is shown.
+ */
+export function parseHeaderMarquee(
+  en: CmsSection | undefined,
+  own: CmsSection | undefined,
+  isEnglish: boolean,
+): HeaderMarqueeConfig | null {
+  if (!en && !own) return null;
+  const textSource = isEnglish ? en : own;
+  const text = textSource && typeof textSource.title === "string" ? textSource.title.trim() : null;
+  return {
+    text,
+    mode: marqueeMode(en?.subtitle) ?? marqueeMode(own?.subtitle) ?? "animated",
+    link: (own?.imageUrl || en?.imageUrl || "").trim(),
+  };
+}
+
+/**
+ * Top bar of every page: the scrolling text and, on desktop, the language
+ * switcher. QA 12/12 #6 — it used to render the built-in text on the server
+ * and then fetch the CMS setting in the browser on every page (each page
+ * mounts its own PageFrame): with the setting "Disabled", the text vanished a
+ * few seconds after every load and navigation, leaving the bare bar. The
+ * setting now comes from the root loader (once per visit, server side).
+ */
 export function HeaderMarquee({
   variant = "paper",
   message,
   animation,
   linkUrl,
-  lang,
   trailing,
 }: {
   variant?: "paper" | "coral";
@@ -24,30 +84,16 @@ export function HeaderMarquee({
   trailing?: ReactNode;
 }) {
   const isCoral = variant === "coral";
-  const [cmsSection, setCmsSection] = useState<{
-    title?: string | null;
-    subtitle?: string | null;
-    imageUrl?: string | null;
-  } | null>(null);
+  const cms = useRouterState({
+    select: (s) =>
+      (s.matches[0]?.loaderData as { headerMarquee?: HeaderMarqueeConfig | null } | undefined)
+        ?.headerMarquee ?? null,
+  });
 
-  useEffect(() => {
-    if (message !== undefined) return;
-    fetchCmsPage("global-header", lang || "ENG")
-      .then((page) => {
-        const sec = getCmsSection(page, "marquee");
-        if (sec) {
-          setCmsSection({
-            title: sec.title,
-            subtitle: sec.subtitle,
-            imageUrl: sec.imageUrl,
-          });
-        }
-      })
-      .catch(() => {});
-  }, [message, lang]);
-
-  const effectiveAnimation = animation || cmsSection?.subtitle || "animated";
-  const effectiveLink = linkUrl || cmsSection?.imageUrl || "";
+  // A page's own setting (home: Content → Home → Top Header Marquee) wins, then
+  // the global one. Both normalised: the ES/FR values may be translations.
+  const effectiveAnimation = marqueeMode(animation) ?? cms?.mode ?? "animated";
+  const effectiveLink = linkUrl || cms?.link || "";
 
   const hiddenBar = trailing ? (
     <div className="hidden md:block relative h-[56px]">{trailing}</div>
@@ -57,12 +103,11 @@ export function HeaderMarquee({
     return hiddenBar;
   }
 
-  const rawMessage = message !== undefined ? message : (cmsSection?.title ?? t("marquee.header"));
+  const rawMessage = message !== undefined ? message : (cms?.text ?? t("marquee.header"));
   if (!rawMessage || rawMessage.trim() === "" || rawMessage === "disabled") {
     return hiddenBar;
   }
 
-  const isPaused = effectiveAnimation === "paused";
   const inner = (
     <div
       className={
@@ -71,13 +116,11 @@ export function HeaderMarquee({
         (effectiveLink ? " cursor-pointer hover:opacity-95" : "")
       }
     >
-      <div
-        className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] leading-none tracking-[-0.02em]"
-        style={isPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
-      >
-        <span>{rawMessage} ·&nbsp;</span>
-        <span aria-hidden>{rawMessage} ·&nbsp;</span>
-      </div>
+      <MarqueeTrack
+        text={rawMessage}
+        paused={effectiveAnimation === "paused"}
+        className="uppercase font-extrabold text-[15px] md:text-[21px] leading-none tracking-[-0.02em]"
+      />
     </div>
   );
 
