@@ -28,7 +28,14 @@ import { localizeTermText } from "@/lib/bookingTerms";
 import { displayDates } from "@/components/site/TripCard";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 import { friendlyError } from "@/lib/friendlyError";
-import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
+import { formatDateDMY } from "@/lib/dates";
+import {
+  balanceDueOn,
+  bookingClosesOn as departureClosesOn,
+  depositAllowed,
+  isBookingClosed,
+} from "@/lib/bookingWindow";
+import { companyTodayISO } from "@/lib/nextDepartures";
 import { scrollPageToTop } from "@/lib/scroll";
 import { Check, ChevronUp, Globe, Ticket } from "lucide-react";
 import { AddressFields, CountryField, type AddressKey } from "@/components/site/AddressFields";
@@ -593,6 +600,15 @@ function formLabel(
     : text;
 }
 
+/** A package schedule due date ("2026-12-01", "01/12/2026") as "YYYY-MM-DD", or null. */
+function parsePlanDate(value?: string | null): string | null {
+  const v = String(value ?? "").trim();
+  const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const dmy = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  return dmy ? `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}` : null;
+}
+
 function BookingPage() {
   return (
     <PayPalScriptProvider
@@ -778,29 +794,19 @@ function BookingForm() {
   const rawTotalEUR = basePriceEUR * travelers + addonsTotalEUR;
   const tripTotalEUR = Math.max(0, rawTotalEUR - discountApplied);
 
-  // Dynamic deposit calculation — uses paymentPlan.depositAmount if configured by admin, or depositAmount
+  // Deposit per traveller: the package's own, else the amount the booking API
+  // charges for packages without one (QA 12/12 #4 — this page used to show its
+  // own 25 % / €100–300 guess, e.g. €300 while €500 was charged).
   const depositPerPerson =
     selectedPackage?.paymentPlan?.depositAmount != null &&
     selectedPackage.paymentPlan.depositAmount > 0
       ? selectedPackage.paymentPlan.depositAmount
       : selectedPackage?.depositAmount && selectedPackage.depositAmount > 0
         ? selectedPackage.depositAmount
-        : Math.min(300, Math.max(100, Math.round(basePriceEUR * 0.25)));
+        : (trip.defaultDepositPerTraveler ?? 500);
 
   const depositAmountEUR = Math.min(depositPerPerson * travelers, tripTotalEUR);
-  const hasDepositPlan = depositAmountEUR > 0;
   const remainingAfterDepositEUR = Math.max(0, tripTotalEUR - depositAmountEUR);
-  const firstInstallmentEUR = Math.round(remainingAfterDepositEUR / 2);
-  const finalInstallmentEUR = Math.max(0, remainingAfterDepositEUR - firstInstallmentEUR);
-
-  const effectivePaymentAmountType = paymentAmountType;
-  const amountDueEUR = effectivePaymentAmountType === "deposit" ? depositAmountEUR : tripTotalEUR;
-  const effectivePayNowEUR = amountDueEUR;
-
-  const fmt = (eurAmount: number) => {
-    const val = eurAmount * currObj.rate;
-    return `${currObj.symbol}${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-  };
 
   const now = Date.now();
   const departure =
@@ -809,21 +815,50 @@ function BookingForm() {
         new Date(d.date).getTime() >= now &&
         ((selectedTourId && d.tourId === selectedTourId) ||
           (selectedDate && d.date === selectedDate)),
-    ) || trip.departures?.[0];
+    ) ||
+    // No departure chosen: the first one still open online (QA 12/12 #4).
+    trip.departures?.find((d) => !isBookingClosed(d, trip.bookingLeadDays)) ||
+    trip.departures?.[0];
+
+  // QA 12/12 #4 — one rule with the API and the trip page (lib/bookingWindow):
+  // closed from the day after departure − lead days, "today" in Europe/Madrid.
+  const today = companyTodayISO();
+  const leadDays = trip.bookingLeadDays ?? null;
+  const bookingClosesOn = departure ? departureClosesOn(departure, leadDays) : null;
+  const bookingClosed = !!departure && isBookingClosed(departure, leadDays, today);
+  // The real schedule (the API's): deposit now, balance due balanceDueDays
+  // before departure. Once that day has come there is nothing to pay "later":
+  // no deposit option, the whole amount is due now.
+  const balanceDueDate = departure ? balanceDueOn(departure, trip.balanceDueDays ?? 30) : null;
+  const hasDepositPlan =
+    depositAmountEUR > 0 &&
+    remainingAfterDepositEUR > 0 &&
+    depositAllowed(departure, trip.balanceDueDays ?? 30, today);
+
+  const effectivePaymentAmountType = hasDepositPlan ? paymentAmountType : "full";
+  // An admin package schedule, when a trip sends one, without the instalments
+  // whose date has already passed (QA 12/12 #4).
+  const upcomingPlanItems = (selectedPackage?.paymentPlan?.schedule ?? []).filter((item) => {
+    const iso = parsePlanDate(item.dueDate);
+    return !iso || iso >= today;
+  });
+  const amountDueEUR = effectivePaymentAmountType === "deposit" ? depositAmountEUR : tripTotalEUR;
+  const effectivePayNowEUR = amountDueEUR;
+
+  const fmt = (eurAmount: number) => {
+    const val = eurAmount * currObj.rate;
+    return `${currObj.symbol}${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  };
 
   // Booking lead time (platform tests 25/11 #2.15): the backend refuses online
-  // bookings closer to departure than the trip's booking policy, so say it up
-  // front instead of failing at payment.
-  const leadDays = trip.bookingLeadDays ?? null;
-  const bookingClosesOn =
-    departure?.date && leadDays ? addDaysISO(String(departure.date).slice(0, 10), -leadDays) : null;
-  const bookingClosed = !!bookingClosesOn && todayISO() > bookingClosesOn;
+  // bookings closer to departure than the trip's booking policy — the page
+  // says so on load and offers no way forward (QA 12/12 #4).
   const bookingClosedMessage = bookingClosed
     ? L(
         "tp.book.closed",
         "Online booking for this departure closed on {date} ({n} days before departure). Please contact us to check availability.",
         {
-          date: formatDateDMY(bookingClosesOn),
+          date: formatDateDMY(bookingClosesOn ?? ""),
           n: leadDays ?? 0,
           days: unitWord(leadDays ?? 0, "day", formSiteLang),
         },
@@ -1007,12 +1042,29 @@ function BookingForm() {
           ) : (
             <form onSubmit={handleSubmit} className="grid gap-8">
               {bookingClosedMessage && (
-                <p
+                <div
                   role="alert"
+                  data-testid="booking-closed"
                   className="border-2 border-[var(--ink)] bg-[var(--coral)] px-4 py-3 text-sm font-bold text-white"
                 >
-                  {bookingClosedMessage}
-                </p>
+                  <p>{bookingClosedMessage}</p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <Link
+                      to="/contact"
+                      hash="form"
+                      className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 uppercase tracking-[0.05em] text-xs font-bold hover:bg-neutral-800"
+                    >
+                      {L("tp.contactUs", "Contact us")}
+                    </Link>
+                    <Link
+                      to="/trips/$slug"
+                      params={{ slug: trip.slug }}
+                      className="border border-white px-4 py-2 uppercase tracking-[0.05em] text-xs font-bold hover:bg-white hover:text-[var(--ink)]"
+                    >
+                      {L("tp.book.closedBackToTrip", "Back to the trip")}
+                    </Link>
+                  </div>
+                </div>
               )}
               {/* TOP HEADER: LANGUAGE DROPDOWN */}
               <div className="flex items-center justify-between border-b border-[var(--ink)] pb-4">
@@ -1060,8 +1112,9 @@ function BookingForm() {
                 </div>
               </div>
 
-              {/* STEP 1: PACKAGE */}
-              {step === 1 && (
+              {/* STEP 1: PACKAGE — nothing to choose or pay for a departure
+                  that is closed online (QA 12/12 #4): the alert above says why. */}
+              {step === 1 && !bookingClosed && (
                 <div className="animate-in fade-in duration-300">
                   <div className="grid gap-6">
                     {packages.length > 0 && (
@@ -1143,7 +1196,13 @@ function BookingForm() {
                       </div>
 
                       <div className="text-sm text-[var(--ink)]/85 space-y-1 mb-6 font-medium">
-                        <div>{t.availableUntil}</div>
+                        {bookingClosesOn && (
+                          <div data-testid="booking-open-until">
+                            {L("tp.book.openUntil", "Online booking open until {date}", {
+                              date: formatDateDMY(bookingClosesOn),
+                            })}
+                          </div>
+                        )}
                         <div>{t.totalPriceIncluded}</div>
                         {((trip.bookingConditions?.length ?? 0) > 0 ||
                           (trip.cancellation?.length ?? 0) > 0) && (
@@ -1211,72 +1270,85 @@ function BookingForm() {
                           </div>
                         </label>
 
-                        <label
-                          className={`flex items-start gap-3 p-3.5 border border-[var(--ink)] cursor-pointer transition-colors ${
-                            effectivePaymentAmountType === "deposit"
-                              ? "bg-[oklch(0.96_0.004_90)] border-2 border-[var(--coral)]"
-                              : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="paymentAmountType"
-                            checked={effectivePaymentAmountType === "deposit"}
-                            onChange={() => setPaymentAmountType("deposit")}
-                            className="accent-[var(--coral)] w-4 h-4 mt-1"
-                          />
-                          <div className="flex-1 text-xs uppercase tracking-[0.05em]">
-                            <div className="font-bold text-sm md:text-base">
-                              {t.payAmountDue} — {fmt(depositAmountEUR)}
-                            </div>
-                            <div className="mt-2 space-y-1.5 text-xs md:text-sm text-[var(--ink)]/90 font-medium border-t border-[var(--ink)]/15 pt-2">
-                              {selectedPackage?.paymentPlan?.schedule?.length ? (
-                                selectedPackage.paymentPlan.schedule.map((item, idx) => {
-                                  const isDeposit =
-                                    idx === 0 || item.name.toLowerCase().includes("deposit");
-                                  const itemAmount = (item.amount || 0) * travelers;
-                                  return (
-                                    <div
-                                      key={idx}
-                                      className={`flex justify-between items-center ${isDeposit ? "font-bold" : ""}`}
-                                    >
-                                      <span>• {fmt(itemAmount)}</span>
-                                      <span
-                                        className={isDeposit ? "text-[var(--coral)]" : "opacity-80"}
+                        {/* Deposit: only while the balance is not yet due (QA 12/12
+                            #4) — the real schedule of the booking API: deposit now,
+                            balance on its due date. The admin's package schedule
+                            is shown instead when a trip sends one, without the
+                            instalments whose date has already passed. */}
+                        {hasDepositPlan && (
+                          <label
+                            className={`flex items-start gap-3 p-3.5 border border-[var(--ink)] cursor-pointer transition-colors ${
+                              effectivePaymentAmountType === "deposit"
+                                ? "bg-[oklch(0.96_0.004_90)] border-2 border-[var(--coral)]"
+                                : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="paymentAmountType"
+                              checked={effectivePaymentAmountType === "deposit"}
+                              onChange={() => setPaymentAmountType("deposit")}
+                              className="accent-[var(--coral)] w-4 h-4 mt-1"
+                            />
+                            <div className="flex-1 text-xs uppercase tracking-[0.05em]">
+                              <div className="font-bold text-sm md:text-base">
+                                {t.payAmountDue} — {fmt(depositAmountEUR)}
+                              </div>
+                              <div className="mt-2 space-y-1.5 text-xs md:text-sm text-[var(--ink)]/90 font-medium border-t border-[var(--ink)]/15 pt-2">
+                                {upcomingPlanItems.length ? (
+                                  upcomingPlanItems.map((item, idx) => {
+                                    const isDeposit =
+                                      idx === 0 || item.name.toLowerCase().includes("deposit");
+                                    const itemAmount = (item.amount || 0) * travelers;
+                                    return (
+                                      <div
+                                        key={idx}
+                                        className={`flex justify-between items-center ${isDeposit ? "font-bold" : ""}`}
                                       >
-                                        {item.name} {item.dueDate ? `(${item.dueDate})` : ""}
+                                        <span>• {fmt(itemAmount)}</span>
+                                        <span
+                                          className={
+                                            isDeposit ? "text-[var(--coral)]" : "opacity-80"
+                                          }
+                                        >
+                                          {item.name} {item.dueDate ? `(${item.dueDate})` : ""}
+                                        </span>
+                                      </div>
+                                    );
+                                  })
+                                ) : (
+                                  <>
+                                    <div className="flex justify-between items-center font-bold">
+                                      <span>• {fmt(depositAmountEUR)}</span>
+                                      <span className="text-[var(--coral)]">
+                                        {t.depositDueAtBooking}
                                       </span>
                                     </div>
-                                  );
-                                })
-                              ) : (
-                                <>
-                                  <div className="flex justify-between items-center font-bold">
-                                    <span>• {fmt(depositAmountEUR)}</span>
-                                    <span className="text-[var(--coral)]">
-                                      {t.depositDueAtBooking}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between items-center">
-                                    <span>• {fmt(firstInstallmentEUR)}</span>
-                                    <span className="opacity-80">
-                                      {L("tp.book.firstPayment", "1st payment due 60 days before trip")}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between items-center">
-                                    <span>• {fmt(finalInstallmentEUR)}</span>
-                                    <span className="opacity-80">
-                                      {L("tp.book.finalPayment", "Final payment due 30 days before trip")}
-                                    </span>
-                                  </div>
-                                </>
-                              )}
-                              <div className="italic text-[10px] text-[var(--muted-foreground)] pt-1">
-                                {t.autoChargeNotice}
+                                    <div
+                                      className="flex justify-between items-center"
+                                      data-testid="balance-due"
+                                    >
+                                      <span>• {fmt(remainingAfterDepositEUR)}</span>
+                                      <span className="opacity-80">
+                                        {balanceDueDate
+                                          ? L("tp.book.balanceDueOn", "Balance due on {date}", {
+                                              date: formatDateDMY(balanceDueDate),
+                                            })
+                                          : L("tp.book.balanceDue", "Balance due before departure")}
+                                      </span>
+                                    </div>
+                                  </>
+                                )}
+                                <div className="italic text-[10px] text-[var(--muted-foreground)] pt-1">
+                                  {L(
+                                    "tp.book.balanceNotice",
+                                    "We will email you the details to pay the balance before it is due.",
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </label>
+                          </label>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1987,59 +2059,61 @@ function BookingForm() {
                 </div>
               )}
 
-              {/* DISCOUNT CODE BOX (LEFT COLUMN) */}
-              <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-4 space-y-3 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className={`${KICKER} inline-flex items-center gap-1.5`}>
-                    <Ticket className="w-4 h-4" aria-hidden="true" />
-                    {t.discountCode}
-                  </span>
-                  {appliedDiscountCode && (
-                    <span className="text-[10px] bg-emerald-700 text-white px-2.5 py-0.5 font-bold uppercase tracking-wide inline-flex items-center gap-1">
-                      <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
-                      {appliedDiscountCode} (-{fmt(discountApplied)})
+              {/* DISCOUNT CODE BOX (LEFT COLUMN) — not for a closed departure (QA 12/12 #4) */}
+              {!bookingClosed && (
+                <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-4 space-y-3 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className={`${KICKER} inline-flex items-center gap-1.5`}>
+                      <Ticket className="w-4 h-4" aria-hidden="true" />
+                      {t.discountCode}
                     </span>
+                    {appliedDiscountCode && (
+                      <span className="text-[10px] bg-emerald-700 text-white px-2.5 py-0.5 font-bold uppercase tracking-wide inline-flex items-center gap-1">
+                        <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
+                        {appliedDiscountCode} (-{fmt(discountApplied)})
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder={L("tp.book.discountPlaceholder", "ENTER DISCOUNT OR PROMO CODE")}
+                      value={discountInput}
+                      onChange={(e) => setDiscountInput(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleApplyDiscount();
+                        }
+                      }}
+                      className={
+                        FIELD_CLS + " flex-1 py-2 text-xs md:text-sm uppercase font-mono font-bold"
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyDiscount}
+                      disabled={discountLoading || !discountInput.trim()}
+                      className="border border-[var(--ink)] bg-[var(--coral)] text-white px-5 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--ink)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    >
+                      {discountLoading ? "…" : t.apply}
+                    </button>
+                  </div>
+
+                  {discountMsg && (
+                    <div
+                      className={`text-xs font-bold uppercase tracking-wide p-2.5 border ${
+                        discountApplied > 0
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                          : "bg-red-50 text-red-700 border-red-300"
+                      }`}
+                    >
+                      {discountMsg}
+                    </div>
                   )}
                 </div>
-
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder={L("tp.book.discountPlaceholder", "ENTER DISCOUNT OR PROMO CODE")}
-                    value={discountInput}
-                    onChange={(e) => setDiscountInput(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleApplyDiscount();
-                      }
-                    }}
-                    className={
-                      FIELD_CLS + " flex-1 py-2 text-xs md:text-sm uppercase font-mono font-bold"
-                    }
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyDiscount}
-                    disabled={discountLoading || !discountInput.trim()}
-                    className="border border-[var(--ink)] bg-[var(--coral)] text-white px-5 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--ink)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                  >
-                    {discountLoading ? "…" : t.apply}
-                  </button>
-                </div>
-
-                {discountMsg && (
-                  <div
-                    className={`text-xs font-bold uppercase tracking-wide p-2.5 border ${
-                      discountApplied > 0
-                        ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                        : "bg-red-50 text-red-700 border-red-300"
-                    }`}
-                  >
-                    {discountMsg}
-                  </div>
-                )}
-              </div>
+              )}
 
               {error && (
                 <div className="text-xs text-red-600 border border-red-600 px-3 py-2 uppercase font-bold">
@@ -2074,8 +2148,9 @@ function BookingForm() {
                 ) && (
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer"
+                    disabled={submitting || bookingClosed}
+                    title={bookingClosedMessage ?? undefined}
+                    className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[var(--ink)]"
                   >
                     {submitting
                       ? L("tp.book.sending", "Sending...")

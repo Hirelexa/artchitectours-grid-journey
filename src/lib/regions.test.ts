@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupTripsByRegion } from "./regions";
+import { groupTripsByRegion, regionGroup } from "./regions";
 import type { Destination } from "./api";
 import type { Trip } from "@/components/site/TripCard";
 
@@ -89,5 +89,51 @@ describe("normalizeContinent — ES/FR payloads (06/12)", () => {
       ["Atlantis", "Atlantis"],
     ];
     for (const [raw, key] of cases) expect(normalizeContinent(raw)).toBe(key);
+  });
+});
+
+// QA 12/12 #5 — the map's region filters, the same in every language.
+describe("regionGroup", () => {
+  // The continent labels the live API sends on the three sites (12/12/2026).
+  const LIVE: [string, string, string, string][] = [
+    ["European Architecture", "Arquitectura Europea", "Architecture européenne", "europe"],
+    [
+      "Mediterranean-European Architecture",
+      "Arquitectura mediterránea-europea",
+      "Architecture méditerranéenne-européenne",
+      "europe",
+    ],
+    ["America", "América", "Amérique", "americas"],
+    ["South America", "Sudamerica", "Amérique du Sud", "americas"],
+    ["Asia and Oceania", "Asia y Oceanía", "Asie et Océanie", "asia-me"],
+    ["Africa and Middle East", "África y Medio Oriente", "Afrique et Moyen-Orient", "asia-me"],
+    ["", "", "", "other"],
+  ];
+
+  it.each(LIVE)("%s / %s / %s → %s", (en, es, fr, group) => {
+    for (const continent of [en, es, fr]) {
+      expect(regionGroup({ continent })).toBe(group);
+    }
+  });
+
+  it("uses the API's untranslated regionCode first", () => {
+    expect(regionGroup({ continent: "Amérique", regionCode: "americas" })).toBe("americas");
+    expect(regionGroup({ continent: "Europe", regionCode: "asia-me" })).toBe("asia-me");
+    // An unknown code falls back to the continent.
+    expect(regionGroup({ continent: "América", regionCode: "mars" })).toBe("americas");
+  });
+
+  it("counts the same trips per region in English, Spanish and French", () => {
+    const count = (labels: string[]) => {
+      const out: Record<string, number> = {};
+      for (const continent of labels) {
+        const g = regionGroup({ continent });
+        out[g] = (out[g] ?? 0) + 1;
+      }
+      return out;
+    };
+    const en = LIVE.map((r) => r[0]);
+    expect(count(LIVE.map((r) => r[1]))).toEqual(count(en));
+    expect(count(LIVE.map((r) => r[2]))).toEqual(count(en));
   });
 });

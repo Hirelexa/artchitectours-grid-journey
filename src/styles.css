@@ -239,6 +239,15 @@ html {
 .marquee-viewport:hover .marquee-fast {
   animation-play-state: paused;
 }
+/* QA 12/12 #6: no scrolling text for visitors who ask for reduced motion
+   (the start of the text stays visible). */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .marquee-fast {
+    animation: none !important;
+    transform: none !important;
+  }
+}
 
 /* ---------- Grid line helpers ---------- */
 @utility grid-frame {
