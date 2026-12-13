@@ -1,11 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { Logo } from "./Logo";
 import { ObfuscatedEmail } from "./ObfuscatedEmail";
-import { fetchCmsPage, getCmsSection } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import { localizeCountry } from "@/lib/localize";
-import { Phone, ShieldCheck, MessageSquare, Clock, ChevronUp, ChevronDown } from "lucide-react";
+import { copyrightText, footerContent } from "@/lib/footerContent";
+import { useFooterContent, useLicenceNumber } from "@/lib/rootData";
+import {
+  Phone,
+  ShieldCheck,
+  MessageSquare,
+  Clock,
+  ChevronUp,
+  ChevronDown,
+  Globe,
+} from "lucide-react";
 
 function LinkedInIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
@@ -31,6 +39,10 @@ function FacebookIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
+function GenericSocialIcon({ className = "w-5 h-5" }: { className?: string }) {
+  return <Globe className={className} />;
+}
+
 function YoutubeIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -39,43 +51,39 @@ function YoutubeIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-const DEFAULT_COPYRIGHT = t("pg.footer.copyright", "© Artchitectours, All rights reserved");
+const SOCIAL_ICONS: Record<string, (props: { className?: string }) => ReactElement> = {
+  linkedin: LinkedInIcon,
+  instagram: InstagramIcon,
+  facebook: FacebookIcon,
+  youtube: YoutubeIcon,
+};
 
-/**
- * The copyright line always shows the current year. The Admin text (Content →
- * Global footer → Copyright) carries a typed year that goes stale — it read
- * "© Artchitectours 2027" on 30/11/2026. The last year in the text is replaced
- * (so "2015–2027" becomes "2015–<this year>").
- */
-function withCurrentYear(text: string, year: number = new Date().getFullYear()): string {
-  return text.replace(/\b(?:19|20)\d{2}\b(?!.*\b(?:19|20)\d{2}\b)/, String(year));
+/** Shown until the licence number is set in Admin → Site settings (see useLicenceNumber). */
+const CURRENT_FOOTER_LICENCE = "GC-002148";
+
+/** Internal path → router link; anything else → plain link. */
+function FooterLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (/^\/(?!\/)/.test(href)) {
+    return (
+      <Link to={href} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
 }
-
-/**
- * Call-center lines (client feedback 02/12 §1.5: "YES to all call center phone
- * numbers"). Hard-coded on purpose: the admin "Company & email settings" are
- * not readable by the public site (staff-only API) and the CMS contact pages
- * list fewer numbers — see the round report. Keep in sync with the tours footer.
- */
-const CALL_CENTER_NUMBERS = [
-  { country: t("pg.footer.phoneSpain", "Spain / Intl"), num: "+34 935 196 690", href: "tel:+34935196690" },
-  { country: t("pg.footer.phoneBarcelona", "Barcelona Direct"), num: "+34 934 141 572", href: "tel:+34934141572" },
-  { country: "WhatsApp", num: "+34 602 25 30 53", href: "https://wa.me/34602253053", isWa: true },
-  { country: "France", num: "+33 184 886 993", href: "tel:+33184886993" },
-  { country: "United States", num: "+1 646 741 2375", href: "tel:+16467412375" },
-  { country: "United Kingdom", num: "+44 203 318 2153", href: "tel:+442033182153" },
-  { country: "Mexico", num: "+52 554 161 4970", href: "tel:+525541614970" },
-  { country: "Brazil", num: "+55 113 958 8474", href: "tel:+551139588474" },
-];
-
-const SOCIAL_LINKS = [
-  { name: "LinkedIn", href: "https://linkedin.com/company/artchitectours", icon: LinkedInIcon },
-  { name: "Instagram", href: "https://instagram.com/artchitectours", icon: InstagramIcon },
-  { name: "Facebook", href: "https://facebook.com/artchitectours", icon: FacebookIcon },
-  { name: "YouTube", href: "https://youtube.com/@artchitectours", icon: YoutubeIcon },
-];
-
-const LICENSE_NUMBER = "GC-002148";
 
 const SECTION_TITLE =
   "text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-1.5 mb-2";
@@ -91,18 +99,14 @@ const SECTION_TITLE =
  * phones, 64px from md) and the panel is tighter. PageFrame's bottom padding,
  * the cookie banner and the chat button are placed for this height.
  */
-export function Footer({ lang }: { lang?: string }) {
-  const [copyright, setCopyright] = useState<string | null>(null);
+export function Footer(_props: { lang?: string }) {
   const [isExpanded, setIsExpanded] = useState(false);
-
-  useEffect(() => {
-    fetchCmsPage("global-footer", lang)
-      .then((page) => {
-        const text = getCmsSection(page, "copyright")?.title;
-        setCopyright(text ? withCurrentYear(text) : null);
-      })
-      .catch(() => {});
-  }, [lang]);
+  // QA 12/12 batch 2 #6: Admin → Content → Global footer, loaded with the page
+  // by the root route (built-in content only before the CMS is reachable).
+  const footer = useFooterContent() ?? footerContent(undefined);
+  const licence = useLicenceNumber(CURRENT_FOOTER_LICENCE);
+  // Exactly the saved text; "{year}" becomes the current year.
+  const copyright = copyrightText(footer.legal.copyright);
 
   return (
     <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--ink)] text-[var(--paper)] border-t border-neutral-800 font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,sans-serif] text-base max-h-[85vh] overflow-y-auto shadow-2xl transition-all duration-300">
@@ -117,68 +121,75 @@ export function Footer({ lang }: { lang?: string }) {
             <section aria-labelledby="footer-call-center">
               <h2 id="footer-call-center" className={`${SECTION_TITLE} flex items-center gap-2`}>
                 <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t("footer.callCenter")}</span>
+                <span>{footer.callCenter.title}</span>
               </h2>
               <ul className="lg:columns-2 lg:gap-x-8">
-                {CALL_CENTER_NUMBERS.map((item) => (
+                {footer.callCenter.phones.map((item) => (
                   <li
-                    key={item.href}
+                    key={`${item.href}-${item.label}`}
                     className="break-inside-avoid flex items-center justify-between gap-3 py-1 border-b border-neutral-800/60"
                   >
                     <span className="min-w-0 text-neutral-400 font-mono text-[11px] uppercase tracking-wider">
-                      {localizeCountry(item.country)}
+                      {item.label}
                     </span>
                     <a
                       href={item.href}
-                      target={item.isWa ? "_blank" : undefined}
-                      rel={item.isWa ? "noopener noreferrer" : undefined}
+                      target={item.whatsapp ? "_blank" : undefined}
+                      rel={item.whatsapp ? "noopener noreferrer" : undefined}
                       className="shrink-0 whitespace-nowrap text-white hover:text-[var(--coral)] transition-colors font-mono font-bold text-xs md:text-sm"
                     >
-                      {item.num}
+                      {item.number}
                     </a>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 flex items-center gap-2 text-xs text-neutral-400">
-                <Clock className="w-3.5 h-3.5 text-[var(--coral)] shrink-0" aria-hidden="true" />
-                <span>{t("footer.hours")}</span>
-              </p>
+              {footer.callCenter.hours && (
+                <p className="mt-2 flex items-center gap-2 text-xs text-neutral-400">
+                  <Clock className="w-3.5 h-3.5 text-[var(--coral)] shrink-0" aria-hidden="true" />
+                  <span>{footer.callCenter.hours}</span>
+                </p>
+              )}
             </section>
 
             {/* Contact: email (anti-spam), contact form, social profiles */}
             <section aria-labelledby="footer-contact">
               <h2 id="footer-contact" className={SECTION_TITLE}>
-                {t("footer.contact")}
+                {footer.contact.title}
               </h2>
               <ul className="space-y-2 text-sm md:text-base text-neutral-100">
-                <li>
-                  <ObfuscatedEmail
-                    label={t("footer.emailUs", "Email us")}
-                    className="font-medium hover:text-[var(--coral)] transition-colors"
-                  />
-                </li>
-                <li>
-                  <Link
-                    to="/contact"
-                    className="inline-flex items-center gap-2 font-medium hover:text-[var(--coral)] transition-colors"
-                  >
-                    <MessageSquare
-                      className="w-4 h-4 shrink-0 text-[var(--coral)]"
-                      aria-hidden="true"
+                {footer.contact.email && (
+                  <li>
+                    <ObfuscatedEmail
+                      email={footer.contact.email}
+                      label={t("footer.emailUs", "Email us")}
+                      className="font-medium hover:text-[var(--coral)] transition-colors"
                     />
-                    <span>{t("footer.contactForm", "Contact form")}</span>
-                  </Link>
-                </li>
+                  </li>
+                )}
+                {footer.contact.formText && footer.contact.formUrl && (
+                  <li>
+                    <FooterLink
+                      href={footer.contact.formUrl}
+                      className="inline-flex items-center gap-2 font-medium hover:text-[var(--coral)] transition-colors"
+                    >
+                      <MessageSquare
+                        className="w-4 h-4 shrink-0 text-[var(--coral)]"
+                        aria-hidden="true"
+                      />
+                      <span>{footer.contact.formText}</span>
+                    </FooterLink>
+                  </li>
+                )}
               </ul>
               <div className="mt-3 flex flex-wrap items-center gap-2.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-neutral-400 mr-1">
-                  {t("footer.follow")}
+                  {footer.social.label}
                 </span>
-                {SOCIAL_LINKS.map((social) => {
-                  const Icon = social.icon;
+                {footer.social.links.map((social) => {
+                  const Icon = SOCIAL_ICONS[social.platform] ?? GenericSocialIcon;
                   return (
                     <a
-                      key={social.name}
+                      key={`${social.platform}-${social.href}`}
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -196,25 +207,33 @@ export function Footer({ lang }: { lang?: string }) {
           {/* Legal line: copyright · licence (regulatory, kept) · legal note.
               Right padding keeps it clear of the home page's chat button. */}
           <div className="mt-4 pt-3 border-t border-neutral-800 pr-20 md:pr-24 flex flex-wrap items-center gap-x-4 lg:gap-x-3 gap-y-1.5 text-xs text-neutral-400">
-            <span>{copyright || DEFAULT_COPYRIGHT}</span>
+            {copyright && <span data-testid="footer-copyright">{copyright}</span>}
             <span aria-hidden="true" className="hidden lg:inline text-neutral-600">
               ·
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--coral)] shrink-0" aria-hidden="true" />
-              <span>
-                {t("footer.licensed")} · {LICENSE_NUMBER}
+              <ShieldCheck
+                className="w-3.5 h-3.5 text-[var(--coral)] shrink-0"
+                aria-hidden="true"
+              />
+              <span data-testid="footer-licence">
+                {footer.legal.licenceLabel ? `${footer.legal.licenceLabel} · ` : ""}
+                {licence}
               </span>
             </span>
-            <span aria-hidden="true" className="hidden lg:inline text-neutral-600">
-              ·
-            </span>
-            <Link
-              to="/legal-note"
-              className="text-neutral-200 hover:text-[var(--coral)] underline decoration-neutral-600 underline-offset-4 transition-colors"
-            >
-              {t("footer.legal")}
-            </Link>
+            {footer.legal.legalText && footer.legal.legalUrl && (
+              <>
+                <span aria-hidden="true" className="hidden lg:inline text-neutral-600">
+                  ·
+                </span>
+                <FooterLink
+                  href={footer.legal.legalUrl}
+                  className="text-neutral-200 hover:text-[var(--coral)] underline decoration-neutral-600 underline-offset-4 transition-colors"
+                >
+                  {footer.legal.legalText}
+                </FooterLink>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -242,7 +261,7 @@ export function Footer({ lang }: { lang?: string }) {
           className="justify-self-center flex items-center gap-2 px-3.5 sm:px-5 py-1.5 md:py-2 rounded-full border-2 border-[var(--coral)] bg-black text-[var(--coral)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 cursor-pointer shadow-md group"
         >
           <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-center leading-tight">
-            {isExpanded ? t("footer.lessInfo") : t("footer.moreInfo")}
+            {isExpanded ? footer.bar.lessInfo : footer.bar.moreInfo}
           </span>
           {isExpanded ? (
             <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-y-0.5" />
@@ -253,16 +272,18 @@ export function Footer({ lang }: { lang?: string }) {
 
         {/* Right: Legal Note & Copyright */}
         <div className="justify-self-end hidden md:flex items-center gap-3 text-xs lg:text-sm font-medium uppercase tracking-tight text-neutral-200 text-right whitespace-nowrap">
-          <Link
-            to="/legal-note"
-            className="hover:text-[var(--coral)] transition-colors underline decoration-neutral-600 underline-offset-4"
-          >
-            {t("footer.legalShort")}
-          </Link>
+          {footer.bar.legalText && footer.bar.legalUrl && (
+            <FooterLink
+              href={footer.bar.legalUrl}
+              className="hover:text-[var(--coral)] transition-colors underline decoration-neutral-600 underline-offset-4"
+            >
+              {footer.bar.legalText}
+            </FooterLink>
+          )}
           <span className="hidden xl:inline text-neutral-600" aria-hidden="true">
             |
           </span>
-          <span className="hidden xl:inline">{copyright || DEFAULT_COPYRIGHT}</span>
+          <span className="hidden xl:inline">{copyright}</span>
         </div>
       </div>
     </footer>

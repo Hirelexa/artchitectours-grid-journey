@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { resolvePalette, usePalette } from "@/lib/palette";
-import { fetchCmsPage, fetchSeoOverrides, getCmsSection } from "@/lib/api";
+import { fetchCmsPage, fetchLicenceNumber, fetchSeoOverrides, getCmsSection } from "@/lib/api";
+import { footerContent } from "@/lib/footerContent";
 import { parseMainMenu } from "@/lib/siteMenu";
 import { parseHeaderMarquee } from "@/components/site/HeaderMarquee";
 import { setSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
@@ -128,12 +129,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   //  - the Admin → SEO overrides (#16), installed for buildHead() in head().
   loader: async ({ deps }) => {
     const lang = cmsLang();
-    const [page, langPage, seo] = await Promise.all([
+    const [page, langPage, seo, footerPage, licenceNumber] = await Promise.all([
       fetchCmsPage("global-header", "ENG").catch(() => undefined),
       lang === "ENG"
         ? Promise.resolve(undefined)
         : fetchCmsPage("global-header", lang).catch(() => undefined),
       fetchSeoOverrides(lang).catch((): SeoOverrideMap => ({})),
+      // QA 12/12 batch 2 #6: the footer is edited in Admin → Content → Global
+      // footer and rendered with the first HTML (it was fetched in the browser).
+      fetchCmsPage("global-footer", lang).catch(() => undefined),
+      // #7: the licence number, one setting for footer, legal note and terms.
+      fetchLicenceNumber().catch(() => null),
     ]);
     const menu = parseMainMenu(
       getCmsSection(lang === "ENG" ? page : langPage, "main_menu")?.items,
@@ -159,6 +165,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       menu,
       seo: seo ?? {},
       headerMarquee,
+      // Built here, on the server: the footer email reaches the page only as
+      // parts (anti-spam, client 02/12 §1.5).
+      footer: footerContent(footerPage),
+      licenceNumber,
     };
   },
   head: ({ matches, loaderData }) => {
