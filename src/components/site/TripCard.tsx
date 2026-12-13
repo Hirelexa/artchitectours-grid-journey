@@ -68,6 +68,8 @@ export type TripAddon = {
 
 export type Trip = {
   slug: string;
+  /** Last change in the admin (ISO 8601), for the sitemap. */
+  updatedAt?: string;
   destination: string;
   /** Name of the trip's destination record (Admin → Destinations). */
   city?: string;

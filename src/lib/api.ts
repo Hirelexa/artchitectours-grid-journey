@@ -4,7 +4,12 @@ import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 import { cmsLang, getSiteLang } from "@/lib/i18n";
 import { countLabel, localizeDuration } from "@/lib/localize";
-import { parseSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
+import {
+  parseSeoOverrides,
+  parseSeoPages,
+  type SeoOverrideMap,
+  type SeoPagePayload,
+} from "@/lib/seoOverrides";
 import { sanitizeFrame, type ImageFrame } from "@/lib/frame";
 import { formatDateRangeDMY } from "@/lib/dates";
 import { LEGACY_PAST_SLUGS, staticFallbackTrips } from "@/lib/tripTypes";
@@ -20,6 +25,7 @@ if (typeof process !== "undefined" && process.env) {
 
 // Trip listing/detail + bookings live in we_travel_service (see lib/apiBase).
 import { WE_TRAVEL_API_BASE_URL, WE_TRAVEL_API_ROOT_URL } from "@/lib/apiBase";
+import { parseLandingPage, type LandingPage } from "@/lib/landing";
 // Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
 // to trip-service, which already implements them.
 const TRIP_SERVICE_API_BASE_URL =
@@ -62,6 +68,8 @@ export type PublicTourDeparture = {
 
 type PublicTourListItem = {
   slug: string;
+  /** Last change of the trip (ISO 8601) — sitemap <lastmod> (SEO Phase 1). */
+  updatedAt?: string | null;
   title: string;
   city: string;
   country?: string | null;
@@ -896,6 +904,7 @@ export function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem
 
   return {
     slug: item.slug,
+    updatedAt: item.updatedAt ?? undefined,
     tripType,
     searchText: item.searchText ?? undefined,
     mapCategoryOverride: isCatalog ? "catalog" : undefined,
@@ -3097,18 +3106,48 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
 const SEO_OVERRIDES_TTL = 5 * 60_000;
 const seoOverridesCache = new Map<string, { data: SeoOverrideMap; expires: number }>();
 
+const SEO_LOCALES: Record<string, string> = { ENG: "en", ESP: "es", FRA: "fr", PORT: "pt", CAT: "ca" };
+const seoRobotsCache = new Map<string, string>();
+
+type SeoPagesResponse = {
+  pages?: Record<string, SeoPagePayload>;
+  robots?: { extra?: string | null } | null;
+};
+
+/**
+ * SEO Management Phase 1: Admin → SEO (backend table seo_pages, published
+ * rows of this site and language). Falls back to the older CMS page `seo`
+ * while the backend endpoint is not deployed (404).
+ */
 async function fetchSeoOverridesInternal(lang: string): Promise<SeoOverrideMap> {
   const key = (lang || "ENG").toUpperCase();
   const cached = seoOverridesCache.get(key);
   if (cached && cached.expires > Date.now()) return cached.data;
+  const locale = SEO_LOCALES[key] ?? key.toLowerCase();
   try {
-    const page = await fetchCmsPageInternal("seo", key);
-    const data = parseSeoOverrides(page, (url) => fixImageUrl(url));
+    let data: SeoOverrideMap;
+    try {
+      const res = await apiFetch<SeoPagesResponse>(
+        `/seo/pages?site=trips&locale=${encodeURIComponent(locale)}`,
+      );
+      data = parseSeoPages(res?.pages, (url) => fixImageUrl(url));
+      seoRobotsCache.set(key, (res?.robots?.extra ?? "").toString());
+    } catch {
+      const page = await fetchCmsPageInternal("seo", key);
+      data = parseSeoOverrides(page, (url) => fixImageUrl(url));
+    }
     seoOverridesCache.set(key, { data, expires: Date.now() + SEO_OVERRIDES_TTL });
     return data;
   } catch {
     return cached?.data ?? {};
   }
+}
+
+/** Extra robots.txt rules from Admin → SEO (fetched with the SEO overrides). */
+async function fetchSeoRobotsExtraInternal(lang: string): Promise<string> {
+  const key = (lang || "ENG").toUpperCase();
+  await fetchSeoOverridesInternal(lang);
+  return seoRobotsCache.get(key) ?? "";
 }
 
 export function getCmsSection(
@@ -3670,6 +3709,75 @@ export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage
 /** Admin → SEO overrides of this site's language (path → override). */
 export async function fetchSeoOverrides(lang: string = cmsLang()): Promise<SeoOverrideMap> {
   return getSeoOverridesServer({ data: lang });
+}
+
+// ── SEO Phase 2: city / country landing pages (lib/landing.ts) ──────────────
+const LANDING_LIST_TTL = 60_000;
+let landingListCache: { at: number; value: LandingPage[] } | null = null;
+
+export type LandingLookup = {
+  page: LandingPage | null;
+  /** The path is this page in another language: its path in this one (301). */
+  redirect: string | null;
+};
+
+async function fetchLandingPageInternal(path: string): Promise<LandingLookup> {
+  const locale = getSiteLang();
+  try {
+    const raw = await apiFetch<{ redirect?: unknown }>(
+      `/seo/landing?site=trips&locale=${locale}&path=${encodeURIComponent(path)}`,
+    );
+    const redirect =
+      typeof raw?.redirect === "string" && raw.redirect.startsWith("/") ? raw.redirect : null;
+    return { page: redirect ? null : parseLandingPage(raw, (url) => fixImageUrl(url)), redirect };
+  } catch {
+    return { page: null, redirect: null }; // not published / API unavailable: 404
+  }
+}
+
+async function fetchLandingPagesInternal(): Promise<LandingPage[]> {
+  if (landingListCache && Date.now() - landingListCache.at < LANDING_LIST_TTL) {
+    return landingListCache.value;
+  }
+  try {
+    const body = await apiFetch<{ items?: unknown[] }>(
+      `/seo/landing/list?site=trips&locale=${getSiteLang()}`,
+    );
+    const value = (body?.items ?? [])
+      .map((raw) => parseLandingPage(raw, (url) => fixImageUrl(url)))
+      .filter((p): p is LandingPage => p !== null);
+    landingListCache = { at: Date.now(), value };
+    return value;
+  } catch {
+    return landingListCache?.value ?? [];
+  }
+}
+
+const getLandingPageServer = createServerFn({ method: "GET" })
+  .validator((path: string) => String(path || ""))
+  .handler(async ({ data }) => fetchLandingPageInternal(data));
+
+const getLandingPagesServer = createServerFn({ method: "GET" }).handler(async () =>
+  fetchLandingPagesInternal(),
+);
+
+/** The published landing page at `path` in this site's language (or where it lives in this language). */
+export async function fetchLandingPage(path: string): Promise<LandingLookup> {
+  return getLandingPageServer({ data: path });
+}
+
+/** Every published landing page in this site's language (sitemap, breadcrumbs). */
+export async function fetchLandingPages(): Promise<LandingPage[]> {
+  return getLandingPagesServer().catch(() => []);
+}
+
+const getSeoRobotsExtraServer = createServerFn({ method: "GET" })
+  .validator((lang: string) => lang)
+  .handler(async ({ data }) => fetchSeoRobotsExtraInternal(data));
+
+/** Extra robots.txt rules typed in Admin → SEO → Robots (this site). */
+export async function fetchSeoRobotsExtra(lang: string = cmsLang()): Promise<string> {
+  return getSeoRobotsExtraServer({ data: lang }).catch(() => "");
 }
 
 export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsForm | undefined> {

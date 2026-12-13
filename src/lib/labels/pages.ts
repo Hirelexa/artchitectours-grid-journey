@@ -146,6 +146,11 @@ export const PAGE_LABELS: Record<SiteLanguage, Record<string, string>> = {
     "pg.regionPage.tripsLabel": "Trips: {region}",
     "pg.regionPage.otherRegions": "Other regions",
     "pg.regionPage.browseAll": "Browse all trips",
+    "pg.landing.tripsLabel": "Trips: {place}",
+    "pg.landing.tripsHeading": "Architecture trips in {place}",
+    "pg.landing.noTrips":
+      "No trips are scheduled here at the moment. Browse all our trips or ask us for a tailor-made itinerary.",
+    "pg.landing.cities": "Cities",
     "pg.services.metaTitle": "Architecture Travel Services for Groups and Companies",
     "pg.services.metaDescription":
       "Architecture travel services: student trips for universities, custom itineraries for professional groups and corporate journeys, designed by architects.",
@@ -738,6 +743,11 @@ export const PAGE_LABELS: Record<SiteLanguage, Record<string, string>> = {
     "pg.regionPage.tripsLabel": "Viajes: {region}",
     "pg.regionPage.otherRegions": "Otras regiones",
     "pg.regionPage.browseAll": "Ver todos los viajes",
+    "pg.landing.tripsLabel": "Viajes: {place}",
+    "pg.landing.tripsHeading": "Viajes de arquitectura en {place}",
+    "pg.landing.noTrips":
+      "Ahora mismo no hay viajes programados aquí. Consulta todos nuestros viajes o pídenos un itinerario a medida.",
+    "pg.landing.cities": "Ciudades",
     "pg.services.metaTitle": "Servicios de viajes de arquitectura para grupos y empresas",
     "pg.services.metaDescription":
       "Servicios de viajes de arquitectura: viajes de estudiantes para universidades, itinerarios a medida para grupos profesionales y viajes corporativos, diseñados por arquitectos.",
@@ -1340,6 +1350,11 @@ export const PAGE_LABELS: Record<SiteLanguage, Record<string, string>> = {
     "pg.regionPage.tripsLabel": "Voyages : {region}",
     "pg.regionPage.otherRegions": "Autres régions",
     "pg.regionPage.browseAll": "Voir tous les voyages",
+    "pg.landing.tripsLabel": "Voyages : {place}",
+    "pg.landing.tripsHeading": "Voyages d'architecture à {place}",
+    "pg.landing.noTrips":
+      "Aucun voyage n'est programmé ici pour le moment. Découvrez tous nos voyages ou demandez-nous un itinéraire sur mesure.",
+    "pg.landing.cities": "Villes",
     "pg.services.metaTitle": "Services de voyages d'architecture pour groupes et entreprises",
     "pg.services.metaDescription":
       "Services de voyages d'architecture : voyages d'étudiants pour les universités, itinéraires sur mesure pour les groupes professionnels et voyages d'entreprise, conçus par des architectes.",

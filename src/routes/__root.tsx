@@ -22,6 +22,7 @@ import {
   buildHead,
   graphJsonLd,
   hreflangLinks,
+  hreflangLinksFor,
   organizationJsonLd,
   websiteJsonLd,
 } from "../lib/seo";
@@ -195,8 +196,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       jsonLd: graphJsonLd([organizationJsonLd(), websiteJsonLd()]),
     });
     // Same page on the English / Spanish / French deployments (client 25/11 #2.17).
-    const leafPath = (matches[matches.length - 1] as { pathname?: string } | undefined)?.pathname;
-    const alternates = isNotFound ? [] : hreflangLinks(leafPath || "/");
+    const leaf = matches[matches.length - 1] as
+      { pathname?: string; loaderData?: { hreflang?: Record<string, string> } } | undefined;
+    const leafPath = leaf?.pathname;
+    // SEO Phase 2: a landing page has its own path per language (and only its
+    // published languages); every other page has the same path everywhere.
+    const ownPaths = leaf?.loaderData?.hreflang;
+    const alternates = isNotFound
+      ? []
+      : ownPaths
+        ? hreflangLinksFor(ownPaths)
+        : hreflangLinks(leafPath || "/");
     return {
       meta: [
         { charSet: "utf-8" },

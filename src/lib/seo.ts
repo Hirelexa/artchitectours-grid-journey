@@ -70,55 +70,99 @@ export function serializeJsonLd(data: JsonLd | JsonLd[]): string {
 }
 
 export function buildHead(input: SeoInput) {
-  const canonical = canonicalUrl(input.path);
-  // Admin → SEO (CMS page `seo`, one section per path): a non-empty field
+  // Admin → SEO (seo_pages, SEO Management Phase 1): a non-empty field
   // replaces the built-in value; the title is used exactly as typed.
   const override =
     input.noindex || input.overridePath === false
       ? undefined
       : getSeoOverride(input.overridePath ?? input.path);
-  const title =
-    override?.title ?? (input.rawTitle ? input.title : `${input.title} | ${SITE_NAME}`);
+  const canonical = override?.canonical ?? canonicalUrl(input.path);
+  const title = override?.title ?? (input.rawTitle ? input.title : `${input.title} | ${SITE_NAME}`);
   const description = override?.description
     ? clampText(override.description, 320)
     : clampText(input.description);
+  const ogTitle = override?.ogTitle ?? title;
+  const ogDescription = override?.ogDescription
+    ? clampText(override.ogDescription, 320)
+    : description;
   const image =
     absoluteAssetUrl(override?.image ?? input.image ?? undefined) ??
     absoluteUrl(DEFAULT_OG_IMAGE_PATH);
   const forcedNoindex = Boolean(input.noindex) || Boolean(override?.noindex);
   const noindex = forcedNoindex || !IS_INDEXABLE;
+  const nofollow = !IS_INDEXABLE || Boolean(override?.nofollow);
 
+  // No <meta name="keywords">: ignored by search engines (keywords are
+  // editorial only in Admin → SEO).
   const meta: Tag[] = [
     { title },
     ...(description ? [{ name: "description", content: description }] : []),
-    ...(override?.keywords ? [{ name: "keywords", content: override.keywords }] : []),
-    {
-      name: "robots",
-      content: noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large",
-    },
+    { name: "robots", content: robotsContent(noindex, nofollow) },
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:type", content: input.type ?? "website" },
-    { property: "og:title", content: title },
-    ...(description ? [{ property: "og:description", content: description }] : []),
+    { property: "og:title", content: ogTitle },
+    ...(ogDescription ? [{ property: "og:description", content: ogDescription }] : []),
     { property: "og:url", content: canonical },
     { property: "og:image", content: image },
     ...(input.imageAlt ? [{ property: "og:image:alt", content: input.imageAlt }] : []),
     ...ogLocaleMeta(),
-    { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:title", content: title },
-    ...(description ? [{ name: "twitter:description", content: description }] : []),
+    { name: "twitter:card", content: override?.twitterCard ?? "summary_large_image" },
+    { name: "twitter:title", content: ogTitle },
+    ...(ogDescription ? [{ name: "twitter:description", content: ogDescription }] : []),
     { name: "twitter:image", content: image },
   ];
 
   // A noindexed page must not advertise a canonical (mixed signals); indexable
-  // pages always get a self-referencing absolute canonical.
+  // pages always get an absolute canonical (self-referencing unless the admin
+  // set another one).
   const links: Tag[] = forcedNoindex ? [] : [{ rel: "canonical", href: canonical }];
 
   const scripts: Array<{ type: string; children: string }> = [];
-  if (input.jsonLd) {
-    scripts.push({ type: "application/ld+json", children: serializeJsonLd(input.jsonLd) });
+  // Not for the site-wide defaults of the root layout (overridePath false).
+  const jsonLd =
+    forcedNoindex || input.overridePath === false
+      ? input.jsonLd
+      : withWebPage(input.jsonLd, { url: canonical, name: title, description });
+  if (jsonLd) {
+    scripts.push({ type: "application/ld+json", children: serializeJsonLd(jsonLd) });
   }
   return { meta, links, scripts };
+}
+
+export function robotsContent(noindex: boolean, nofollow: boolean): string {
+  if (noindex) return nofollow ? "noindex, nofollow" : "noindex, follow";
+  return `index, ${nofollow ? "nofollow" : "follow"}, max-image-preview:large`;
+}
+
+/**
+ * SEO Phase 1: every indexable page describes itself as a WebPage (the visible
+ * title / description, part of the WebSite). Added to the page's own graph.
+ */
+export function withWebPage(
+  jsonLd: JsonLd | JsonLd[] | undefined,
+  page: { url: string; name: string; description?: string },
+): JsonLd | JsonLd[] | undefined {
+  const node: JsonLd = {
+    "@type": "WebPage",
+    "@id": `${page.url}#webpage`,
+    url: page.url,
+    name: page.name,
+    ...(page.description ? { description: page.description } : {}),
+    inLanguage: getSiteLang(),
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+  };
+  if (!jsonLd) return graphJsonLd([node]);
+  if (Array.isArray(jsonLd)) {
+    return jsonLd.some((n) => n["@type"] === "WebPage") ? jsonLd : [...jsonLd, node];
+  }
+  if (Array.isArray(jsonLd["@graph"])) {
+    const graph = jsonLd["@graph"] as JsonLd[];
+    if (graph.some((n) => n["@type"] === "WebPage")) return jsonLd;
+    return { ...jsonLd, "@graph": [...graph, node] };
+  }
+  if (jsonLd["@type"] === "WebPage") return jsonLd;
+  const { "@context": _context, ...single } = jsonLd;
+  return graphJsonLd([single, node]);
 }
 
 /**
@@ -147,6 +191,28 @@ export function hreflangLinks(path: string): Tag[] {
     })),
     { rel: "alternate", hrefLang: "x-default", href: languageUrl("en", current, clean) },
   ];
+}
+
+/**
+ * SEO Phase 2: hreflang alternates of a page whose path differs per language
+ * (landing pages: /destinations/spain/barcelona ↔ /destinations/espana/barcelona).
+ * Only the languages listed (= published) are linked; x-default = English.
+ */
+export function hreflangLinksFor(paths: Readonly<Record<string, string>>): Tag[] {
+  const current = getSiteLang();
+  const links: Tag[] = SITE_LANGUAGES.filter((l) => paths[l.code]).map((l) => ({
+    rel: "alternate",
+    hrefLang: l.hreflang,
+    href: languageUrl(l.code, current, paths[l.code]),
+  }));
+  if (paths.en) {
+    links.push({
+      rel: "alternate",
+      hrefLang: "x-default",
+      href: languageUrl("en", current, paths.en),
+    });
+  }
+  return links;
 }
 
 /** Head for pages that must never be indexed (login, booking flow, 404). */
