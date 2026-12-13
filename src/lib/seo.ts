@@ -193,6 +193,28 @@ export function hreflangLinks(path: string): Tag[] {
   ];
 }
 
+/**
+ * SEO Phase 2: hreflang alternates of a page whose path differs per language
+ * (landing pages: /destinations/spain/barcelona ↔ /destinations/espana/barcelona).
+ * Only the languages listed (= published) are linked; x-default = English.
+ */
+export function hreflangLinksFor(paths: Readonly<Record<string, string>>): Tag[] {
+  const current = getSiteLang();
+  const links: Tag[] = SITE_LANGUAGES.filter((l) => paths[l.code]).map((l) => ({
+    rel: "alternate",
+    hrefLang: l.hreflang,
+    href: languageUrl(l.code, current, paths[l.code]),
+  }));
+  if (paths.en) {
+    links.push({
+      rel: "alternate",
+      hrefLang: "x-default",
+      href: languageUrl("en", current, paths.en),
+    });
+  }
+  return links;
+}
+
 /** Head for pages that must never be indexed (login, booking flow, 404). */
 export function privateHead(title: string, description?: string) {
   return buildHead({ title, description, path: "/", noindex: true });

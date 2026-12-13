@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { fetchDestinations, fetchMotTrips, fetchSeoOverrides, fetchTrips } from "@/lib/api";
+import {
+  fetchDestinations,
+  fetchLandingPages,
+  fetchMotTrips,
+  fetchSeoOverrides,
+  fetchTrips,
+} from "@/lib/api";
 import { normaliseSeoPath, type SeoOverrideMap } from "@/lib/seoOverrides";
 import { groupTripsByRegion } from "@/lib/regions";
 import { canonicalUrl } from "@/lib/seo";
@@ -78,6 +84,10 @@ async function buildSitemap(): Promise<string> {
     }
   } catch (error) {
     console.error("[sitemap] trips API unavailable, static pages only", error);
+  }
+  // SEO Phase 2: published city / country landing pages of this language.
+  for (const page of await fetchLandingPages()) {
+    push(entry(page.path, page.pageType === "city" ? "0.7" : "0.6", page.updatedAt));
   }
   try {
     const seen = new Set<string>();

@@ -25,6 +25,7 @@ if (typeof process !== "undefined" && process.env) {
 
 // Trip listing/detail + bookings live in we_travel_service (see lib/apiBase).
 import { WE_TRAVEL_API_BASE_URL, WE_TRAVEL_API_ROOT_URL } from "@/lib/apiBase";
+import { parseLandingPage, type LandingPage } from "@/lib/landing";
 // Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
 // to trip-service, which already implements them.
 const TRIP_SERVICE_API_BASE_URL =
@@ -3708,6 +3709,66 @@ export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage
 /** Admin → SEO overrides of this site's language (path → override). */
 export async function fetchSeoOverrides(lang: string = cmsLang()): Promise<SeoOverrideMap> {
   return getSeoOverridesServer({ data: lang });
+}
+
+// ── SEO Phase 2: city / country landing pages (lib/landing.ts) ──────────────
+const LANDING_LIST_TTL = 60_000;
+let landingListCache: { at: number; value: LandingPage[] } | null = null;
+
+export type LandingLookup = {
+  page: LandingPage | null;
+  /** The path is this page in another language: its path in this one (301). */
+  redirect: string | null;
+};
+
+async function fetchLandingPageInternal(path: string): Promise<LandingLookup> {
+  const locale = getSiteLang();
+  try {
+    const raw = await apiFetch<{ redirect?: unknown }>(
+      `/seo/landing?site=trips&locale=${locale}&path=${encodeURIComponent(path)}`,
+    );
+    const redirect =
+      typeof raw?.redirect === "string" && raw.redirect.startsWith("/") ? raw.redirect : null;
+    return { page: redirect ? null : parseLandingPage(raw, (url) => fixImageUrl(url)), redirect };
+  } catch {
+    return { page: null, redirect: null }; // not published / API unavailable: 404
+  }
+}
+
+async function fetchLandingPagesInternal(): Promise<LandingPage[]> {
+  if (landingListCache && Date.now() - landingListCache.at < LANDING_LIST_TTL) {
+    return landingListCache.value;
+  }
+  try {
+    const body = await apiFetch<{ items?: unknown[] }>(
+      `/seo/landing/list?site=trips&locale=${getSiteLang()}`,
+    );
+    const value = (body?.items ?? [])
+      .map((raw) => parseLandingPage(raw, (url) => fixImageUrl(url)))
+      .filter((p): p is LandingPage => p !== null);
+    landingListCache = { at: Date.now(), value };
+    return value;
+  } catch {
+    return landingListCache?.value ?? [];
+  }
+}
+
+const getLandingPageServer = createServerFn({ method: "GET" })
+  .validator((path: string) => String(path || ""))
+  .handler(async ({ data }) => fetchLandingPageInternal(data));
+
+const getLandingPagesServer = createServerFn({ method: "GET" }).handler(async () =>
+  fetchLandingPagesInternal(),
+);
+
+/** The published landing page at `path` in this site's language (or where it lives in this language). */
+export async function fetchLandingPage(path: string): Promise<LandingLookup> {
+  return getLandingPageServer({ data: path });
+}
+
+/** Every published landing page in this site's language (sitemap, breadcrumbs). */
+export async function fetchLandingPages(): Promise<LandingPage[]> {
+  return getLandingPagesServer().catch(() => []);
 }
 
 const getSeoRobotsExtraServer = createServerFn({ method: "GET" })

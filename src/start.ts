@@ -3,6 +3,7 @@ import { createStart, createMiddleware, createCsrfMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { resolveLegacyRedirect } from "./lib/redirects";
 import { getCmsRedirects, matchCmsRedirect, skipsCmsRedirects } from "./lib/cmsRedirects";
+import { deploymentLocale, getSeoRedirects, matchSeoRedirect } from "./lib/seoRedirects";
 import { isIndexableHost } from "./lib/site";
 
 /**
@@ -20,7 +21,26 @@ const legacyRedirectMiddleware = createMiddleware({ type: "request" }).server(
       // failing API just means none). Exact path match, checked first so the
       // admin's latest change wins over the static migration matrix.
       if (!skipsCmsRedirects(url.pathname)) {
-        const target = matchCmsRedirect(await getCmsRedirects(), url.pathname, url.search);
+        // SEO Phase 2: Admin → SEO → URL Redirects (all redirects of the site,
+        // per language, 301 or 302). The CMS list is the fallback while that
+        // endpoint is unavailable (older backend / API down).
+        const table = await getSeoRedirects(deploymentLocale());
+        if (table) {
+          const hit = matchSeoRedirect(table, url.pathname, url.search);
+          if (hit) {
+            return new Response(null, {
+              status: hit.status,
+              headers: {
+                Location: hit.location,
+                "Cache-Control": hit.status === 301 ? "public, max-age=300" : "no-store",
+                "X-Redirect-Reason": "seo-redirect",
+              },
+            });
+          }
+        }
+        const target = table
+          ? null
+          : matchCmsRedirect(await getCmsRedirects(), url.pathname, url.search);
         if (target) {
           return new Response(null, {
             status: 301,
