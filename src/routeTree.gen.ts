@@ -28,6 +28,7 @@ import { Route as BookSlugRouteImport } from './routes/book.$slug'
 import { Route as DestinationsRegionRouteImport } from './routes/destinations_.$region'
 import { Route as MakeYourOwnTripIndexRouteImport } from './routes/make-your-own-trip.index'
 import { Route as MakeYourOwnTripSlugRouteImport } from './routes/make-your-own-trip.$slug'
+import { Route as MyTripTokenRouteImport } from './routes/my-trip.$token'
 import { Route as PagesSlugRouteImport } from './routes/pages.$slug'
 import { Route as TripsIndexRouteImport } from './routes/trips.index'
 import { Route as TripsSlugRouteImport } from './routes/trips.$slug'
@@ -132,6 +133,11 @@ const MakeYourOwnTripSlugRoute = MakeYourOwnTripSlugRouteImport.update({
   path: '/make-your-own-trip/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyTripTokenRoute = MyTripTokenRouteImport.update({
+  id: '/my-trip/$token',
+  path: '/my-trip/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PagesSlugRoute = PagesSlugRouteImport.update({
   id: '/pages/$slug',
   path: '/pages/$slug',
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/book/$slug': typeof BookSlugRoute
   '/destinations/$region': typeof DestinationsRegionRoute
   '/make-your-own-trip/$slug': typeof MakeYourOwnTripSlugRouteWithChildren
+  '/my-trip/$token': typeof MyTripTokenRoute
   '/pages/$slug': typeof PagesSlugRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/trips/next-departures': typeof TripsNextDeparturesRoute
@@ -220,6 +227,7 @@ export interface FileRoutesByTo {
   '/world-map.svg': typeof WorldMapDotsvgRoute
   '/book/$slug': typeof BookSlugRoute
   '/destinations/$region': typeof DestinationsRegionRoute
+  '/my-trip/$token': typeof MyTripTokenRoute
   '/pages/$slug': typeof PagesSlugRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/trips/next-departures': typeof TripsNextDeparturesRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/book/$slug': typeof BookSlugRoute
   '/destinations_/$region': typeof DestinationsRegionRoute
   '/make-your-own-trip/$slug': typeof MakeYourOwnTripSlugRouteWithChildren
+  '/my-trip/$token': typeof MyTripTokenRoute
   '/pages/$slug': typeof PagesSlugRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/trips/next-departures': typeof TripsNextDeparturesRoute
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
     | '/book/$slug'
     | '/destinations/$region'
     | '/make-your-own-trip/$slug'
+    | '/my-trip/$token'
     | '/pages/$slug'
     | '/trips/$slug'
     | '/trips/next-departures'
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/world-map.svg'
     | '/book/$slug'
     | '/destinations/$region'
+    | '/my-trip/$token'
     | '/pages/$slug'
     | '/trips/$slug'
     | '/trips/next-departures'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/book/$slug'
     | '/destinations_/$region'
     | '/make-your-own-trip/$slug'
+    | '/my-trip/$token'
     | '/pages/$slug'
     | '/trips/$slug'
     | '/trips/next-departures'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   BookSlugRoute: typeof BookSlugRoute
   DestinationsRegionRoute: typeof DestinationsRegionRoute
   MakeYourOwnTripSlugRoute: typeof MakeYourOwnTripSlugRouteWithChildren
+  MyTripTokenRoute: typeof MyTripTokenRoute
   PagesSlugRoute: typeof PagesSlugRoute
   MakeYourOwnTripIndexRoute: typeof MakeYourOwnTripIndexRoute
   MyTripTasksTokenRoute: typeof MyTripTasksTokenRoute
@@ -508,6 +521,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MakeYourOwnTripSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-trip/$token': {
+      id: '/my-trip/$token'
+      path: '/my-trip/$token'
+      fullPath: '/my-trip/$token'
+      preLoaderRoute: typeof MyTripTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pages/$slug': {
       id: '/pages/$slug'
       path: '/pages/$slug'
@@ -613,6 +633,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookSlugRoute: BookSlugRoute,
   DestinationsRegionRoute: DestinationsRegionRoute,
   MakeYourOwnTripSlugRoute: MakeYourOwnTripSlugRouteWithChildren,
+  MyTripTokenRoute: MyTripTokenRoute,
   PagesSlugRoute: PagesSlugRoute,
   MakeYourOwnTripIndexRoute: MakeYourOwnTripIndexRoute,
   MyTripTasksTokenRoute: MyTripTasksTokenRoute,

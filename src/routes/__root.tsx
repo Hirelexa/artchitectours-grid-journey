@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { resolvePalette, usePalette } from "@/lib/palette";
 import { fetchCmsPage, fetchSeoOverrides, getCmsSection } from "@/lib/api";
 import { parseMainMenu } from "@/lib/siteMenu";
+import { parseHeaderMarquee } from "@/components/site/HeaderMarquee";
 import { setSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
 import {
   Outlet,
@@ -145,7 +146,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       mirrored = undefined;
     }
     const preview = (deps as { palette?: string }).palette;
-    return { palette: resolvePalette(preview, mirrored || theme?.title), menu, seo: seo ?? {} };
+    // QA 12/12 #6: the top ticker's settings (Global Header → Header Marquee)
+    // with the first HTML, like the menu — HeaderMarquee used to fetch them in
+    // the browser on every page and hid the text a few seconds after load.
+    const headerMarquee = parseHeaderMarquee(
+      getCmsSection(page, "marquee"),
+      lang === "ENG" ? undefined : getCmsSection(langPage, "marquee"),
+      lang === "ENG",
+    );
+    return {
+      palette: resolvePalette(preview, mirrored || theme?.title),
+      menu,
+      seo: seo ?? {},
+      headerMarquee,
+    };
   },
   head: ({ matches, loaderData }) => {
     // Runs before every child route's head() (server render and hydration),

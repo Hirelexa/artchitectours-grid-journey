@@ -102,6 +102,35 @@ export function normalizeContinent(rawContinent?: string | null): string {
   return CONTINENT_ALIASES[plain] ?? trimmed;
 }
 
+/** The map's region filters (Europe / Americas / Asia & ME). */
+export type RegionGroup = "europe" | "americas" | "asia-me" | "other";
+
+const REGION_GROUPS: ReadonlySet<string> = new Set(["europe", "americas", "asia-me", "other"]);
+
+/**
+ * Region group of a trip, the same in every language (QA 12/12 #5): the API's
+ * untranslated `regionCode` when it sends one, else the continent mapped to
+ * its English key by normalizeContinent (which knows the ES / FR labels). The
+ * map used to match the translated continent text itself, so "América",
+ * "Amérique" or "Architecture européenne" fell into no group and the region
+ * counts differed per language (EN Americas 10 / ES 1 / FR 0).
+ */
+export function regionGroup(trip: Pick<Trip, "continent" | "regionCode">): RegionGroup {
+  if (trip.regionCode && REGION_GROUPS.has(trip.regionCode)) return trip.regionCode as RegionGroup;
+  switch (normalizeContinent(trip.continent)) {
+    case "European Architecture":
+    case "Mediterranean-European Architecture":
+      return "europe";
+    case "America":
+      return "americas";
+    case "Asia and Oceania":
+    case "Africa and Middle East":
+      return "asia-me";
+    default:
+      return "other";
+  }
+}
+
 /**
  * Featured destinations (client 23/11 §8.2): the Admin's "Featured" switch of
  * the Trips destination records (lib/api only keeps trips/both records). A

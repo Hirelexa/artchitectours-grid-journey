@@ -56,6 +56,8 @@ export type PublicTourDeparture = {
   date: string;
   returnDate?: string | null;
   availableSlots: number;
+  /** Last day online booking is open (QA 12/12 #4, lib/bookingWindow). */
+  bookingClosesOn?: string | null;
 };
 
 type PublicTourListItem = {
@@ -64,6 +66,10 @@ type PublicTourListItem = {
   city: string;
   country?: string | null;
   continent?: string | null;
+  /** Untranslated region for the map filters (QA 12/12 #5). */
+  regionCode?: string | null;
+  /** Booking lead time (also on list items since QA 12/12 #4). */
+  bookingLeadDays?: number | null;
   lat?: number | null;
   lng?: number | null;
   heroImage: string;
@@ -157,6 +163,10 @@ type PublicTourDetail = PublicTourListItem & {
   bookingLeadDays?: number | null;
   cancellationTerms?: { period: string; charge: string }[];
   cancellationNote?: string | null;
+  /** Balance of a deposit booking due this many days before departure (QA 12/12 #4). */
+  balanceDueDays?: number | null;
+  /** Deposit per traveller the API charges for packages without their own. */
+  defaultDepositPerTraveler?: number | null;
   /** Served through a signed admin preview link (draft / unpublished trip). */
   isPreview?: boolean;
 };
@@ -724,6 +734,7 @@ export function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem
           date: d.date,
           returnDate: d.returnDate ?? undefined,
           availableSlots: d.availableSlots,
+          bookingClosesOn: d.bookingClosesOn ?? undefined,
         }))
       : item.departureDate
         ? [
@@ -892,6 +903,10 @@ export function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem
     city: item.city || undefined,
     country: resolvedCountry,
     continent: resolvedContinent,
+    // Untranslated region (QA 12/12 #5): this item's, else the English copy's
+    // on the ES/FR sites (the map fetches it for pin lookups anyway).
+    regionCode: item.regionCode ?? textSource?.regionCode ?? undefined,
+    bookingLeadDays: item.bookingLeadDays ?? undefined,
     image: fixImageUrl(item.heroImage),
     heroImageFrame: sanitizeFrame(item.heroImageFrame),
     month: isCatalog ? "" : finalMonth,
@@ -1081,6 +1096,8 @@ export function toTripDetail(item: PublicTourDetail): Trip {
     cancellationTerms: (item.cancellationTerms ?? []).filter((r) => r && (r.period || r.charge)),
     cancellationNote: item.cancellationNote ?? null,
     bookingLeadDays: item.bookingLeadDays ?? null,
+    balanceDueDays: item.balanceDueDays ?? null,
+    defaultDepositPerTraveler: item.defaultDepositPerTraveler ?? null,
     isPreview: Boolean(item.isPreview),
     included: item.included?.length
       ? item.included.map(cleanRawMarkup)
@@ -1808,16 +1825,23 @@ const MOT_MAP_COORDS: Record<
   "lyon-and-basel": { lat: 45.764, lng: 4.8357, country: "France", continent: "Europe" }, // Lyon
 };
 
-export function motTripToMapTrip(mot: MotTripListItem): Trip {
+/**
+ * `english`: the same MOT trip from the untranslated list (ES / FR sites).
+ * Pin place and region are looked up by name, and the dictionary knows the
+ * English names only: the Spanish "Dubái" / French "Dubaï" fell back to
+ * Europe and a Paris pin (QA 12/12 #5 — the map's region counts differed).
+ */
+export function motTripToMapTrip(mot: MotTripListItem, english?: MotTripListItem): Trip {
   const destination = mot.destination || mot.title || "Custom Architecture Trip";
   const cleanSlug = mot.slug
     .toLowerCase()
     .replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "");
   const forced = MOT_MAP_COORDS[normalizeMotSlug(cleanSlug)] ?? MOT_MAP_COORDS[cleanSlug];
+  const place = english ?? mot;
   const resolved = resolveTripCoords({
     slug: mot.slug,
-    title: mot.title,
-    city: mot.destination || "",
+    title: place.title,
+    city: place.destination || "",
     country: "",
     heroImage: mot.hero_image || "",
     gallery: mot.gallery || [],
@@ -1960,7 +1984,21 @@ export async function fetchMapTripsInternal(): Promise<Trip[]> {
     return !standardSlugs.has(clean) && !standardSlugs.has(raw);
   });
 
-  const motMapTrips = uniqueMotList.map(motTripToMapTrip);
+  // ES / FR: place the pins from the English names (see motTripToMapTrip).
+  let motEnglish: Map<string, MotTripListItem> | null = null;
+  if (getSiteLang() !== "en" && uniqueMotList.length) {
+    try {
+      const en = await apiFetch<MotTripListItem[]>(
+        "/mot/public/trips",
+        undefined,
+        WE_TRAVEL_API_ROOT_URL,
+      );
+      motEnglish = Array.isArray(en) ? new Map(en.map((m) => [m.slug, m])) : null;
+    } catch {
+      motEnglish = null; // best effort: the translated names, as before
+    }
+  }
+  const motMapTrips = uniqueMotList.map((m) => motTripToMapTrip(m, motEnglish?.get(m.slug)));
 
   return [...standardTrips, ...motMapTrips];
 }
@@ -2115,6 +2153,8 @@ export interface MotTrip {
   addons: MotAddon[];
   itinerary: MotItineraryDay[];
   highlights: MotHighlight[];
+  /** Admin → Site settings → Booking defaults → insurance clauses PDF (QA 12/12 #3). */
+  insurance_clauses_url?: string | null;
 }
 
 export interface MotAvailableDates {
@@ -3803,6 +3843,75 @@ export type ParticipantTasksPage = {
   stages: ParticipantTaskStage[];
   responses: ParticipantTaskAnswer[];
 };
+
+/** A booking's private itinerary page (QA 12/12 #1): the voucher email's
+ *  "View Full Trip Itinerary" opens /my-trip/<token>. */
+export type MyTripPage = {
+  kind: "mot";
+  reference: string;
+  status: string;
+  approval: string;
+  language: string;
+  customerName: string;
+  tripTitle: string;
+  destination: string;
+  heroImage?: string | null;
+  tripUrl?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  travelers: number;
+  days: {
+    day: number;
+    date?: string | null;
+    title: string;
+    body: string;
+    imageUrl?: string | null;
+  }[];
+  hotels: {
+    city: string;
+    name: string;
+    nights: number;
+    stars?: number | null;
+    board?: string | null;
+    imageUrl?: string | null;
+    checkIn?: string | null;
+    checkOut?: string | null;
+    ownHotel: boolean;
+  }[];
+  addons: { name: string; quantity: number }[];
+  flights?: {
+    airline?: string | null;
+    pnr?: string | null;
+    outbound?: MyTripFlightLeg | null;
+    inbound?: MyTripFlightLeg | null;
+  } | null;
+  payments: {
+    currency: string;
+    grandTotal: number;
+    paid: number;
+    balance: number;
+    schedule: { name: string; dueDate?: string | null; amount: number; status: string }[];
+  };
+};
+
+export type MyTripFlightLeg = {
+  from?: string | null;
+  to?: string | null;
+  departure?: string | null;
+  arrival?: string | null;
+  flightNumber?: string | null;
+};
+
+/** Straight from the browser, like the tasks page: private, never cached. */
+export async function fetchMyTrip(token: string): Promise<MyTripPage> {
+  const lang = getSiteLang();
+  const res = await fetch(
+    `${WE_TRAVEL_API_BASE_URL}/my-trip/${encodeURIComponent(token)}${lang !== "en" ? `?lang=${lang}` : ""}`,
+    { cache: "no-store" },
+  );
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
 
 const TASKS_URL = `${WE_TRAVEL_API_BASE_URL}/participant-tasks`;
 
