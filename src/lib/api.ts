@@ -3549,6 +3549,26 @@ const getCmsPageServer = createServerFn({ method: "GET" })
     return fetchCmsPageInternal(data.slug, lang);
   });
 
+// QA 12/12 batch 2 #7: the travel-agency licence number, one global setting
+// (Admin → Site settings → Company). null until it is set there.
+async function fetchLicenceNumberInternal(): Promise<string | null> {
+  try {
+    const res = await apiFetch<{ licenceNumber?: string | null }>("/settings/company");
+    const value = (res?.licenceNumber || "").trim();
+    return value || null;
+  } catch {
+    return null;
+  }
+}
+
+const getLicenceNumberServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchLicenceNumberInternal();
+});
+
+export async function fetchLicenceNumber(): Promise<string | null> {
+  return getLicenceNumberServer();
+}
+
 const getSeoOverridesServer = createServerFn({ method: "GET" })
   .validator((lang: string) => lang)
   .handler(async ({ data }) => {

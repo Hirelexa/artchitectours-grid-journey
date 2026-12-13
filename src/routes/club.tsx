@@ -12,44 +12,27 @@ import {
   CalendarDays,
   Stamp,
 } from "lucide-react";
-import passportCover from "@/assets/contact-passport.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
 import { fetchCmsPage, getCmsSection, createInquiry, fixImageUrl } from "@/lib/api";
+import { cmsText, cmsWithDefaults } from "@/lib/cmsContent";
+import { clubDefaults } from "@/lib/cmsDefaults/club";
 import { siteIcon, isIconImage } from "@/lib/siteIcons";
-import { t, tf, getSiteLang, siteLanguageName } from "@/lib/i18n";
+import { t, siteLanguageName } from "@/lib/i18n";
 import { LEGAL_NOTE_URL } from "@/lib/site";
 import { track } from "@/lib/analytics";
 import {
   CLUB_JOIN_ID,
   CLUB_PASSPORT_ID,
-  DEFAULT_PASSPORT_TRIPS,
-  DEFAULT_PASSPORT_VISITS,
   classifyClubSubmitError,
-  looksEnglish,
   passportSafeHref,
-  stampWording,
   type ClubSubmitError,
 } from "@/lib/clubPassport";
 
 export const Route = createFileRoute("/club")({
-  loader: async () => {
-    // The Passport is a Club benefit (client 02/12 §1.3). Its discount tiers,
-    // note and picture are still edited in Admin → Content → Contact Page →
-    // Passport sections, so they are read from there.
-    const [cmsPage, contactCms] = await Promise.all([
-      fetchCmsPage("club").catch(() => null),
-      fetchCmsPage("contact").catch(() => null),
-    ]);
-    // Only the Passport sections: the loader data is serialised into the page,
-    // and the other Contact sections carry the plain email address (client
-    // 02/12 §1.5 wants it anti-robot formatted).
-    const PASSPORT_KEYS = new Set(["passport", "passport_trips", "passport_visits"]);
-    const contactPage = contactCms
-      ? { ...contactCms, sections: contactCms.sections.filter((s) => PASSPORT_KEYS.has(s.sectionKey)) }
-      : null;
-    return { cmsPage, contactPage };
-  },
+  // QA 12/12 batch 2: everything on this page — the Passport block and its
+  // discount tables included — is edited in Admin → Content → Club page.
+  loader: async () => ({ cmsPage: (await fetchCmsPage("club").catch(() => null)) ?? null }),
   head: () =>
     buildHead({
       title: "Architecture Trips Club",
@@ -61,65 +44,6 @@ export const Route = createFileRoute("/club")({
     }),
   component: ClubPage,
 });
-
-/** Privilege cards shown when Admin → Content → Club → Privileges is empty (site language). */
-const defaultPrivileges = () => [
-  {
-    tag: "01",
-    title: t("fm.club.priv1Title", "Private Curated Access"),
-    desc: t(
-      "fm.club.priv1Desc",
-      "Step beyond public facades into private modernist residences, master archives, and working architecture studios normally closed to the public.",
-    ),
-    icon: Building2,
-    customImage: null,
-  },
-  {
-    tag: "02",
-    title: t("fm.club.priv2Title", "Architect-Led Salons"),
-    desc: t(
-      "fm.club.priv2Desc",
-      "Intimate dinners, keynote conversations, and private vernissages hosted by leading architects, historians, and urbanists in each host city.",
-    ),
-    icon: Users,
-    customImage: null,
-  },
-  {
-    tag: "03",
-    title: t("fm.club.priv3Title", "Priority Booking & Bespoke Advisory"),
-    desc: t(
-      "fm.club.priv3Desc",
-      "Guaranteed access and first-call status on strictly limited departures (max 12-16 participants), plus tailored travel advisory for your private trips.",
-    ),
-    icon: Compass,
-    customImage: null,
-  },
-  {
-    tag: "04",
-    // Client 27/10 #3: no accreditation / exclusive-access promise (proposed text).
-    title: t("fm.club.priv4Title", "Biennales & architecture events"),
-    desc: t(
-      "fm.club.priv4Desc",
-      "Trips built around the major architecture biennials and events — such as the Oslo Architecture Triennale, the Venice Biennale and Milan Design Week — with architect-led visits of the exhibitions and the city.",
-    ),
-    icon: CalendarDays,
-    customImage: null,
-  },
-];
-
-/** The default Passport tiers ("From 2 trips" / "5% off"…) in the site language. */
-function localTier([tier, discount]: [string, string]): [string, string] {
-  const m = tier.match(/^From (\S+) (trips|visits)$/);
-  const d = discount.match(/^(\d+)% off$/);
-  return [
-    m ? tf(m[2] === "trips" ? "fm.club.fromTrips" : "fm.club.fromVisits", { n: m[1] }) : tier,
-    d
-      ? tf("fm.club.percentOff", { p: d[1] })
-      : discount === "Free tour"
-        ? t("fm.club.freeTour", "Free tour")
-        : discount,
-  ];
-}
 
 /**
  * Client 05/12 #3: Admin → Content → Club → Privileges → "Picture" is stored
@@ -144,14 +68,30 @@ function resolvePrivilegeIcon(iconName?: string | null, fallbackIdx = 0) {
 
 function ClubPage() {
   const loaderData = Route.useLoaderData();
-  const cmsPage = loaderData.cmsPage ?? undefined;
-  const contactPage = loaderData.contactPage ?? undefined;
-  const hero = getCmsSection(cmsPage, "hero");
-  const heroCta = getCmsSection(cmsPage, "hero_cta");
-  const privilegesSec = getCmsSection(cmsPage, "privileges");
-  const passportSec = getCmsSection(cmsPage, "passport_benefit");
-  const ctaSec = getCmsSection(cmsPage, "membership_cta");
-  const formSec = getCmsSection(cmsPage, "membership_form");
+  const cms = cmsWithDefaults(loaderData.cmsPage, "club", clubDefaults());
+  const sec = (key: string) => getCmsSection(cms, key);
+  const hero = sec("hero");
+  const heroCta = sec("hero_cta");
+  const privilegesSec = sec("privileges");
+  const passportSec = sec("passport_benefit");
+  const bannerSec = sec("passport_banner");
+  const footerSec = sec("passport_footer");
+  const ctaSec = sec("membership_cta");
+  const formSec = sec("membership_form");
+  const messagesSec = sec("membership_messages");
+  const privacySec = sec("membership_privacy");
+
+  // Form fields (#2): label / placeholder per field, keyed by the item's link_url.
+  const fieldText = new Map(
+    (sec("membership_fields")?.items ?? []).map((i) => [
+      (i.linkUrl || "").trim(),
+      { label: i.title ?? "", placeholder: i.subtitle ?? "" },
+    ]),
+  );
+  const field = (key: string) => fieldText.get(key) ?? { label: "", placeholder: "" };
+  const professions = (sec("membership_professions")?.items ?? [])
+    .map((i) => ({ value: (i.linkUrl || i.title || "").trim(), label: (i.title || "").trim() }))
+    .filter((o) => o.value && o.label);
 
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -159,7 +99,7 @@ function ClubPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    profession: "architect",
+    profession: professions[0]?.value ?? "",
     city: "",
     notes: "",
   });
@@ -204,139 +144,99 @@ function ClubPage() {
     }
   };
 
-  const heroTitle = hero?.title?.trim() || "Architecture Trips CLUB";
-  const heroSubtitle =
-    hero?.subtitle?.trim() ||
-    hero?.body?.trim() ||
-    t(
-      "fm.club.heroSubtitle",
-      "An exclusive private collective connecting architects, urbanists, and discerning cultural travellers with access to private masterpieces worldwide.",
-    );
-  const heroEyebrow =
-    (hero?.body && hero?.subtitle ? hero.body.trim() : null) ||
-    t("fm.club.heroEyebrow", "Private Members Collective");
-  const heroImage =
-    hero?.imageUrl?.trim() ||
-    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80";
+  const heroTitle = cmsText(hero, "title");
+  const heroSubtitle = cmsText(hero, "subtitle");
+  const heroEyebrow = cmsText(hero, "body");
+  const heroImage = cmsText(hero, "imageUrl");
 
-  const heroPrimaryText =
-    heroCta?.title?.trim() || t("fm.club.heroPrimary", "Apply for Membership");
+  const heroPrimaryText = cmsText(heroCta, "title");
   // CMS links never lead to a separate passport page: those go to the form below.
   const joinAnchor = `#${CLUB_JOIN_ID}`;
-  const heroPrimaryLink = passportSafeHref(heroCta?.subtitle?.trim() || joinAnchor, joinAnchor);
-  const heroSecondaryText =
-    heroCta?.body?.trim() || t("fm.club.heroSecondary", "Member Privileges");
+  const heroPrimaryLink = passportSafeHref(
+    cmsText(heroCta, "subtitle").trim() || joinAnchor,
+    joinAnchor,
+  );
+  const heroSecondaryText = cmsText(heroCta, "body");
   const heroSecondaryLink = passportSafeHref(
-    heroCta?.imageUrl?.trim() || "#privileges",
+    cmsText(heroCta, "imageUrl").trim() || "#privileges",
     joinAnchor,
   );
 
-  const privilegesSubtitle =
-    privilegesSec?.subtitle?.trim() || t("fm.club.privilegesSubtitle", "Privileges & Benefits");
-  const privilegesTitle =
-    privilegesSec?.title?.trim() || t("fm.club.privilegesTitle", "Why Join the Club");
-  const privilegesBody =
-    privilegesSec?.body?.trim() ||
-    t(
-      "fm.club.privilegesBody",
-      "Designed for architects, designers, collectors, and travellers who view cities not as tourist itineraries, but as living masterworks of human genius.",
-    );
+  const privilegesSubtitle = cmsText(privilegesSec, "subtitle");
+  const privilegesTitle = cmsText(privilegesSec, "title");
+  const privilegesBody = cmsText(privilegesSec, "body");
 
-  const privilegeCards =
-    privilegesSec?.items && privilegesSec.items.length > 0
-      ? privilegesSec.items.map((item, idx) => ({
-          tag: item.subtitle?.trim() || `0${idx + 1}`,
-          title: item.title?.trim() || tf("fm.club.privilegeN", { n: `0${idx + 1}` }),
-          desc: item.body?.trim() || "",
-          icon: resolvePrivilegeIcon(item.imageUrl, idx),
-          customImage: isIconImage(item.imageUrl) ? item.imageUrl : null,
-          picture: privilegePicture(item.linkUrl),
-        }))
-      : defaultPrivileges().map((p) => ({ ...p, picture: null as string | null }));
+  const privilegeCards = (privilegesSec?.items ?? []).map((item, idx) => ({
+    tag: item.subtitle ?? "",
+    title: item.title ?? "",
+    desc: item.body ?? "",
+    icon: resolvePrivilegeIcon(item.imageUrl, idx),
+    customImage: isIconImage(item.imageUrl) ? item.imageUrl : null,
+    picture: privilegePicture(item.linkUrl),
+  }));
 
   // Client 02/12 §1.3: the Passport is a dedicated Club benefit, included with
   // membership — no separate passport registration. Its CTA goes to the
-  // membership form (#join). Text: Admin → Content → Club → Passport benefit;
-  // tiers, note and picture: Admin → Content → Contact Page → Passport sections.
-  const contactPassportSec = getCmsSection(contactPage, "passport");
-  const passportTripsSec = getCmsSection(contactPage, "passport_trips");
-  const passportVisitsSec = getCmsSection(contactPage, "passport_visits");
-  const tiers = (items: { title?: string | null; body?: string | null }[] | undefined) =>
-    (items ?? [])
+  // membership form (#join). QA 12/12 batch 2 #3: banner, steps, both discount
+  // tables, footnote and CTA are edited in Admin → Content → Club page.
+  const tiers = (key: string) =>
+    (sec(key)?.items ?? [])
       .map((i) => [i.title?.trim() || "", i.body?.trim() || ""] as [string, string])
       .filter(([tier, discount]) => tier && discount);
-  const passportTrips = tiers(passportTripsSec?.items);
-  const passportVisits = tiers(passportVisitsSec?.items);
-  const passportBody = passportSec?.body?.trim();
+  const bannerTitle = cmsText(bannerSec, "title").trim();
+  const bannerSubtitle = cmsText(bannerSec, "subtitle").trim();
   const passport = {
-    tag: passportSec?.subtitle?.trim() || `0${privilegeCards.length + 1}`,
-    title: passportSec?.title?.trim() || t("club.passportTitle"),
-    // Never English text on the Spanish/French sites (some CMS texts were saved in English).
-    desc: stampWording(
-      passportBody && !(getSiteLang() !== "en" && looksEnglish(passportBody))
-        ? passportBody
-        : t("club.passportText"),
-    ),
+    tag: cmsText(passportSec, "subtitle"),
+    title: cmsText(passportSec, "title"),
+    desc: cmsText(passportSec, "body"),
     icon: siteIcon(passportSec?.imageUrl) ?? Stamp,
     customImage: isIconImage(passportSec?.imageUrl) ? passportSec?.imageUrl : null,
-    image: contactPassportSec?.imageUrl?.trim() || passportCover,
-    trips: passportTrips.length ? passportTrips : DEFAULT_PASSPORT_TRIPS.map(localTier),
-    tripsHeading: passportTripsSec?.title?.trim() || t("passport.trips"),
-    visits: passportVisits.length ? passportVisits : DEFAULT_PASSPORT_VISITS.map(localTier),
-    visitsHeading: passportVisitsSec?.title?.trim() || t("passport.visits"),
-    note: stampWording(passportVisitsSec?.body?.trim() || t("passport.note")),
+    image: cmsText(bannerSec, "imageUrl").trim(),
+    badge: cmsText(bannerSec, "body").trim(),
+    trips: tiers("passport_trips"),
+    tripsHeading: cmsText(sec("passport_trips"), "title"),
+    visits: tiers("passport_visits"),
+    visitsHeading: cmsText(sec("passport_visits"), "title"),
+    note: cmsText(footerSec, "title"),
+    ctaText: cmsText(footerSec, "subtitle"),
+    ctaLink: passportSafeHref(cmsText(footerSec, "imageUrl").trim() || joinAnchor, joinAnchor),
+    ctaNote: cmsText(footerSec, "body"),
   };
-  const passportSteps = [
-    t("club.passportStep1", "Join the Club: your Passport is issued with your membership."),
-    t("club.passportStep2", "Travel with us: every trip or guided tour adds a stamp."),
-    t(
-      "club.passportStep3",
-      "Collect stamps to unlock bigger discounts on your next trips and tours.",
-    ),
-  ];
+  const passportSteps = (sec("passport_steps")?.items ?? [])
+    .map((i, idx) => ({
+      n: (i.subtitle || "").trim() || String(idx + 1),
+      text: (i.title || "").trim(),
+    }))
+    .filter((step) => step.text);
 
-  const ctaSubtitle =
-    ctaSec?.subtitle?.trim() || t("fm.club.ctaSubtitle", "Membership by Application");
-  const ctaTitle = ctaSec?.title?.trim() || t("fm.club.ctaTitle", "Request Club Membership");
-  const ctaBody =
-    ctaSec?.body?.trim() ||
-    t(
-      "fm.club.ctaBody",
-      "Membership in the Architecture Trips CLUB is curated to ensure intimate, high-calibre departures and genuine peer camaraderie. Applications are reviewed within 48 hours.",
-    );
+  const ctaSubtitle = cmsText(ctaSec, "subtitle");
+  const ctaTitle = cmsText(ctaSec, "title");
+  const ctaBody = cmsText(ctaSec, "body");
+  const formNotice = cmsText(sec("membership_notice"), "title").trim();
 
-  const formSubmitText =
-    formSec?.title?.trim() || t("fm.club.submit", "Submit Membership Application");
-  const formSuccessTitle =
-    formSec?.subtitle?.trim() || t("fm.club.successTitle", "Application Received");
-  const rawSuccessMessage =
-    formSec?.body?.trim() ||
-    t(
-      "fm.club.successMessage",
-      "Thank you, {name}. Our membership admissions director will review your details and reach out to you at {email} with your personal invitation.",
-    );
-  const renderedSuccessMessage = rawSuccessMessage
+  const formSubmitText = cmsText(formSec, "title");
+  const formSuccessTitle = cmsText(formSec, "subtitle");
+  const renderedSuccessMessage = cmsText(formSec, "body")
     .replace("{name}", formData.name || "")
     .replace("{email}", formData.email || "");
-  // After joining, the Passport is communicated as part of the membership
-  // (unless the admin's confirmation text already talks about it).
-  const successPassportLine = /passport|pasaporte|passeport/i.test(renderedSuccessMessage)
-    ? null
-    : t(
-        "club.successPassport",
-        "Your Artchitectours Passport is included with your membership: we will send it to you by email with your welcome to the Club, and every trip or tour you book with us adds a stamp.",
-      );
-  const formResetText = formSec?.imageUrl?.trim() || t("fm.club.reset", "Submit Another Inquiry");
+  // The Passport line after joining (empty = not shown).
+  const successPassportLine = cmsText(messagesSec, "body").trim() || null;
+  const formResetText = cmsText(formSec, "imageUrl");
+  const privacyText = cmsText(privacySec, "title");
+  const privacyLinkText = cmsText(privacySec, "subtitle").trim();
+  const privacyLink = cmsText(privacySec, "imageUrl").trim() || LEGAL_NOTE_URL;
 
   return (
     <PageFrame>
       {/* Hero Section */}
       <section className="relative border-b border-[var(--ink)] bg-neutral-900 text-white overflow-hidden min-h-[520px] md:min-h-[620px] flex items-center">
-        <img
-          src={heroImage}
-          alt={heroTitle}
-          className="absolute inset-0 w-full h-full object-cover opacity-35"
-        />
+        {heroImage && (
+          <img
+            src={heroImage}
+            alt={heroTitle}
+            className="absolute inset-0 w-full h-full object-cover opacity-35"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent" />
 
         <div className="relative max-w-5xl mx-auto px-6 md:px-12 py-20 text-center flex flex-col items-center">
@@ -442,20 +342,44 @@ function ClubPage() {
             >
               {/* Banner: the passport artwork is a wide, centred graphic. */}
               <div className="relative h-52 sm:h-64 lg:h-72 2xl:h-80 border-b border-[var(--ink)] bg-neutral-200">
-                <img
-                  src={passport.image}
-                  alt={t(
-                    "club.passportImageAlt",
-                    "The Artchitectours Passport, included with Club membership",
-                  )}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-                <span className="absolute left-4 top-4 right-4 sm:left-auto inline-flex items-center gap-2 rounded-full bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-3.5 py-1.5 text-[11px] font-mono font-extrabold uppercase tracking-[0.16em] shadow-sm w-fit">
-                  <BadgeCheck className="w-4 h-4 shrink-0" aria-hidden />
-                  {t("club.passportIncluded", "Included with Club membership")}
-                </span>
+                {passport.image && (
+                  <img
+                    src={passport.image}
+                    alt={
+                      [bannerTitle, bannerSubtitle].filter(Boolean).join(" — ") ||
+                      t(
+                        "club.passportImageAlt",
+                        "The Artchitectours Passport, included with Club membership",
+                      )
+                    }
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+                {(bannerTitle || bannerSubtitle) && (
+                  <div
+                    data-testid="club-passport-banner-text"
+                    className="absolute inset-x-0 bottom-0 p-5 md:p-8 bg-gradient-to-t from-black/70 to-transparent text-white"
+                  >
+                    {bannerTitle && (
+                      <div className="text-2xl md:text-4xl font-extrabold uppercase tracking-[0.12em]">
+                        {bannerTitle}
+                      </div>
+                    )}
+                    {bannerSubtitle && (
+                      <div className="mt-1 text-xs md:text-sm font-bold uppercase tracking-[0.16em]">
+                        {bannerSubtitle}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {passport.badge && (
+                  <span className="absolute left-4 top-4 right-4 sm:left-auto inline-flex items-center gap-2 rounded-full bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-3.5 py-1.5 text-[11px] font-mono font-extrabold uppercase tracking-[0.16em] shadow-sm w-fit">
+                    <BadgeCheck className="w-4 h-4 shrink-0" aria-hidden />
+                    {passport.badge}
+                  </span>
+                )}
               </div>
 
               <div className="p-6 md:p-10 grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-12">
@@ -492,9 +416,9 @@ function ClubPage() {
                         className="flex gap-3 border border-[var(--ink)]/20 bg-[#faf9f6] p-3 text-xs md:text-sm leading-snug text-[var(--ink)]"
                       >
                         <span className="font-mono font-extrabold text-[var(--coral-ink)]">
-                          {idx + 1}
+                          {step.n}
                         </span>
-                        <span>{step}</span>
+                        <span>{step.text}</span>
                       </li>
                     ))}
                   </ol>
@@ -532,20 +456,19 @@ function ClubPage() {
                   </p>
 
                   <div className="flex flex-col sm:flex-row sm:items-center xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center gap-3 pt-1">
-                    <a
-                      href={`#${CLUB_JOIN_ID}`}
-                      data-cta="club-passport-join"
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--ink)] hover:bg-[var(--coral)] text-white text-xs md:text-sm font-extrabold uppercase tracking-wider rounded-sm transition-colors"
-                    >
-                      {t("club.passportCta", "Join the Club to get your Passport")}
-                      <ArrowRight className="w-4 h-4" aria-hidden />
-                    </a>
-                    <span className="text-xs text-[var(--ink)]/70">
-                      {t(
-                        "club.passportNoSeparate",
-                        "No separate registration: the Passport comes with your Club membership.",
-                      )}
-                    </span>
+                    {passport.ctaText && (
+                      <a
+                        href={passport.ctaLink}
+                        data-cta="club-passport-join"
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--ink)] hover:bg-[var(--coral)] text-white text-xs md:text-sm font-extrabold uppercase tracking-wider rounded-sm transition-colors"
+                      >
+                        {passport.ctaText}
+                        <ArrowRight className="w-4 h-4" aria-hidden />
+                      </a>
+                    )}
+                    {passport.ctaNote && (
+                      <span className="text-xs text-[var(--ink)]/70">{passport.ctaNote}</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -571,13 +494,12 @@ function ClubPage() {
               <p className="mt-3 text-xs md:text-sm text-[var(--ink)]/75 leading-relaxed">
                 {ctaBody}
               </p>
-              <p className="mt-4 inline-flex items-center gap-2 border border-[var(--coral)]/40 bg-[var(--coral)]/10 px-3 py-2 text-xs md:text-sm font-bold text-[var(--ink)] text-left">
-                <Stamp className="w-4 h-4 shrink-0 text-[var(--coral-ink)]" aria-hidden />
-                {t(
-                  "club.formPassportNote",
-                  "Membership includes your Artchitectours Passport — no separate registration needed.",
-                )}
-              </p>
+              {formNotice && (
+                <p className="mt-4 inline-flex items-center gap-2 border border-[var(--coral)]/40 bg-[var(--coral)]/10 px-3 py-2 text-xs md:text-sm font-bold text-[var(--ink)] text-left">
+                  <Stamp className="w-4 h-4 shrink-0 text-[var(--coral-ink)]" aria-hidden />
+                  {formNotice}
+                </p>
+              )}
             </div>
 
             {formSubmitted ? (
@@ -614,27 +536,27 @@ function ClubPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      {t("fm.club.fullName", "Full Name")} *
+                      {field("name").label} *
                     </label>
                     <input
                       type="text"
                       required
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder={t("fm.club.fullNamePlaceholder", "e.g. Maya Lin")}
+                      placeholder={field("name").placeholder}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      {t("fm.club.emailAddress", "Email Address")} *
+                      {field("email").label} *
                     </label>
                     <input
                       type="email"
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder={t("fm.club.emailPlaceholder", "e.g. maya@example.com")}
+                      placeholder={field("email").placeholder}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
@@ -643,43 +565,30 @@ function ClubPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      {t("fm.club.profession", "Affiliation / Profession")}
+                      {field("profession").label}
                     </label>
                     <select
                       value={formData.profession}
                       onChange={(e) => setFormData({ ...formData, profession: e.target.value })}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     >
-                      <option value="architect">
-                        {t("fm.club.profArchitect", "Practicing Architect")}
-                      </option>
-                      <option value="interior_designer">
-                        {t("fm.club.profInterior", "Interior / Landscape Designer")}
-                      </option>
-                      <option value="professor_academic">
-                        {t("fm.club.profAcademic", "Academic / Architectural Historian")}
-                      </option>
-                      <option value="student">
-                        {t("fm.club.profStudent", "Architecture Student")}
-                      </option>
-                      <option value="aficionado">
-                        {t("fm.club.profAficionado", "Architecture Enthusiast / Collector")}
-                      </option>
-                      <option value="other">
-                        {t("fm.club.profOther", "Other Creative Professional")}
-                      </option>
+                      {professions.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                      {t("fm.club.city", "City & Country of Residence")}
+                      {field("city").label}
                     </label>
                     <input
                       type="text"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       maxLength={150}
-                      placeholder={t("fm.club.cityPlaceholder", "e.g. New York, USA")}
+                      placeholder={field("city").placeholder}
                       className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
@@ -687,20 +596,14 @@ function ClubPage() {
 
                 <div>
                   <label className="block text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--ink)] mb-2">
-                    {t(
-                      "fm.club.interests",
-                      "Destinations or Architects of Special Interest (Optional)",
-                    )}
+                    {field("interests").label}
                   </label>
                   <textarea
                     rows={3}
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     maxLength={500}
-                    placeholder={t(
-                      "fm.club.interestsPlaceholder",
-                      "Tell us about the journeys, styles, or specific architects you are most eager to explore...",
-                    )}
+                    placeholder={field("interests").placeholder}
                     className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                   />
                 </div>
@@ -715,15 +618,17 @@ function ClubPage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--coral)]"
                   />
                   <span>
-                    {t("contact.consent")} *{" "}
-                    <a
-                      href={LEGAL_NOTE_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline normal-case tracking-normal"
-                    >
-                      ({t("privacy.policy")})
-                    </a>
+                    {privacyText} *{" "}
+                    {privacyLinkText && (
+                      <a
+                        href={privacyLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline normal-case tracking-normal"
+                      >
+                        ({privacyLinkText})
+                      </a>
+                    )}
                   </span>
                 </label>
 
@@ -745,14 +650,8 @@ function ClubPage() {
                     <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
                     <span>
                       {submitError === "already_registered"
-                        ? t(
-                            "club.alreadyRegistered",
-                            "This email address is already registered for the Architecture Trips Club, and your Artchitectours Passport comes with that membership. To have it sent again, write to info [at] artchitectours [dot] com.",
-                          )
-                        : t(
-                            "club.submitError",
-                            "We couldn't send your application. Please try again in a moment or write to info [at] artchitectours [dot] com.",
-                          )}
+                        ? cmsText(messagesSec, "subtitle")
+                        : cmsText(messagesSec, "title")}
                     </span>
                   </div>
                 )}

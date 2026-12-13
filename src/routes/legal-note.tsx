@@ -2,7 +2,20 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
 import { t } from "@/lib/i18n";
-import { ShieldCheck, FileText, Lock, Scale, Building2, Globe, Mail, Phone, MapPin, Cookie, AlertCircle } from "lucide-react";
+import { useLicenceNumber } from "@/lib/rootData";
+import {
+  ShieldCheck,
+  FileText,
+  Lock,
+  Scale,
+  Building2,
+  Globe,
+  Mail,
+  Phone,
+  MapPin,
+  Cookie,
+  AlertCircle,
+} from "lucide-react";
 
 export const Route = createFileRoute("/legal-note")({
   head: () =>
@@ -20,6 +33,8 @@ export const Route = createFileRoute("/legal-note")({
 const MARQUEE = "LEGAL NOTE · AVISO LEGAL · MENTIONS LÉGALES · LEGAL NOTE · AVISO LEGAL";
 
 function LegalNotePage() {
+  // QA 12/12 batch 2 #7: Admin → Site settings → licence number (GC-002148 until set).
+  const licence = useLicenceNumber("GC-002148");
   return (
     <PageFrame marquee="paper" marqueeMessage={MARQUEE}>
       {/* Header Banner */}
@@ -58,7 +73,7 @@ function LegalNotePage() {
                 <ShieldCheck className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold block text-black">Official License</span>
-                  <span className="text-neutral-600">Travel Agency License GC-002148</span>
+                  <span className="text-neutral-600">Travel Agency License {licence}</span>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
