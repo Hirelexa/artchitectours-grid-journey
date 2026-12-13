@@ -45,7 +45,6 @@ describe("parseSeoOverrides", () => {
       title: "Architecture trips 2027",
       description: "All our trips",
       image: "https://api.example/uploads/share.jpg",
-      keywords: "architecture, trips",
     });
     expect(map["/club"]).toEqual({ noindex: true });
   });
@@ -63,13 +62,13 @@ describe("buildHead with Admin → SEO overrides", () => {
     expect(head.meta.find((m) => m.name === "keywords")).toBeUndefined();
   });
 
-  it("applies title as-is, description, image, keywords by normalised path", () => {
+  it("applies title as-is, description and image by normalised path — never a keywords tag", () => {
     setSeoOverrides(parseSeoOverrides(page));
     expect(getSeoOverride("/trips?region=europe")?.title).toBe("Architecture trips 2027");
     const head = buildHead({ title: "Trips", description: "Built-in", path: "/trips/" });
     expect(head.meta[0]).toEqual({ title: "Architecture trips 2027" });
     expect(head.meta).toContainEqual({ name: "description", content: "All our trips" });
-    expect(head.meta).toContainEqual({ name: "keywords", content: "architecture, trips" });
+    expect(head.meta.find((m) => m.name === "keywords")).toBeUndefined();
     expect(head.meta).toContainEqual({ property: "og:title", content: "Architecture trips 2027" });
     expect(head.meta.find((m) => m.property === "og:image")?.content).toMatch(/\/uploads\/share\.jpg$/);
   });

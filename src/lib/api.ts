@@ -4,7 +4,12 @@ import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 import { cmsLang, getSiteLang } from "@/lib/i18n";
 import { countLabel, localizeDuration } from "@/lib/localize";
-import { parseSeoOverrides, type SeoOverrideMap } from "@/lib/seoOverrides";
+import {
+  parseSeoOverrides,
+  parseSeoPages,
+  type SeoOverrideMap,
+  type SeoPagePayload,
+} from "@/lib/seoOverrides";
 import { sanitizeFrame, type ImageFrame } from "@/lib/frame";
 import { formatDateRangeDMY } from "@/lib/dates";
 import { LEGACY_PAST_SLUGS, staticFallbackTrips } from "@/lib/tripTypes";
@@ -62,6 +67,8 @@ export type PublicTourDeparture = {
 
 type PublicTourListItem = {
   slug: string;
+  /** Last change of the trip (ISO 8601) — sitemap <lastmod> (SEO Phase 1). */
+  updatedAt?: string | null;
   title: string;
   city: string;
   country?: string | null;
@@ -896,6 +903,7 @@ export function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem
 
   return {
     slug: item.slug,
+    updatedAt: item.updatedAt ?? undefined,
     tripType,
     searchText: item.searchText ?? undefined,
     mapCategoryOverride: isCatalog ? "catalog" : undefined,
@@ -3097,18 +3105,48 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
 const SEO_OVERRIDES_TTL = 5 * 60_000;
 const seoOverridesCache = new Map<string, { data: SeoOverrideMap; expires: number }>();
 
+const SEO_LOCALES: Record<string, string> = { ENG: "en", ESP: "es", FRA: "fr", PORT: "pt", CAT: "ca" };
+const seoRobotsCache = new Map<string, string>();
+
+type SeoPagesResponse = {
+  pages?: Record<string, SeoPagePayload>;
+  robots?: { extra?: string | null } | null;
+};
+
+/**
+ * SEO Management Phase 1: Admin → SEO (backend table seo_pages, published
+ * rows of this site and language). Falls back to the older CMS page `seo`
+ * while the backend endpoint is not deployed (404).
+ */
 async function fetchSeoOverridesInternal(lang: string): Promise<SeoOverrideMap> {
   const key = (lang || "ENG").toUpperCase();
   const cached = seoOverridesCache.get(key);
   if (cached && cached.expires > Date.now()) return cached.data;
+  const locale = SEO_LOCALES[key] ?? key.toLowerCase();
   try {
-    const page = await fetchCmsPageInternal("seo", key);
-    const data = parseSeoOverrides(page, (url) => fixImageUrl(url));
+    let data: SeoOverrideMap;
+    try {
+      const res = await apiFetch<SeoPagesResponse>(
+        `/seo/pages?site=trips&locale=${encodeURIComponent(locale)}`,
+      );
+      data = parseSeoPages(res?.pages, (url) => fixImageUrl(url));
+      seoRobotsCache.set(key, (res?.robots?.extra ?? "").toString());
+    } catch {
+      const page = await fetchCmsPageInternal("seo", key);
+      data = parseSeoOverrides(page, (url) => fixImageUrl(url));
+    }
     seoOverridesCache.set(key, { data, expires: Date.now() + SEO_OVERRIDES_TTL });
     return data;
   } catch {
     return cached?.data ?? {};
   }
+}
+
+/** Extra robots.txt rules from Admin → SEO (fetched with the SEO overrides). */
+async function fetchSeoRobotsExtraInternal(lang: string): Promise<string> {
+  const key = (lang || "ENG").toUpperCase();
+  await fetchSeoOverridesInternal(lang);
+  return seoRobotsCache.get(key) ?? "";
 }
 
 export function getCmsSection(
@@ -3670,6 +3708,15 @@ export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage
 /** Admin → SEO overrides of this site's language (path → override). */
 export async function fetchSeoOverrides(lang: string = cmsLang()): Promise<SeoOverrideMap> {
   return getSeoOverridesServer({ data: lang });
+}
+
+const getSeoRobotsExtraServer = createServerFn({ method: "GET" })
+  .validator((lang: string) => lang)
+  .handler(async ({ data }) => fetchSeoRobotsExtraInternal(data));
+
+/** Extra robots.txt rules typed in Admin → SEO → Robots (this site). */
+export async function fetchSeoRobotsExtra(lang: string = cmsLang()): Promise<string> {
+  return getSeoRobotsExtraServer({ data: lang }).catch(() => "");
 }
 
 export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsForm | undefined> {

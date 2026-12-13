@@ -134,6 +134,29 @@ export function absoluteAssetUrl(src: string | null | undefined): string | undef
   const value = src.trim();
   if (!value || value.startsWith("data:")) return undefined;
   if (value.startsWith("//")) return `https:${value}`;
+  // SEO Phase 1: social images always over https (uploads were stored as
+  // http://<api host>/uploads/… — the API host serves https too).
+  if (/^http:\/\//i.test(value) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(value)) {
+    return `https://${value.slice("http://".length)}`;
+  }
   if (/^https?:\/\//i.test(value)) return value;
   return absoluteUrl(value);
+}
+
+/**
+ * SEO Phase 1 safeguard: only the configured production origin may be
+ * indexed. Any other host serving this build (the *.vercel.app alias, a
+ * preview, a staging domain) answers noindex + a disallow-all robots.txt even
+ * when VITE_SEO_INDEXABLE is on.
+ */
+export function isIndexableHost(host: string | null | undefined): boolean {
+  if (!IS_INDEXABLE) return false;
+  const own = (() => {
+    try {
+      return new URL(SITE_URL).host.toLowerCase();
+    } catch {
+      return "";
+    }
+  })();
+  return Boolean(own) && (host || "").trim().toLowerCase() === own;
 }
