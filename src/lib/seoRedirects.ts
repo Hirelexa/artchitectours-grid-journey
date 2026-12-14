@@ -14,6 +14,7 @@
  */
 import { WE_TRAVEL_API_BASE_URL } from "./apiBase";
 import { normaliseRedirectPath } from "./cmsRedirects";
+import { registerSeoCache } from "./seoCache";
 
 export type SeoRedirectRule = {
   source: string;
@@ -130,3 +131,4 @@ export function resetSeoRedirectCache(): void {
   cache = null;
   inflight = null;
 }
+registerSeoCache(resetSeoRedirectCache);

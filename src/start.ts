@@ -4,6 +4,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { resolveLegacyRedirect } from "./lib/redirects";
 import { getCmsRedirects, matchCmsRedirect, skipsCmsRedirects } from "./lib/cmsRedirects";
 import { deploymentLocale, getSeoRedirects, matchSeoRedirect } from "./lib/seoRedirects";
+import { ensureFreshSeo } from "./lib/seoCache";
 import { isIndexableHost } from "./lib/site";
 
 /**
@@ -21,6 +22,8 @@ const legacyRedirectMiddleware = createMiddleware({ type: "request" }).server(
       // failing API just means none). Exact path match, checked first so the
       // admin's latest change wins over the static migration matrix.
       if (!skipsCmsRedirects(url.pathname)) {
+        // SEO Phase 5: drop cached SEO data when the admin published something.
+        await ensureFreshSeo();
         // SEO Phase 2: Admin → SEO → URL Redirects (all redirects of the site,
         // per language, 301 or 302). The CMS list is the fallback while that
         // endpoint is unavailable (older backend / API down).
