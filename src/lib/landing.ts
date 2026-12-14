@@ -12,6 +12,121 @@
  */
 import type { Crumb, JsonLd } from "./seo";
 
+/**
+ * SEO Phase 3: a content block of the page (Admin → SEO → landing page →
+ * Blocks), resolved by the API for this language: visible, with its texts
+ * and, for data blocks, its data. Rendered in order by LandingView.
+ */
+export type LandingBlockItem = {
+  title?: string;
+  subtitle?: string;
+  body?: string;
+  image?: string;
+  imageAlt?: string | null;
+  link?: string;
+};
+export type LandingBlock = {
+  id: string;
+  type: string;
+  headingLevel: 2 | 3;
+  layout: string;
+  variant?: string;
+  title?: string;
+  subtitle?: string;
+  body?: string;
+  image?: string;
+  imageAlt?: string | null;
+  videoUrl?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  items: LandingBlockItem[];
+  /** featured_tours: trip slugs, in order. */
+  slugs: string[];
+  /** upcoming_trips */
+  departures: Array<{
+    tripSlug: string;
+    tripTitle: string;
+    date: string;
+    returnDate: string | null;
+    availableSlots: number | null;
+    bookingClosesOn: string | null;
+  }>;
+  /** related_destinations */
+  pages: Array<{
+    path: string;
+    name: string;
+    country?: string;
+    image?: string | null;
+    imageAlt?: string | null;
+  }>;
+  /** testimonials (verified reviews only) */
+  reviews: Array<{
+    body: string;
+    author?: string | null;
+    context?: string | null;
+    rating?: number | null;
+  }>;
+};
+
+function parseBlocks(raw: unknown, fixImage?: (url: string) => string): LandingBlock[] | null {
+  if (!Array.isArray(raw)) return null;
+  const img = (v: unknown) => {
+    const u = str(v).trim();
+    return u ? (fixImage ? fixImage(u) : u) : undefined;
+  };
+  const list = (v: unknown): Raw[] =>
+    Array.isArray(v) ? v.filter((x): x is Raw => Boolean(x) && typeof x === "object") : [];
+  return list(raw)
+    .filter((b) => str(b.type))
+    .map((b) => ({
+      id: str(b.id),
+      type: str(b.type),
+      headingLevel: b.heading_level === 3 ? 3 : 2,
+      layout: str(b.layout) || "default",
+      variant: str(b.variant) || undefined,
+      title: str(b.title) || undefined,
+      subtitle: str(b.subtitle) || undefined,
+      body: str(b.body) || undefined,
+      image: img(b.image),
+      imageAlt: str(b.image_alt) || null,
+      videoUrl: str(b.video_url) || undefined,
+      ctaLabel: str(b.cta_label) || undefined,
+      ctaUrl: str(b.cta_url) || undefined,
+      items: list(b.items).map((it) => ({
+        title: str(it.title) || undefined,
+        subtitle: str(it.subtitle) || undefined,
+        body: str(it.body) || undefined,
+        image: img(it.image),
+        imageAlt: str(it.image_alt) || null,
+        link: str(it.link) || undefined,
+      })),
+      slugs: Array.isArray(b.slugs) ? b.slugs.map(String) : [],
+      departures: list(b.departures).map((d) => ({
+        tripSlug: str(d.trip_slug),
+        tripTitle: str(d.trip_title),
+        date: str(d.date),
+        returnDate: str(d.return_date) || null,
+        availableSlots: typeof d.available_slots === "number" ? d.available_slots : null,
+        bookingClosesOn: str(d.booking_closes_on) || null,
+      })),
+      pages: list(b.pages).map((p) => ({
+        path: str(p.path),
+        name: str(p.name),
+        country: str(p.country) || undefined,
+        image: img(p.image) ?? null,
+        imageAlt: str(p.image_alt) || null,
+      })),
+      reviews: list(b.reviews)
+        .filter((r) => str(r.body).trim())
+        .map((r) => ({
+          body: str(r.body),
+          author: str(r.author) || null,
+          context: str(r.context) || null,
+          rating: typeof r.rating === "number" ? r.rating : null,
+        })),
+    }));
+}
+
 export type LandingPage = {
   id: string;
   pageType: "city" | "country";
@@ -31,6 +146,8 @@ export type LandingPage = {
   alternates: Record<string, string>;
   /** Trips of the city / country (destination link), in the API's order. */
   tripSlugs: string[];
+  /** Phase 3 blocks; null = older API (the Phase 2 layout is used). */
+  blocks: LandingBlock[] | null;
   updatedAt: string | null;
 };
 
@@ -73,6 +190,7 @@ export function parseLandingPage(
     schemaTypes: Array.isArray(r.schema_types) ? r.schema_types.map(String) : [],
     alternates,
     tripSlugs: Array.isArray(r.trip_slugs) ? r.trip_slugs.map(String) : [],
+    blocks: parseBlocks(r.blocks, fixImage),
     updatedAt: str(r.updated_at) || null,
   };
 }
@@ -152,4 +270,69 @@ export function landingTrips<T extends { slug: string; city?: string; country: s
       ? sameName(trip.city, page.city?.name)
       : sameName(trip.country, page.country),
   );
+}
+
+/**
+ * The blocks to render: the API's, or (older API without blocks) the Phase 2
+ * layout expressed as blocks.
+ */
+export function blocksToRender(page: Pick<LandingPage, "blocks" | "tripSlugs">): LandingBlock[] {
+  if (page.blocks) return page.blocks;
+  const b = (type: string, extra: Partial<LandingBlock> = {}): LandingBlock => ({
+    id: `fallback-${type}`,
+    type,
+    headingLevel: 2,
+    layout: "default",
+    items: [],
+    slugs: [],
+    departures: [],
+    pages: [],
+    reviews: [],
+    ...extra,
+  });
+  return [
+    b("breadcrumbs"),
+    b("intro"),
+    b("hero"),
+    b("related_destinations"),
+    b("featured_tours", { slugs: page.tripSlugs }),
+  ];
+}
+
+/** FAQPage JSON-LD from the visible FAQ blocks (questions with an answer). */
+export function faqJsonLd(blocks: LandingBlock[]): JsonLd | null {
+  const qa = blocks
+    .filter((b) => b.type === "faq")
+    .flatMap((b) => b.items)
+    .filter((it) => it.title && it.body);
+  if (!qa.length) return null;
+  return {
+    "@type": "FAQPage",
+    mainEntity: qa.map((it) => ({
+      "@type": "Question",
+      name: it.title,
+      acceptedAnswer: { "@type": "Answer", text: landingPlainIntro({ intro: it.body ?? "" }) },
+    })),
+  };
+}
+
+/** FAQPage node(s) for the page's head: only when chosen in Admin (Schema tab). */
+export function faqNodes(
+  page: Pick<LandingPage, "blocks" | "tripSlugs" | "schemaTypes">,
+): JsonLd[] {
+  if (!page.schemaTypes.includes("FAQPage")) return [];
+  const node = faqJsonLd(blocksToRender(page));
+  return node ? [node] : [];
+}
+
+/** Embeddable player address of a YouTube / Vimeo link, or null. */
+export function videoEmbedUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  const yt = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/,
+  );
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
+  const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+  return null;
 }

@@ -26,6 +26,7 @@ if (typeof process !== "undefined" && process.env) {
 // Trip listing/detail + bookings live in we_travel_service (see lib/apiBase).
 import { WE_TRAVEL_API_BASE_URL, WE_TRAVEL_API_ROOT_URL } from "@/lib/apiBase";
 import { parseLandingPage, type LandingPage } from "@/lib/landing";
+import { registerSeoCache } from "@/lib/seoCache";
 // Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
 // to trip-service, which already implements them.
 const TRIP_SERVICE_API_BASE_URL =
@@ -3714,12 +3715,36 @@ export async function fetchSeoOverrides(lang: string = cmsLang()): Promise<SeoOv
 // ── SEO Phase 2: city / country landing pages (lib/landing.ts) ──────────────
 const LANDING_LIST_TTL = 60_000;
 let landingListCache: { at: number; value: LandingPage[] } | null = null;
+// SEO Phase 5: dropped as soon as the backend's SEO content version changes.
+registerSeoCache(() => {
+  landingListCache = null;
+  seoOverridesCache.clear();
+  seoRobotsCache.clear();
+});
 
 export type LandingLookup = {
   page: LandingPage | null;
   /** The path is this page in another language: its path in this one (301). */
   redirect: string | null;
 };
+
+async function fetchLandingPreviewInternal(token: string): Promise<LandingPage | null> {
+  try {
+    const raw = await apiFetch<unknown>(`/seo/landing/preview?token=${encodeURIComponent(token)}`);
+    return parseLandingPage(raw, (url) => fixImageUrl(url));
+  } catch {
+    return null; // invalid / expired link
+  }
+}
+
+const getLandingPreviewServer = createServerFn({ method: "GET" })
+  .validator((token: string) => String(token || ""))
+  .handler(async ({ data }) => fetchLandingPreviewInternal(data));
+
+/** SEO Phase 5: a draft through a signed, expiring preview link (noindex). */
+export async function fetchLandingPreview(token: string): Promise<LandingPage | null> {
+  return getLandingPreviewServer({ data: token }).catch(() => null);
+}
 
 async function fetchLandingPageInternal(path: string): Promise<LandingLookup> {
   const locale = getSiteLang();

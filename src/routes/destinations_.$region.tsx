@@ -3,13 +3,20 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { TripCard, type Trip } from "@/components/site/TripCard";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { LandingView } from "@/components/site/LandingView";
-import { fetchTrips, fetchDestinations, fetchLandingPage, fetchLandingPages } from "@/lib/api";
+import {
+  fetchTrips,
+  fetchDestinations,
+  fetchLandingPage,
+  fetchLandingPages,
+  fetchLandingPreview,
+} from "@/lib/api";
 import { groupTripsByRegion } from "@/lib/regions";
 import {
   landingCrumbs,
   landingJsonLd,
   landingPlainIntro,
   landingTrips,
+  faqNodes,
   type LandingPage,
 } from "@/lib/landing";
 import {
@@ -93,12 +100,18 @@ function regionLabel(region: { slug: string; name: string }): string {
 
 export const Route = createFileRoute("/destinations_/$region")({
   staleTime: 0,
-  loader: async ({ params }) => {
+  // SEO Phase 5: ?preview=<signed token> shows a draft country page (noindex).
+  validateSearch: (search: Record<string, unknown>): { preview?: string } =>
+    typeof search.preview === "string" && search.preview ? { preview: search.preview } : {},
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  loader: async ({ params, deps }) => {
     const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
     const regions = groupTripsByRegion(trips, destinations).filter((r) => r.trips.length > 0);
     const region = regions.find((r) => r.slug === params.region);
-    if (!region) {
-      const lookup = await fetchLandingPage(`/destinations/${params.region}`.toLowerCase());
+    if (!region || deps.preview) {
+      const lookup = deps.preview
+        ? { page: await fetchLandingPreview(deps.preview), redirect: null }
+        : await fetchLandingPage(`/destinations/${params.region}`.toLowerCase());
       if (lookup.redirect) throw redirect({ href: lookup.redirect, statusCode: 301 });
       const page = lookup.page;
       if (!page || page.pageType !== "country") throw notFound();
@@ -112,6 +125,7 @@ export const Route = createFileRoute("/destinations_/$region")({
         others: [] as Array<{ slug: string; name: string; count: number }>,
         landing,
         hreflang: page.alternates,
+        preview: Boolean(deps.preview),
       };
     }
     return {
@@ -120,10 +134,14 @@ export const Route = createFileRoute("/destinations_/$region")({
         .filter((r) => r.slug !== region.slug)
         .map((r) => ({ slug: r.slug, name: r.name, count: r.trips.length })),
       landing: null as CountryLanding | null,
+      preview: false,
     };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return privateHead(t("pg.regionPage.notFound", "Destination not found"));
+    if (loaderData.landing && loaderData.preview) {
+      return privateHead(`${t("tp.preview", "Preview")} – ${loaderData.landing.page.h1}`);
+    }
     if (loaderData.landing) return countryHead(loaderData.landing);
     const { region } = loaderData;
     if (!region) return privateHead(t("pg.regionPage.notFound", "Destination not found"));
@@ -186,6 +204,7 @@ function countryHead({ page, trips, cities }: CountryLanding) {
         ]
       : []),
     ...landingJsonLd(page, canonicalUrl(page.path), absoluteAssetUrl(page.heroImage) ?? undefined),
+    ...faqNodes(page),
   ];
   return buildHead({
     title: page.h1,
@@ -198,10 +217,11 @@ function countryHead({ page, trips, cities }: CountryLanding) {
 }
 
 function RegionPage() {
-  const { region, others, landing } = Route.useLoaderData();
+  const { region, others, landing, preview } = Route.useLoaderData();
   if (landing) {
     return (
       <LandingView
+        preview={preview}
         page={landing.page}
         trips={landing.trips}
         cities={landing.cities}

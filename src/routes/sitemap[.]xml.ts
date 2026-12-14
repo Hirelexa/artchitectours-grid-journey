@@ -110,7 +110,8 @@ export const Route = createFileRoute("/sitemap.xml")({
           status: 200,
           headers: {
             "content-type": "application/xml; charset=utf-8",
-            "cache-control": "public, max-age=900",
+            // SEO Phase 5: a publish shows in the sitemap within minutes.
+            "cache-control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
           },
         }),
     },

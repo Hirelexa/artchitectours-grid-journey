@@ -1,8 +1,14 @@
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { LandingView } from "@/components/site/LandingView";
-import { fetchLandingPage, fetchLandingPages, fetchTrips } from "@/lib/api";
-import { landingCrumbs, landingJsonLd, landingPlainIntro, landingTrips } from "@/lib/landing";
+import { fetchLandingPage, fetchLandingPages, fetchLandingPreview, fetchTrips } from "@/lib/api";
+import {
+  faqNodes,
+  landingCrumbs,
+  landingJsonLd,
+  landingPlainIntro,
+  landingTrips,
+} from "@/lib/landing";
 import {
   breadcrumbJsonLd,
   buildHead,
@@ -22,10 +28,16 @@ import { t } from "@/lib/i18n";
  */
 export const Route = createFileRoute("/destinations_/$country/$city")({
   staleTime: 0,
-  loader: async ({ params }) => {
+  // SEO Phase 5: ?preview=<signed token> from Admin → SEO shows a draft (noindex).
+  validateSearch: (search: Record<string, unknown>): { preview?: string } =>
+    typeof search.preview === "string" && search.preview ? { preview: search.preview } : {},
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  loader: async ({ params, deps }) => {
     const path = `/destinations/${params.country}/${params.city}`.toLowerCase();
     const [lookup, trips, pages] = await Promise.all([
-      fetchLandingPage(path),
+      deps.preview
+        ? fetchLandingPreview(deps.preview).then((page) => ({ page, redirect: null }))
+        : fetchLandingPage(path),
       fetchTrips().catch(() => []),
       fetchLandingPages(),
     ]);
@@ -40,11 +52,13 @@ export const Route = createFileRoute("/destinations_/$country/$city")({
       country: countryPage ? { path: countryPage.path, name: countryPage.breadcrumbLabel } : null,
       // Root head: hreflang links to this page's own path in each published language.
       hreflang: page.alternates,
+      preview: Boolean(deps.preview),
     };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return privateHead(t("pg.regionPage.notFound", "Destination not found"));
     const { page, trips, country } = loaderData;
+    if (loaderData.preview) return privateHead(`${t("tp.preview", "Preview")} – ${page.h1}`);
     const crumbs = landingCrumbs(page, t("nav.destinations", "Destinations"), country);
     const image = absoluteAssetUrl(page.heroImage) ?? undefined;
     const nodes = [
@@ -58,6 +72,7 @@ export const Route = createFileRoute("/destinations_/$country/$city")({
           ]
         : []),
       ...landingJsonLd(page, canonicalUrl(page.path), image),
+      ...faqNodes(page),
     ];
     return buildHead({
       title: page.h1,
@@ -86,9 +101,10 @@ export const Route = createFileRoute("/destinations_/$country/$city")({
 });
 
 function CityLandingPage() {
-  const { page, trips, country } = Route.useLoaderData();
+  const { page, trips, country, preview } = Route.useLoaderData();
   return (
     <LandingView
+      preview={preview}
       page={page}
       trips={trips}
       crumbs={landingCrumbs(page, t("nav.destinations", "Destinations"), country)}
