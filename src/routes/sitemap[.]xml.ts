@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { fetchDestinations, fetchMotTrips, fetchSeoOverrides, fetchTrips } from "@/lib/api";
+import {
+  fetchDestinations,
+  fetchLandingPages,
+  fetchMotTrips,
+  fetchSeoOverrides,
+  fetchTrips,
+} from "@/lib/api";
 import { normaliseSeoPath, type SeoOverrideMap } from "@/lib/seoOverrides";
 import { groupTripsByRegion } from "@/lib/regions";
 import { canonicalUrl } from "@/lib/seo";
@@ -8,8 +14,11 @@ import { canonicalUrl } from "@/lib/seo";
  * SEO-09: XML sitemap of the publishable canonical inventory, built at request
  * time from the same public API the pages render (so it never lists deleted or
  * test trips the way the old build-time file did). Login, registration,
- * booking and filter URLs are excluded. No <lastmod>: the API exposes no
- * modification date and an invented one would be misleading.
+ * booking and filter URLs are excluded.
+ *
+ * SEO Phase 1: <lastmod> = the trip's last change (API `updatedAt`), else the
+ * page's last SEO edit; none when neither is known (never invented). Pages set
+ * to noindex or "not in sitemap" in Admin → SEO are left out.
  */
 const STATIC_PATHS: Array<[string, string]> = [
   ["/", "1.0"],
@@ -27,6 +36,13 @@ const STATIC_PATHS: Array<[string, string]> = [
   ["/legal-note", "0.2"],
 ];
 
+/** "2026-12-13T10:20:00+00:00" → "2026-12-13"; undefined when not a date. */
+export function isoDay(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+}
+
 function xmlEscape(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -41,13 +57,15 @@ async function buildSitemap(): Promise<string> {
   const seo: SeoOverrideMap = await fetchSeoOverrides().catch(() => ({}));
   const hidden = new Set(
     Object.entries(seo)
-      .filter(([, override]) => override.noindex)
+      .filter(([, override]) => override.noindex || override.sitemapInclude === false)
       .map(([path]) => path),
   );
   const lines: string[] = [];
-  const entry = (path: string, priority: string) => {
-    if (hidden.has(normaliseSeoPath(path))) return "";
-    return `  <url><loc>${xmlEscape(canonicalUrl(path))}</loc><priority>${priority}</priority></url>`;
+  const entry = (path: string, priority: string, changed?: string | null) => {
+    const key = normaliseSeoPath(path);
+    if (hidden.has(key)) return "";
+    const lastmod = isoDay(changed) ?? isoDay(seo[key]?.updatedAt);
+    return `  <url><loc>${xmlEscape(canonicalUrl(path))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}<priority>${priority}</priority></url>`;
   };
   const push = (line: string) => {
     if (line) lines.push(line);
@@ -62,10 +80,14 @@ async function buildSitemap(): Promise<string> {
     for (const trip of trips) {
       if (!trip.slug || seen.has(trip.slug)) continue;
       seen.add(trip.slug);
-      push(entry(`/trips/${trip.slug}`, trip.status === "Open" ? "0.8" : "0.4"));
+      push(entry(`/trips/${trip.slug}`, trip.status === "Open" ? "0.8" : "0.4", trip.updatedAt));
     }
   } catch (error) {
     console.error("[sitemap] trips API unavailable, static pages only", error);
+  }
+  // SEO Phase 2: published city / country landing pages of this language.
+  for (const page of await fetchLandingPages()) {
+    push(entry(page.path, page.pageType === "city" ? "0.7" : "0.6", page.updatedAt));
   }
   try {
     const seen = new Set<string>();
@@ -88,7 +110,8 @@ export const Route = createFileRoute("/sitemap.xml")({
           status: 200,
           headers: {
             "content-type": "application/xml; charset=utf-8",
-            "cache-control": "public, max-age=900",
+            // SEO Phase 5: a publish shows in the sitemap within minutes.
+            "cache-control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
           },
         }),
     },
