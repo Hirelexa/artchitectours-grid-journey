@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { Logo } from "./Logo";
+import { FooterLogoSlot } from "./FooterLogoSlot";
 import { ObfuscatedEmail } from "./ObfuscatedEmail";
 import { t } from "@/lib/i18n";
 import { copyrightText, footerContent } from "@/lib/footerContent";
@@ -284,6 +285,7 @@ export function Footer(_props: { lang?: string }) {
             |
           </span>
           <span className="hidden xl:inline">{copyright}</span>
+          <FooterLogoSlot />
         </div>
       </div>
     </footer>
